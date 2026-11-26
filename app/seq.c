@@ -29,6 +29,41 @@ void sound_defaults(q_sound *s, q_pad *pads)
     for (int k = 0; k < Q_PADS; k++) pads[k] = KIT_DEFAULT[k];
 }
 
+/* the factory kits: each pad keeps KIT_DEFAULT's engine, its role (pad 1 the kick, 2 the snare, 3 and 4 the hats...),
+   so that a pattern stays a beat from one kit to the next */
+static const q_pad KIT_DRY[Q_PADS] = {   /* short and dry, the analog drums */
+    { PAD_BD, -12, 80, 40, 45, 127 }, { PAD_SN, 5, 40, 70, 35, 100 }, { PAD_HH, 0, 40, 110, 15, 85 },
+    { PAD_HH, 0, 40, 110, 70, 85 }, { PAD_SN, 19, 100, 110, 5, 90 }, { PAD_SN, 2, 110, 30, 30, 100 },
+    { PAD_BD, -5, 10, 30, 45, 100 }, { PAD_BD, 0, 10, 30, 40, 100 }, { PAD_BD, 5, 10, 30, 35, 100 },
+    { PAD_BD, -10, 90, 60, 30, 110 }, { PAD_SN, 10, 70, 50, 50, 100 }, { PAD_HH, 7, 30, 120, 10, 85 },
+    { PAD_BD, 12, 5, 50, 30, 100 }, { PAD_HH, 19, 10, 90, 10, 80 }, { PAD_HH, 0, 60, 20, 20, 80 },
+    { PAD_HH, -5, 70, 60, 90, 75 },
+};
+static const q_pad KIT_SYNTH[Q_PADS] = {   /* every pad on its synthetic engine (CHR 127): round, electronic */
+    { PAD_BD, -12, 70, 60, 75, 127, 127 }, { PAD_SN, 7, 70, 50, 60, 100, 127 }, { PAD_HH, 0, 40, 127, 20, 90, 127 },
+    { PAD_HH, 0, 40, 127, 85, 90, 127 }, { PAD_SN, 19, 100, 90, 10, 90, 127 }, { PAD_SN, 2, 127, 30, 45, 100, 127 },
+    { PAD_BD, -5, 20, 50, 65, 100, 127 }, { PAD_BD, 0, 20, 50, 60, 100, 127 }, { PAD_BD, 5, 20, 50, 55, 100, 127 },
+    { PAD_BD, -10, 100, 90, 50, 110, 127 }, { PAD_SN, 10, 90, 40, 75, 100, 127 }, { PAD_HH, 7, 30, 127, 15, 90, 127 },
+    { PAD_BD, 12, 10, 70, 40, 100, 127 }, { PAD_HH, 19, 20, 100, 20, 80, 127 }, { PAD_HH, 0, 70, 20, 30, 80, 127 },
+    { PAD_HH, -5, 80, 60, 110, 80, 127 },
+};
+static const q_pad KIT_LOFI[Q_PADS] = {   /* dull and crushed (BITCRUSH on the track), the analog and synthetic drums mixed */
+    { PAD_BD, -12, 60, 30, 60, 127, 40 }, { PAD_SN, 4, 60, 80, 45, 100, 60 }, { PAD_HH, -2, 60, 90, 20, 85, 40 },
+    { PAD_HH, -2, 60, 90, 80, 85, 40 }, { PAD_SN, 17, 90, 110, 10, 90 }, { PAD_SN, 0, 120, 40, 40, 100, 30 },
+    { PAD_BD, -7, 10, 30, 55, 100, 60 }, { PAD_BD, -2, 10, 30, 50, 100, 60 }, { PAD_BD, 3, 10, 30, 45, 100, 60 },
+    { PAD_BD, -12, 80, 70, 40, 110, 127 }, { PAD_SN, 8, 80, 40, 60, 100, 127 }, { PAD_HH, 5, 40, 110, 15, 85, 127 },
+    { PAD_BD, 10, 5, 50, 35, 100, 40 }, { PAD_HH, 17, 10, 80, 15, 80, 40 }, { PAD_HH, -2, 70, 10, 25, 80 },
+    { PAD_HH, -7, 80, 40, 100, 75, 40 },
+};
+static const q_pad KIT_IRON[Q_PADS] = {   /* metallic and driven (OVERDRIVE on the track): clanging hats, tuned-down toms */
+    { PAD_BD, -14, 80, 70, 55, 66 }, { PAD_SN, 3, 90, 100, 55, 60 }, { PAD_HH, -5, 0, 60, 20, 51 },
+    { PAD_HH, -5, 0, 60, 90, 51 }, { PAD_SN, 21, 127, 120, 10, 54 }, { PAD_SN, -2, 120, 20, 60, 60 },
+    { PAD_BD, -9, 60, 60, 50, 60 }, { PAD_BD, -4, 60, 60, 45, 60 }, { PAD_BD, 1, 60, 60, 40, 60 },
+    { PAD_BD, -12, 127, 100, 45, 66, 127 }, { PAD_SN, 6, 100, 60, 80, 60, 127 }, { PAD_HH, 3, 0, 40, 25, 51, 127 },
+    { PAD_BD, 9, 40, 80, 30, 60 }, { PAD_HH, 15, 0, 70, 20, 48 }, { PAD_HH, -3, 30, 30, 30, 48 },
+    { PAD_HH, -9, 20, 40, 120, 45 },
+};
+
 /* the factory sounds, by Plaits' model number: what each changes from sound_defaults (a signed field as its byte). HEX
    A-C's HARM, the chords' and ARCADE's: a choice's middle (ui.c's knob_zone) */
 #define PD(f, v) (uint8_t)__builtin_offsetof(q_sound, f), (uint8_t)(v)
@@ -135,7 +170,10 @@ static const q_preset PRESETS[M_KIT + 1][PRESET_N] = {
                      PRE("OPEN", PD(timb, 90), PD(morph, 110)),
                      PRE("METAL", PD(harm, 0), PD(timb, 20), PD(morph, 60)),
                      PRE("THIN", PD(harm, 110), PD(timb, 70), PD(morph, 40)) },
-    /* KIT */      { PRE_KIT("DRY KIT", KIT_DEFAULT, PD(rsend, 10)) },
+    /* KIT */      { PRE_KIT("DRY KIT", KIT_DRY, PD(rsend, 5)),
+                     PRE_KIT("SYNTH KIT", KIT_SYNTH, PD(rsend, 20), PD(dsend, 10)),
+                     PRE_KIT("LO-FI KIT", KIT_LOFI, PD(itype, IT_CRUSH), PD(i1, 80), PD(i2, 70), PD(imix, 90), PD(cutoff, 115)),
+                     PRE_KIT("IRON KIT", KIT_IRON, PD(itype, IT_DRIVE), PD(i1, 40), PD(i2, 60), PD(imix, 60), PD(rsend, 40)) },
 };
 
 const q_preset *preset_get(int model, int i)

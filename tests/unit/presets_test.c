@@ -28,7 +28,17 @@ static void test_every_model_has_a_preset(void)
     for (int m = 0; m <= M_KIT; m++) {
         if (!preset_get(m, 0)) { fprintf(stderr, "model %d: no preset\n", m); exit(1); }
         for (int i = 0; i < filled(m); i++) assert(preset_get(m, i));   /* filled from the first case */
-        if (m < M_KIT && filled(m) != 4) { fprintf(stderr, "model %d: %d presets, not 4\n", m, filled(m)); exit(1); }
+        if (filled(m) != 4) { fprintf(stderr, "model %d: %d presets, not 4\n", m, filled(m)); exit(1); }
+    }
+}
+
+/* a kit's pad k keeps the default kit's engine: a pattern keeps a kick on pad 1, a snare on pad 2... */
+static void test_kit_roles(void)
+{
+    for (int i = 0; i < 4; i++) {
+        const q_preset *r = preset_get(M_KIT, i);
+        assert(r && r->pads);
+        for (int k = 0; k < Q_PADS; k++) assert(r->pads[k].engine == KIT_DEFAULT[k].engine);
     }
 }
 
@@ -100,6 +110,7 @@ static void test_names(void)
 int main(void)
 {
     test_every_model_has_a_preset();
+    test_kit_roles();
     test_empty_slots();
     test_in_range_level_pan_kept();
     test_diff_offsets();
