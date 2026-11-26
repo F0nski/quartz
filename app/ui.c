@@ -179,7 +179,7 @@ typedef struct { q_step st; uint8_t nlocks; q_lock lk[16]; } q_clip;   /* a step
 
 /* what is on the screen, part by part: a part is drawn again when its view changes */
 typedef struct {
-    struct { int8_t track, domain, page, n, msg, pat, playing, scene, pad, ltrig, itype, punch, badge, bnum, model, dirty, trans, croot, cqual, cbass; uint8_t bpm, hits, len; } head;   /* badge: REC's
+    struct { int8_t track, domain, page, n, msg, pat, playing, scene, pad, ltrig, itype, punch, badge, bnum, model, dirty, trans, croot, cqual, cbass; uint8_t bpm, hits, len, preset; } head;   /* badge: REC's
                                                                                    state, 1 GRID .. 4 ARM (0 none or ARM's blink off); bnum: NOTES' step */   /* pat: P1..P8 asked; playing: the one playing when it differs, else 0;
                                                                                    pad: a KIT's in EDIT 1..16, else 0;
                                                                                    ltrig: LFO's FREE 1 / TRIG 2, else 0; itype: the insert's, in the page name */
@@ -266,7 +266,8 @@ static struct {
     int draws;                                 /* MARBLES: new draws asked (a probe) */
     int cell_flash;                            /* the cell last touched 1..16 (0 none) and when, for the scene */
     uint32_t cell_ms;
-    int layer;                                 /* the layer whose map is shown: its button + 1, 0 none */                               /* ARM: the key that started the playing, played once step 1 is under way (key + 1) */
+    int layer;                                 /* the layer whose map is shown: its button + 1, 0 none */
+    uint8_t preset;                            /* the preset last loaded: model * PRESET_N + its case (the header) */                               /* ARM: the key that started the playing, played once step 1 is under way (key + 1) */
     q_view shown;
     int full;                                  /* the next frame draws everything */
     uint32_t scene_ms, fps_ms;                 /* the last scene drawn (every other 16-ms frame: 30 a second); the second being counted */
@@ -1156,7 +1157,7 @@ static void pattern_set(int n)
 enum { COPY_PAT = 1, COPY_AGAIN, COPY_PAT_PASTED, COPY_SND, COPY_SND_PASTED, COPY_NONE, COPY_UNDONE, COPY_REDONE,
        COPY_NO_UNDO, COPY_AGAIN_LOAD, COPY_UNSAVED_LOAD, COPY_AGAIN_PRINT, COPY_PRINTING, COPY_PRINTED, COPY_PLAY_PRINT,
        COPY_DOUBLED, COPY_TOO_LONG, COPY_NUDGE_L, COPY_NUDGE_R, COPY_LATCHED, COPY_UNLATCHED, COPY_AGAIN_INIT, COPY_INIT,
-       COPY_SPLIT_ON, COPY_SPLIT_OFF, COPY_KIT_CHORDS, COPY_PROJECT, COPY_N = COPY_PROJECT + Q_PROJECTS };   /* (the header's messages for
+       COPY_SPLIT_ON, COPY_SPLIT_OFF, COPY_KIT_CHORDS, COPY_PRESET, COPY_PROJECT, COPY_N = COPY_PROJECT + Q_PROJECTS };   /* (the header's messages for
                                                        the copies, UNDO and the projects: COPY_PROJECT + n, project n) */
 static const char *const COPY_NAME[COPY_N - 1] = {"PATTERN COPIED", "AGAIN: PASTE", "PATTERN PASTED", "SOUND COPIED",
                                                    "SOUND PASTED", "NOTHING COPIED", "UNDONE", "REDONE",
@@ -1164,7 +1165,7 @@ static const char *const COPY_NAME[COPY_N - 1] = {"PATTERN COPIED", "AGAIN: PAST
                                                    "PRINTING", "PRINTED", "PLAY TO PRINT", "LEN DOUBLED",
                                                    "TOO LONG TO DOUBLE", "STEPS LEFT", "STEPS RIGHT", "LATCHED",
                                                    "LATCH OFF", "AGAIN: INIT", "SOUND INIT", "SPLIT ON", "SPLIT OFF",
-                                                   "NO CHORDS ON A KIT", "PROJECT 1",
+                                                   "NO CHORDS ON A KIT", 0 /* the preset's name */, "PROJECT 1",
                                                    "PROJECT 2",
                                                    "PROJECT 3", "PROJECT 4"};   /* COPY_* - 1 */
 static struct { q_pattern pat; q_sound snd; q_pad pads[Q_PADS]; uint8_t has_pat, has_snd; } clip;   /* (.bss: the pool
@@ -1304,6 +1305,23 @@ static void copy_key(int b)
         ui.dirty = 1;
         copy_msg(COPY_SND_PASTED, MSG_MS);
     }
+}
+
+/* EDIT held, white key w + 1: the track's sound becomes the model's preset w (its LEVEL and PAN kept); UNDO takes it
+   back, as a pasted sound */
+static void preset_key(int w)
+{
+    q_sound *s = &ui.p->sound[ui.track];
+    int model = s->model;
+    if (!preset_get(model, w))
+        return;
+    undo_keep(UNDO_SND);
+    preset_apply(s, ui.p->kit[ui.track], model, w);
+    poly_for_src(pat()->src);
+    audio_track_model(ui.track);        /* the render takes the model from the sound (a kit's pads' engines too) */
+    ui.dirty = 1;
+    ui.preset = (uint8_t)(model * PRESET_N + w);
+    copy_msg(COPY_PRESET, MSG_MS);
 }
 
 /* SEQ held, black key 5 twice: PRINT, the generator pattern shown written as STEP steps from its next pass (played) */
@@ -2262,6 +2280,12 @@ static void key_down(int k)
     q_pattern *t = pat();
     q_step *s = 0;
     int note = 53 + k + 12 * ui.octave, w, b, i;
+    if (ui.btn >> B_EDIT & 1u) {        /* EDIT held: white keys 1-8 load the model's presets, the other keys nothing */
+        for (w = 0; w < PRESET_N && WHITE[w] != k; w++) {}
+        if (w < PRESET_N)
+            preset_key(w);
+        return;
+    }
     if (ui.btn >> B_GLO & 1u) {         /* GLO held: black key 1 taps the tempo, 2 the track's SPLIT, the others transpose */
         if (k == BLACK[0])
             tap_tempo();
@@ -2886,7 +2910,7 @@ static uint32_t scale_keys(void)
 
 /* the buttons that lay a layer on the keys, and the one whose map is shown: held over HOLD_MS with nothing pressed
    before the map came, then kept while it is held (SEL only on the grid and in NOTES); -1 none */
-static const uint8_t LAYER_BTN[8] = {B_HOME, B_FX, B_SAVE, B_SEQ, B_ARP, B_SEL, B_REC, B_GLO};
+static const uint8_t LAYER_BTN[9] = {B_HOME, B_FX, B_SAVE, B_SEQ, B_ARP, B_SEL, B_REC, B_GLO, B_EDIT};
 #define B_CELL NB                       /* a LANES cell held long: its layer, no button's */
 static int layer_shown(void)
 {
@@ -2894,7 +2918,7 @@ static int layer_shown(void)
     if (ui.layer && ui.btn >> (ui.layer - 1) & 1u && (ui.layer - 1 != B_SEL || !(ui.used >> B_SEL & 1u)))   /* SEL's gives
                                                                                        the plateau back at its first key */
         return ui.layer - 1;
-    for (i = 0; i < 8; i++) {
+    for (i = 0; i < 9; i++) {
         b = LAYER_BTN[i];
         if (long_held(b) && !(ui.used >> b & 1u) && (b != B_SEL || grid_on() || notes_on()) && (b != B_REC || ui.rec != R_ARM))
             return b;
@@ -2917,6 +2941,10 @@ static uint32_t layer_keys(int b)
     case B_HOME:                        /* the mutes, the scenes */
         for (i = 0; i < 16; i++)
             keys |= (uint32_t)(i < Q_TRACKS || i >= 8) << WHITE[i];
+        return keys;
+    case B_EDIT:                        /* the model's presets */
+        for (i = 0; i < PRESET_N; i++)
+            keys |= (uint32_t)(preset_get(ui.p->sound[ui.track].model, i) != 0) << WHITE[i];
         return keys;
     case B_CELL:                        /* NOTE: every other key writes its note (a KIT: the white keys, its pads) */
         if (ui.lane != L_NOTE)
@@ -3394,6 +3422,7 @@ static void view_now(q_view *v)
     v->head.len = (uint8_t)t->len;
     v->head.trans = (int8_t)ui.transpose;
     v->head.bpm = (uint8_t)ui.p->tempo;
+    v->head.preset = ui.preset;
     v->head.pat = (int8_t)(ui.p->pattern[ui.track] + 1);
     v->head.scene = (int8_t)ui.msg_scene;
     v->head.punch = (int8_t)(plat_ms() < ui.punch_until ? ui.msg_punch : 0);
@@ -3528,6 +3557,7 @@ static void view_now(q_view *v)
         v->scene.lmode = (int8_t)(ui.layer - 1 == B_REC ? ui.rec == R_LIVE : notes_on());
         v->scene.lkeys = layer_keys(ui.layer - 1);
         v->scene.hot = ui.keys;
+        v->scene.model = ui.p->sound[ui.track].model;   /* EDIT's: the presets of the track's model */
     }
 }
 
@@ -3628,9 +3658,18 @@ static void draw_head(const q_view *v)
         x = cv_text(x + 10, 7, &FONT_B, v->head.msg == 1 ? "SAVE AT STOP" : v->head.msg == 2 ? "LOCKS FULL" : v->head.msg == 3 ? "AGAIN: ERASE"
                     : v->head.msg == 4 ? "RANDOM PAGE" : v->head.msg == 5 ? "RANDOM ALL" : v->head.msg == 6 ? "RANDOM MODEL"
                     : v->head.msg == 7 ? "TAP" : v->head.msg == 7 + COPY_N ? "TRANSPOSE" : v->head.msg == 8 + COPY_N ? "EUCLID"
-                    : COPY_NAME[v->head.msg - 8],
+                    : v->head.msg == 7 + COPY_PRESET ? "" : COPY_NAME[v->head.msg - 8],
                     KCOL[3]);
-        if (v->head.msg == 7) {         /* TAP and the tempo */
+        if (v->head.msg == 7 + COPY_PRESET) {   /* MODEL: its name, or the name alone where both would reach the page's
+                                                   number (ENSEMBLE: STRING PAD) */
+            const char *m = MODEL_NAME[v->head.preset / PRESET_N];
+            const char *nm = preset_get(v->head.preset / PRESET_N, v->head.preset % PRESET_N)->name;
+            if (x + text_w(&FONT_B, m) + text_w(&FONT_B, ":") + 4 + text_w(&FONT_B, nm) <= 204) {
+                x = cv_text(x, 7, &FONT_B, m, KCOL[3]);
+                x = cv_text(x, 7, &FONT_B, ":", KCOL[3]) + 4;
+            }
+            cv_text(x, 7, &FONT_B, nm, KCOL[3]);
+        } else if (v->head.msg == 7) {  /* TAP and the tempo */
             int_text(v->head.bpm, t);
             cv_text(x + 4, 7, &FONT_B, t, KCOL[3]);
         } else if (v->head.msg == 8 + COPY_N) {   /* its hits / LEN */
@@ -3772,6 +3811,16 @@ static void draw_layer(const q_view *v, int32_t oy)
             tags[n] = tb[i], names[n++] = nb[i];
         }
         combo[0][0] = "+ SEL", combo[0][1] = "1-4 SOLO, 9-16 STORE THE SCENE";
+        break;
+    case B_EDIT:
+        for (i = 0; i < PRESET_N; i++) {
+            const q_preset *r = preset_get(v->scene.model, i);
+            if (r) {
+                int_text(i + 1, tb[i]);
+                tags[n] = tb[i], names[n++] = r->name;
+            }
+        }
+        combo[0][0] = MODEL_NAME[v->scene.model], combo[0][1] = "LEVEL, PAN KEPT";
         break;
     case B_CELL:
         combo[0][0] = "+ K1", combo[0][1] = "SET THE CELL";

@@ -1,0 +1,75 @@
+# EDIT held: white keys 1-8 load the track's model's factory sounds, LEVEL and PAN kept; UNDO takes one back
+wait 600
+tap EDIT
+expect model 8
+turn K1 10
+expect harm 74
+# held: the map, the presets of CREST
+press EDIT
+wait 500
+expect layer 5
+shot presets_map.png
+tapkey w0
+release EDIT
+expect msg_copy 27
+expect dirty 1
+expect harm 40
+expect tune -12
+expect level 100
+shot presets_loaded.png
+# an empty case: nothing
+press EDIT
+tapkey w5
+tapkey b0
+release EDIT
+expect msg_copy 27
+wait 2000
+expect msg_copy 0
+expect harm 40
+# a long press alone: EDIT stays, on its page
+expect domain 0
+expect page 1
+press EDIT
+wait 600
+release EDIT
+expect domain 0
+expect page 1
+expect harm 40
+# UNDO: the sound before the preset
+press REC
+tapkey b2
+release REC
+expect harm 74
+expect tune 0
+# a CHORDS pattern on a POLY 1 track: the preset keeps POLY 3
+tap SEQ
+turn K4 5
+expect src 5
+expect poly 3
+tap EDIT
+press EDIT
+tapkey w0
+release EDIT
+expect poly 3
+# playing, a key held while the preset loads: no note left sounding once it is let go
+tap PLAY
+key w3 down
+wait 200
+press EDIT
+tapkey w0
+release EDIT
+key w3 up
+tap PLAY
+wait 1500
+expect active 0
+# a KIT: EDIT held and a white key load a kit, no pad plays
+spin PRESET 30
+expect model 24
+press EDIT
+wait 500
+expect layer 5
+tapkey w0
+release EDIT
+expect msg_copy 27
+expect model 24
+expect active 0

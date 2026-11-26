@@ -656,3 +656,27 @@ BP+HP	band-pass and high-pass
 WOW	wow
 FLUTTER	flutter
 TAPE	tape
+# the factory presets (seq.c's PRESETS) and EDIT held's map
+LEVEL, PAN KEPT	level and pan kept
+RES BASS	resonant bass
+DEEP BASS	deep bass
+E PIANO	electric piano
+STRINGS	strings
+STRING PAD	string pad
+CHIP ARP	chip arpeggio
+ROUND BASS	round bass
+SINE BASS	sine bass
+BELL	bell
+VOWEL	vowel
+FLUTE	flute
+SOFT PAD	soft pad
+MINOR STAB	minor stab
+DEEP VOICE	deep voice
+DRONE	drone
+WIND	wind
+RAIN	rain
+PLUCK BASS	pluck bass
+LONG BOOM	long boom
+TIGHT	tight
+CLOSED	closed
+DRY KIT	dry kit

@@ -147,6 +147,12 @@ typedef struct {
 
 void project_defaults(q_project *p);
 void sound_defaults(q_sound *s, q_pad *pads);   /* a new project's sound for a track, and its Q_PADS pads */
+#define PRESET_N 8                  /* a model's factory sounds: EDIT held, white keys 1-8 (empty cases: none) */
+/* name 1..10 of A-Z 0-9 space -; diff: {offsetof(q_sound, field), its byte} pairs over sound_defaults, ended by 0xFF;
+   pads: a kit's 16, 0 for a synth */
+typedef struct { const char *name; const uint8_t *diff; const q_pad *pads; } q_preset;
+const q_preset *preset_get(int model, int i);   /* model 0..M_KIT, i 0..PRESET_N - 1; 0 = an empty case */
+void preset_apply(q_sound *s, q_pad *pads, int model, int i);   /* *s becomes the preset, its LEVEL and PAN kept */
 extern int store_project;              /* the project store_load and store_save use, 0..Q_PROJECTS - 1 */
 int store_last(void);                 /* the project saved last (0 when none), to load at power-on */
 int store_load(q_project *p);         /* 0 = loaded; else project_defaults and -1 */

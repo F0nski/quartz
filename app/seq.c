@@ -29,6 +29,60 @@ void sound_defaults(q_sound *s, q_pad *pads)
     for (int k = 0; k < Q_PADS; k++) pads[k] = KIT_DEFAULT[k];
 }
 
+/* the factory sounds, by Plaits' model number: what each changes from sound_defaults (a signed field as its byte). HEX
+   A-C's HARM, the chords' and ARCADE's: a choice's middle (ui.c's knob_zone) */
+#define PD(f, v) (uint8_t)__builtin_offsetof(q_sound, f), (uint8_t)(v)
+#define PRE(name, ...) { name, (const uint8_t[]){ __VA_ARGS__, 0xFF }, 0 }
+#define PRE_KIT(name, pads, ...) { name, (const uint8_t[]){ __VA_ARGS__, 0xFF }, pads }
+static const q_preset PRESETS[M_KIT + 1][PRESET_N] = {
+    /* SWEEP */    { PRE("RES BASS", PD(tune, -12), PD(harm, 110), PD(timb, 45), PD(morph, 0), PD(dec, 50), PD(sus, 80), PD(rel, 15)) },
+    /* KINK */     { PRE("DEEP BASS", PD(tune, -12), PD(harm, 20), PD(timb, 30)) },
+    /* HEX A */    { PRE("ACID LINE", PD(harm, 14)) },
+    /* HEX B */    { PRE("E PIANO", PD(harm, 2), PD(poly, 3), PD(rel, 50)) },
+    /* HEX C */    { PRE("STRINGS", PD(harm, 99), PD(poly, 4), PD(morph, 90), PD(atk, 40), PD(rel, 70)) },
+    /* BOWL */     { PRE("DEEP BASS", PD(tune, -12), PD(harm, 0), PD(timb, 0)) },
+    /* ENSEMBLE */ { PRE("STRING PAD", PD(harm, 62), PD(morph, 127), PD(atk, 50), PD(rel, 70)) },
+    /* ARCADE */   { PRE("CHIP ARP", PD(harm, 119), PD(timb, 5)) },
+    /* CREST */    { PRE("ROUND BASS", PD(tune, -12), PD(harm, 40)) },
+    /* PRISM */    { PRE("SINE BASS", PD(tune, -12), PD(timb, 0)) },
+    /* MOON */     { PRE("BELL", PD(harm, 127), PD(morph, 0), PD(sus, 0), PD(dec, 60), PD(rel, 50)) },
+    /* POLLEN */   { PRE("VOWEL", PD(timb, 50)) },
+    /* FACETS */   { PRE("FLUTE", PD(harm, 30), PD(timb, 20)) },
+    /* PIPE */     { PRE("SOFT PAD", PD(timb, 0), PD(morph, 127), PD(poly, 3), PD(atk, 50), PD(rel, 60)) },
+    /* CHORALE */  { PRE("MINOR STAB", PD(harm, 51), PD(sus, 0), PD(dec, 40)) },
+    /* ORATOR */   { PRE("DEEP VOICE", PD(tune, -12), PD(harm, 0)) },
+    /* CROWD */    { PRE("DRONE", PD(tune, -12), PD(timb, 127)) },
+    /* STATIC */   { PRE("WIND", PD(morph, 127), PD(ldepth, 30), PD(ldest, LD_HARM), PD(lrate, 2)) },
+    /* GLITTER */  { PRE("RAIN", PD(timb, 127), PD(morph, 0), PD(rel, 90)) },
+    /* WIRE */     { PRE("PLUCK BASS", PD(tune, -12), PD(harm, 0), PD(timb, 100), PD(morph, 30)) },
+    /* CHLADNI */  { PRE("MARIMBA", PD(harm, 0), PD(timb, 40), PD(morph, 30)) },
+    /* BASS DRUM */{ PRE("LONG BOOM", PD(harm, 90), PD(morph, 110)) },
+    /* SNARE */    { PRE("TIGHT", PD(morph, 30)) },
+    /* HI-HAT */   { PRE("CLOSED", PD(morph, 30)) },
+    /* KIT */      { PRE_KIT("DRY KIT", KIT_DEFAULT, PD(rsend, 10)) },
+};
+
+const q_preset *preset_get(int model, int i)
+{
+    const q_preset *r = &PRESETS[model][i];
+    return r->name ? r : 0;
+}
+
+void preset_apply(q_sound *s, q_pad *pads, int model, int i)
+{
+    const q_preset *r = preset_get(model, i);
+    q_sound n;
+    q_pad np[Q_PADS];
+    sound_defaults(&n, np);
+    n.model = (uint8_t)model;
+    for (const uint8_t *d = r->diff; *d != 0xFF; d += 2)
+        ((uint8_t *)&n)[d[0]] = d[1];
+    n.level = s->level, n.pan = s->pan;
+    *s = n;
+    if (r->pads)
+        __builtin_memcpy(pads, r->pads, sizeof np);
+}
+
 void project_defaults(q_project *p)
 {
     __builtin_memset(p, 0, sizeof *p);
