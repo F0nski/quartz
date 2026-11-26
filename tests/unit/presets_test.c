@@ -28,6 +28,7 @@ static void test_every_model_has_a_preset(void)
     for (int m = 0; m <= M_KIT; m++) {
         if (!preset_get(m, 0)) { fprintf(stderr, "model %d: no preset\n", m); exit(1); }
         for (int i = 0; i < filled(m); i++) assert(preset_get(m, i));   /* filled from the first case */
+        if (m < M_KIT && filled(m) != 4) { fprintf(stderr, "model %d: %d presets, not 4\n", m, filled(m)); exit(1); }
     }
 }
 

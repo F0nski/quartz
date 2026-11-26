@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """presets_audition.py FAMILY: play each model of a family through the host simulator, its default sound then each of
-its factory presets (EDIT held + a white key), and measure them: RMS, its ratio to the model's default sound, the peak,
+its factory presets (EDIT held + a white key), and measure them: RMS, the loudest 100 ms of a single note (its RMS) and its ratio to the
+model's default sound's (how loud a note lands, whatever its length), the peak,
 and the share of energy by octave band (quartz-sound-probe's bands). Writes app/build/presets/FAMILY.wav (every sound in
 turn, 0.3 s apart) to listen to on a computer.
 
@@ -26,9 +27,11 @@ BANDS = [150, 300, 600, 1200, 2400, 4800, 9600]
 
 
 def filled_cases(model):
-    """the cases seq.c's PRESETS fills for a model: its row's PRE( entries, counted"""
+    """the cases seq.c's PRESETS fills for a model: its row's PRE( entries, counted (a row starts with its model's
+    comment, at the start of a line)"""
     src = open(os.path.join(ROOT, "app", "seq.c")).read()
-    rows = src[src.index("PRESETS[M_KIT + 1][PRESET_N] = {"):].split("\n")[1:M_KIT + 2]
+    table = src[src.index("PRESETS[M_KIT + 1][PRESET_N] = {"):src.index("const q_preset *preset_get")]
+    rows = table.split("\n    /* ")[1:]
     return rows[model].count("PRE(") + rows[model].count("PRE_KIT(")
 
 
@@ -82,16 +85,19 @@ def main():
     open(path, "w").write(text)
     subprocess.run([os.path.join(ROOT, "app", "build", "host", "quartz_host"), path, out], check=True,
                    stdout=subprocess.DEVNULL)
-    print(f"{'model':10} {'case':10} {'rms':>6} {'x def':>6} {'peak':>5}  " +
+    print(f"{'model':10} {'case':10} {'rms':>6} {'loud':>6} {'x def':>6} {'peak':>5}  " +
           " ".join(f"{b:>5}" for b in ["<150", "<300", "<600", "<1k2", "<2k4", "<4k8", "<9k6", ">9k6"]))
     all_audio, sr, ref = [], 44100, {}
     for m, case, f in takes:
         x, sr = read(f)
         rms = float(np.sqrt(np.mean(x ** 2)))
+        n = int(0.1 * sr)
+        y = x if m == M_KIT else np.concatenate([x[:int(1.3 * sr)], x[int(3.0 * sr):]])   # single notes: not the chord,
+        loud = float(np.sqrt((y[:len(y) // n * n].reshape(-1, n) ** 2).mean(axis=1).max()))   # which POLY 1 plays as one
         if case is None:
-            ref[m] = rms
+            ref[m] = loud
         name = "DEF" if case is None else f"{case + 1}"
-        print(f"{MODEL_NAME[m]:10} {name:10} {rms:6.3f} {rms / max(ref[m], 1e-9):6.2f} {np.abs(x).max():5.2f}  " +
+        print(f"{MODEL_NAME[m]:10} {name:10} {rms:6.3f} {loud:6.3f} {loud / max(ref[m], 1e-9):6.2f} {np.abs(x).max():5.2f}  " +
               " ".join(f"{b:5.1f}" for b in bands(x, sr)))
         all_audio += [x, np.zeros(int(0.3 * sr), np.float32)]
     y = np.concatenate(all_audio)
