@@ -428,3 +428,12 @@ tap PLAY
 wait 2300
 shot source-cipher-kit.png
 tap PLAY
+
+# 6. Sound: EDIT held, the model's presets (last: the shots above keep their timing)
+tap EDIT
+spin PRESET -30
+expect model 8
+press EDIT
+wait 700
+shot sound-presets.png
+release EDIT

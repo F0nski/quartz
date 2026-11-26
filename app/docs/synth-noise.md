@@ -27,6 +27,15 @@ arms stay up.
 
 **Start with** MORPH at 64 or above: below, the swarm gets very quiet.
 
+**Presets** (EDIT held, white keys 1–4)
+
+| CROWD | Preset | Sound |
+| --- | --- | --- |
+| 1 | DRONE | An octave down, dense and thick |
+| 2 | DETUNE PAD | Spread, two voices, slow |
+| 3 | SUPERSAW | Dense, long grains |
+| 4 | SWARM | The spread moved by a slow LFO |
+
 **Recipes**
 
 | Sound | Settings |
@@ -47,6 +56,15 @@ risers.
 
 **Start with** a high note (C5 or above) and HARM at 64: the noise sits around the note.
 
+**Presets** (EDIT held, white keys 1–4)
+
+| STATIC | Preset | Sound |
+| --- | --- | --- |
+| 1 | WIND | The filter moved by a slow LFO |
+| 2 | NOISE HAT | High-pass noise, short |
+| 3 | RES NOISE | A resonant whistle on the note |
+| 4 | RUMBLE | An octave down, low-pass |
+
 **Recipes**
 
 | Sound | Settings |
@@ -65,6 +83,15 @@ risers.
 | MORPH, the filter | Loud, the low end | Quietest | Narrower |
 
 **Start with** a note around C5 and TIMB at 100: sparse clicks are quiet.
+
+**Presets** (EDIT held, white keys 1–4)
+
+| GLITTER | Preset | Sound |
+| --- | --- | --- |
+| 1 | RAIN | Dense clicks on the note, a long release |
+| 2 | CRACKLE | Sparse crackle, narrow |
+| 3 | SPARKS | Scattered wide, reverb |
+| 4 | DUST | Sparse, delay |
 
 **Recipes**
 

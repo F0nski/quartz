@@ -27,6 +27,15 @@ first choice for a bass or a lead.
 
 **Start with** the defaults (64 everywhere), then turn TIMB: it changes the character more than the two others.
 
+**Presets** (EDIT held, white keys 1–4)
+
+| CREST | Preset | Sound |
+| --- | --- | --- |
+| 1 | ROUND BASS | An octave down, round: the energy on the note |
+| 2 | HARD BASS | An octave down, a thin pulse and a notched saw: bright and hard |
+| 3 | SYNC LEAD | Hard sync, a little GLIDE and delay |
+| 4 | WARM PAD | Three voices, a slow attack, the filter half closed, reverb |
+
 **Recipes**
 
 | Sound | Settings |
@@ -48,6 +57,15 @@ model for filter sweeps and resonant basses.
 
 **Start with** TIMB around 60 and turn it while a note plays: below 30 the sound turns dark and quiet fast.
 
+**Presets** (EDIT held, white keys 1–4)
+
+| SWEEP | Preset | Sound |
+| --- | --- | --- |
+| 1 | RES BASS | An octave down, a resonant filter, short |
+| 2 | ACID | An octave down, the envelope opens the cutoff, GLIDE |
+| 3 | DARK PAD | Three voices, dark and slow, reverb |
+| 4 | SAW STAB | An open saw, three voices, short, delay |
+
 **Recipes**
 
 | Sound | Settings |
@@ -68,6 +86,15 @@ model for filter sweeps and resonant basses.
 
 **Start with** TIMB at 30 for a clean tone, then raise it.
 
+**Presets** (EDIT held, white keys 1–4)
+
+| KINK | Preset | Sound |
+| --- | --- | --- |
+| 1 | DEEP BASS | An octave down, warm and round |
+| 2 | NASAL LEAD | A buzzy formant, GLIDE, delay |
+| 3 | HOLLOW | Bent and hollow, a slow pad, reverb |
+| 4 | PLUCK | Bright and short |
+
 **Recipes**
 
 | Sound | Settings |
@@ -87,6 +114,15 @@ speciality.
 | MORPH, asymmetry | Symmetric | A little bent | Bent: a lower, darker body |
 
 **Start with** TIMB at 0 for a pure tone, then fold it in.
+
+**Presets** (EDIT held, white keys 1–4)
+
+| PRISM | Preset | Sound |
+| --- | --- | --- |
+| 1 | SINE BASS | An octave down, a pure sine |
+| 2 | GROWL | An octave down, folded hard |
+| 3 | FOLD SWEEP | The fold moved by a slow LFO |
+| 4 | BELL TONE | Folded and bright, short, reverb |
 
 **Recipes**
 

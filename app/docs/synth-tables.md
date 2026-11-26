@@ -30,6 +30,15 @@ glides smoothly between neighbouring waves.
 
 **Start with** HARM at 32 or 96 for two quite different banks, then sweep MORPH.
 
+**Presets** (EDIT held, white keys 1–4)
+
+| PIPE | Preset | Sound |
+| --- | --- | --- |
+| 1 | SOFT PAD | Three voices, round, slow |
+| 2 | TEXTURE | The column moved by a slow LFO |
+| 3 | DIGI LEAD | A bright digital wave |
+| 4 | WAVE BASS | An octave down, a round wave |
+
 **Recipes**
 
 | Sound | Settings |
@@ -50,6 +59,15 @@ MORPH where it sits. A small circle is close to a sine; a large one crosses more
 | MORPH, the offset | Fuller and louder | — | Quieter |
 
 **Start with** TIMB at 0 for a round tone, then open it.
+
+**Presets** (EDIT held, white keys 1–4)
+
+| BOWL | Preset | Sound |
+| --- | --- | --- |
+| 1 | DEEP BASS | An octave down, deep and round |
+| 2 | GLASS | Bright, rings out, reverb |
+| 3 | WARM KEYS | Three voices, a medium decay |
+| 4 | ORBIT | The radius moved by an LFO, three voices, slow |
 
 **Recipes**
 

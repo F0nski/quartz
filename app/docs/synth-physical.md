@@ -28,6 +28,15 @@ strike's force and MORPH its damping.
 
 **Start with** TIMB at 100: lower, the pluck is dark and quiet.
 
+**Presets** (EDIT held, white keys 1–4)
+
+| WIRE | Preset | Sound |
+| --- | --- | --- |
+| 1 | PLUCK BASS | An octave down, a short pluck |
+| 2 | METAL BELL | Inharmonic, long |
+| 3 | HARP | Three voices, long, reverb |
+| 4 | STEEL | Stiff and bright |
+
 **Recipes**
 
 | Sound | Settings |
@@ -47,6 +56,15 @@ metal.
 | MORPH, the decay | Short: quiet | — | Long: rings, louder |
 
 **Start with** HARM at 0 for wood, then raise it.
+
+**Presets** (EDIT held, white keys 1–4)
+
+| CHLADNI | Preset | Sound |
+| --- | --- | --- |
+| 1 | MARIMBA | Wood, a soft mallet |
+| 2 | CHIME | Metal, a hard strike, rings |
+| 3 | WOOD BLOCK | Wood, a hard strike, short |
+| 4 | GONG | An octave down, metal, long, reverb |
 
 **Recipes**
 

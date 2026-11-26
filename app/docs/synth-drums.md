@@ -27,6 +27,15 @@ MORPH reshape it. On a kit's PAD page, the scene shows the three drums, the one 
 
 **Start with** MORPH at 100 for a long kick, HARM at 90 to hear it on the speaker.
 
+**Presets** (EDIT held, white keys 1–4)
+
+| BASS DRUM | Preset | Sound |
+| --- | --- | --- |
+| 1 | LONG BOOM | A long, low boom |
+| 2 | TIGHT KICK | Firm and short |
+| 3 | SOFT KICK | A soft attack |
+| 4 | PUNCHY | Driven, a click on top |
+
 **Recipes**
 
 | Sound | Settings |
@@ -46,6 +55,15 @@ MORPH reshape it. On a kit's PAD page, the scene shows the three drums, the one 
 
 **Start with** HARM at 64: the head and the snares together.
 
+**Presets** (EDIT held, white keys 1–4)
+
+| SNARE | Preset | Sound |
+| --- | --- | --- |
+| 1 | TIGHT | Short, the head and a little noise |
+| 2 | NOISY | Mostly the snares' noise |
+| 3 | BODY | More body, lower |
+| 4 | LONG | Long, reverb |
+
 **Recipes**
 
 | Sound | Settings |
@@ -64,6 +82,15 @@ MORPH reshape it. On a kit's PAD page, the scene shows the three drums, the one 
 | MORPH, the decay | Closed hat: very short | — | Open hat: long |
 
 **Start with** MORPH at 30 for a closed hat and 110 for an open one.
+
+**Presets** (EDIT held, white keys 1–4)
+
+| HI-HAT | Preset | Sound |
+| --- | --- | --- |
+| 1 | CLOSED | A closed hat |
+| 2 | OPEN | An open hat |
+| 3 | METAL | Metallic, low: a clang |
+| 4 | THIN | Noisy, only the top |
 
 **Recipes**
 
@@ -99,6 +126,15 @@ ring-modulated noise instead of metallic squares), between them a blend.
 ![The PAD page: the kit's BD, SN and HH, TUNE -12, HARM 72, TIMB 50, DECAY 70](img/sound-pad.png "PAD, pad 1")
 
 ![The KIT page: the 16 pads with their engines, pad 1 lit, a CHAR bar under pads 10–12](img/sound-kit.png "KIT")
+
+**Presets** (EDIT held, white keys 1–4)
+
+| KIT | Preset | Sound |
+| --- | --- | --- |
+| 1 | DRY KIT | Short and dry, the analog drums |
+| 2 | SYNTH KIT | Every pad on its synthetic sound (CHAR 127), a little reverb and delay |
+| 3 | LO-FI KIT | Dull and crushed: BITCRUSH on the track, the two sounds mixed |
+| 4 | IRON KIT | Metallic and driven: OVERDRIVE on the track, clanging hats, reverb |
 
 **Recipes**
 

@@ -27,6 +27,15 @@ a bell or buzzes like a reed.
 
 **Start with** TIMB at 0, then raise it slowly: the sound goes from sine to bell to buzz.
 
+**Presets** (EDIT held, white keys 1–4)
+
+| MOON | Preset | Sound |
+| --- | --- | --- |
+| 1 | BELL | A metallic ratio that rings out |
+| 2 | FM BASS | An octave down, short and buzzy |
+| 3 | REED LEAD | A bright, rough reed |
+| 4 | GLASS PAD | Three voices, slow, reverb |
+
 **Recipes**
 
 | Sound | Settings |
@@ -55,6 +64,29 @@ The presets of each bank:
 | HEX C | CLICK 124, DRAWBAR, E.ORGAN 3, 60S ORG, OPTIC 28, PIPES 1, PIPES 3, PIPES 2, POLY 33, SCORE, ICE PAD 2, WAVE PAD, CLASSIC 2, SOFT TCH, PLANETS, CIRRUS, ENTRIX, MAL POLY, TEXTURE 6, ETHER 5, AIRY, BORON A, CINEMA 1, STRINGS C, STRINGS 3, STRINGS 2, STRINGS 7, FULL STR, SYN-ORCH, BRASS 1, BRASS 6 BC, TRUMPET |
 
 **Start with** a preset by name, TIMB and MORPH at 64, and only then move TIMB for brightness and MORPH for length.
+
+**Presets** (EDIT held, white keys 1–4)
+
+| HEX A | Preset | Sound |
+| --- | --- | --- |
+| 1 | DEEP LOW | The DEEP LOW patch: a deep bass |
+| 2 | ACID LINE | The ACID LINE patch |
+| 3 | BIG POLY | The BIG POLY patch, four voices, reverb |
+| 4 | WINE GLASS | The WINE GLAS patch: glassy |
+
+| HEX B | Preset | Sound |
+| --- | --- | --- |
+| 1 | E PIANO | The E.PIANO 1 patch, three voices |
+| 2 | GRAND | The GRAND 1 patch, three voices |
+| 3 | VIBES | The VIBE 1 patch, reverb |
+| 4 | BELLS | The BELLS patch, three voices, reverb |
+
+| HEX C | Preset | Sound |
+| --- | --- | --- |
+| 1 | STRINGS | The STRINGS 2 patch, four voices, slow |
+| 2 | 60S ORGAN | The 60S ORG patch, three voices |
+| 3 | SOFT TOUCH | The SOFT TCH patch, four voices, reverb |
+| 4 | BRASS | The BRASS 6 BC patch, three voices |
 
 **Recipes**
 

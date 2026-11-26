@@ -103,7 +103,7 @@ screen.
 
 | Button | Short press | Held |
 | --- | --- | --- |
-| EDIT | The sound: ENGINE, SOUND (a kit: PAD, KIT). | — |
+| EDIT | The sound: ENGINE, SOUND (a kit: PAD, KIT). | White keys 1–4 load the model's presets (section 6). |
 | ENV | The envelope and the filter: ADSR, FILTER. | — |
 | LFO | The two LFOs: LFO, LFO 2. | — |
 | ARP | The arpeggiator. | The notes you press stay in the arpeggio after you let go (latch). |
@@ -143,7 +143,7 @@ p-lock in the pattern), `AGAIN: ERASE` (press again to start a new project), `AG
 
 ### Held buttons show their map
 
-Hold HOME, FX, SAVE, SEQ, ARP, SEL, REC or GLO for more than 0.4 s: the scene makes room for a map of the keys. The keys
+Hold HOME, FX, SAVE, SEQ, ARP, SEL, REC, GLO or EDIT for more than 0.4 s: the scene makes room for a map of the keys. The keys
 that have a role are lit and named, and the combinations with other buttons are listed under them. The map follows
 your presses, so you can look up a shortcut and use it in the same gesture.
 
@@ -296,6 +296,29 @@ key 4 twice on the other track (section 5).
 The model's name shows in the header of ENGINE and SOUND, and under MODEL in SOUND's footer.
 
 ![EDIT's SOUND page: CREST in the header, MODEL CREST, TUNE 0, GLIDE 0, POLY 1](img/sound-sound.png "SOUND")
+
+### Presets
+
+Each model has four factory sounds, and KIT four kits. Hold EDIT: the map names them on white keys 1–4. Press one and
+the track's sound becomes it at once: the ENGINE knobs, TUNE, GLIDE, POLY, ENV and the filter, both LFOs, ARP, the
+insert and the sends. LEVEL and PAN stay as they were, since they belong to the mix, and so do the patterns and their
+p-locks. The header names the preset (`CREST: ROUND BASS`, or only its name when both do not fit) and the orange `*`
+comes on.
+
+A preset is a starting point: turn any knob after it. To get back the sound you had before, use UNDO (REC held, black
+key 3).
+
+- The bass presets play an octave down (TUNE −12).
+- A kit's presets set its 16 pads too. Each pad keeps its role in every kit (pad 1 the bass drum, 2 the snare, 3 and 4
+  the hats…, the table on the [Drums](synth-drums.html#kit) page), so a pattern stays a beat from one kit to the next.
+- On a track whose source plays chords (CADENCE, LATTICE, MOONS, IMPROV), POLY stays at 3 or more, as when you pick
+  the source.
+- Each family's page lists its models' presets, with a line on what each one sounds like.
+
+![EDIT held: white key 1 to 4 named ROUND BASS, HARD BASS, SYNC LEAD and WARM PAD, CREST and LEVEL, PAN KEPT under them](img/sound-presets.png "EDIT held: the presets")
+
+**Inspired by** the [OP-Z](https://teenage.engineering/guides/op-z) by teenage engineering, whose tracks each start
+from a set of ready-made sounds.
 
 ### Models
 
@@ -693,7 +716,7 @@ QUARTZ is made by f0nski. It stands on the work of others: code it runs, and ide
 | IMPROV | The Continuator (idea) | François Pachet, Sony CSL, 2003 | — | [paper](https://www.francoispachet.fr/?p=4360) |
 | PATH XY | René's X and Y clocks (idea) | Make Noise | — | [René](https://www.makenoisemusic.com/modules/rene) |
 | Step functions | Parameter locks, trig conditions, micro timing (idea) | Elektron | — | [Digitakt](https://www.elektron.se/support-downloads/digitakt) |
-| Domains, held-button maps, punch-ins, this guide's shape | The OP-Z (idea) | teenage engineering | — | [guide](https://teenage.engineering/guides/op-z) |
+| Domains, held-button maps, punch-ins, sound presets, this guide's shape | The OP-Z (idea) | teenage engineering | — | [guide](https://teenage.engineering/guides/op-z) |
 | The scenes' look | Rez (idea) | United Game Artists (Tetsuya Mizuguchi), 2001 | — | [Wikipedia](https://en.wikipedia.org/wiki/Rez_%28video_game%29) |
 | CHLADNI's name and scene | Chladni figures (idea) | Ernst Chladni, 1787 | — | [Wikipedia](https://en.wikipedia.org/wiki/Ernst_Chladni#Chladni_figures) |
 | CIPHER | Bytebeat (idea) | viznut, 2011 | — | [post](http://countercomplex.blogspot.com/2011/10/algorithmic-symphonies-from-one-line-of.html) |

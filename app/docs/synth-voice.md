@@ -30,6 +30,15 @@ phoneme; DECAY sets how long its syllables show.
 
 **Start with** HARM at 20 and turn MORPH slowly while a note holds: the vowels go by.
 
+**Presets** (EDIT held, white keys 1–4)
+
+| ORATOR | Preset | Sound |
+| --- | --- | --- |
+| 1 | DEEP VOICE | An octave down, the formant voice |
+| 2 | VOWELS | The vowel moved by an LFO |
+| 3 | WORDS | The first word bank |
+| 4 | TINY VOICE | A high, tiny voice |
+
 **Recipes**
 
 | Sound | Settings |

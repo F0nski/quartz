@@ -28,6 +28,15 @@ chord drawn as a staircase. ARCADE has its own scene, below.
 
 **Start with** HARM on m7 or M7 and TIMB at 64: the chord sits in the middle of the range.
 
+**Presets** (EDIT held, white keys 1–4)
+
+| CHORALE | Preset | Sound |
+| --- | --- | --- |
+| 1 | MINOR STAB | m7, short |
+| 2 | LOW DRONE | FIFTH, low, a long release |
+| 3 | MAJOR 9 | M9, high and bright |
+| 4 | SUS PAD | SUS4, slow, reverb |
+
 **Recipes**
 
 | Sound | Settings |
@@ -48,6 +57,15 @@ wide pads.
 | MORPH, the waveform | Lower, around 150–600 Hz | Brighter | The body around 150–300 Hz, louder |
 
 **Start with** TIMB at 64 and MORPH at 127.
+
+**Presets** (EDIT held, white keys 1–4)
+
+| ENSEMBLE | Preset | Sound |
+| --- | --- | --- |
+| 1 | STRING PAD | m9, slow |
+| 2 | SWELL | M7, the filter moved by a slow LFO |
+| 3 | ORGAN | OCTAVE, open |
+| 4 | DARK CHORD | m7, dark, reverb |
 
 **Recipes**
 
@@ -74,6 +92,15 @@ hops in and MORPH the blocks' width.
 | MORPH, pulse width and sync | A mix of low and very high: hollow and buzzy | A square, around 1.2–2.4 kHz | Sync: very bright, 4.8–9.6 kHz |
 
 **Start with** HARM on M, TIMB on UP 1: the classic chip arpeggio.
+
+**Presets** (EDIT held, white keys 1–4)
+
+| ARCADE | Preset | Sound |
+| --- | --- | --- |
+| 1 | CHIP ARP | M, UP 1 |
+| 2 | WIDE ARP | m7, UP-DN 4 |
+| 3 | RANDOM | m9, RAND 4, delay |
+| 4 | OCTAVES | OCTAVE, UP-DN 1 |
 
 **Recipes**
 

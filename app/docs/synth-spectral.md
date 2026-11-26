@@ -27,6 +27,15 @@ organ-like and whistling tones.
 
 **Start with** TIMB at 20: lower in the spectrum, it is easier on the ear.
 
+**Presets** (EDIT held, white keys 1–4)
+
+| FACETS | Preset | Sound |
+| --- | --- | --- |
+| 1 | FLUTE | Almost a single harmonic |
+| 2 | WIDE TONE | Spread over two octaves |
+| 3 | WHISTLE | A high, piercing harmonic |
+| 4 | SHIMMER | Three voices, moving, slow, reverb |
+
 **Recipes**
 
 | Sound | Settings |
@@ -47,6 +56,15 @@ tube-like and nasal tones.
 | MORPH, width and shape | Narrow: much quieter | The loudest | Narrow again: much quieter |
 
 **Start with** MORPH at 64: at either end the sound gets very quiet.
+
+**Presets** (EDIT held, white keys 1–4)
+
+| POLLEN | Preset | Sound |
+| --- | --- | --- |
+| 1 | VOWEL | A plain vowel |
+| 2 | TALKING | The first formant moved by an LFO |
+| 3 | BRIGHT VOX | Both formants high: bright |
+| 4 | CHOIR | Three voices, slow, reverb |
 
 **Recipes**
 
