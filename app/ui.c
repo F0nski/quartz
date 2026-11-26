@@ -2280,7 +2280,8 @@ static void key_down(int k)
     q_pattern *t = pat();
     q_step *s = 0;
     int note = 53 + k + 12 * ui.octave, w, b, i;
-    if (ui.btn >> B_EDIT & 1u) {        /* EDIT held: white keys 1-8 load the model's presets, the other keys nothing */
+    if (ui.layer == B_EDIT + 1) {       /* EDIT's map shown: white keys 1-8 load the model's presets, the other keys nothing
+                                           (before it, EDIT was just pressed to come here: the keys play) */
         for (w = 0; w < PRESET_N && WHITE[w] != k; w++) {}
         if (w < PRESET_N)
             preset_key(w);

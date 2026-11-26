@@ -17,13 +17,22 @@ expect harm 40
 expect tune -12
 expect level 100
 shot presets_loaded.png
+# EDIT pressed to change domain and a key played at once, before the map: the key plays, no preset loads
+wait 2000
+tap SEQ
+press EDIT
+wait 40
+tapkey w0
+release EDIT
+expect msg_copy 0
+expect harm 40
+expect domain 0
 # an empty case: nothing
 press EDIT
+wait 500
 tapkey w5
 tapkey b0
 release EDIT
-expect msg_copy 27
-wait 2000
 expect msg_copy 0
 expect harm 40
 # a long press alone: EDIT stays, on its page
@@ -48,18 +57,18 @@ expect src 5
 expect poly 3
 tap EDIT
 press EDIT
+wait 500
 tapkey w0
 release EDIT
 expect poly 3
-# playing, a key held while the preset loads: no note left sounding once it is let go
-tap PLAY
+# a key held while the preset loads (CADENCE stopped, its chords silent): no note left sounding once it is let go
 key w3 down
 wait 200
 press EDIT
+wait 500
 tapkey w0
 release EDIT
 key w3 up
-tap PLAY
 wait 1500
 expect active 0
 # a KIT: EDIT held and a white key load a kit, no pad plays
@@ -73,3 +82,9 @@ release EDIT
 expect msg_copy 27
 expect model 24
 expect active 0
+expect padharm_1 80
+# UNDO: the pads back too
+press REC
+tapkey b2
+release REC
+expect padharm_1 72

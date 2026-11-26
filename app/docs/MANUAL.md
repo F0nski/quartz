@@ -299,8 +299,8 @@ The model's name shows in the header of ENGINE and SOUND, and under MODEL in SOU
 
 ### Presets
 
-Each model has four factory sounds, and KIT four kits. Hold EDIT: the map names them on white keys 1–4. Press one and
-the track's sound becomes it at once: the ENGINE knobs, TUNE, GLIDE, POLY, ENV and the filter, both LFOs, ARP, the
+Each model has four factory sounds, and KIT four kits. Hold EDIT until its map shows (0.4 s): it names them on white keys
+1–4. Press one and the track's sound becomes it at once (a key pressed before the map plays as usual): the ENGINE knobs, TUNE, GLIDE, POLY, ENV and the filter, both LFOs, ARP, the
 insert and the sends. LEVEL and PAN stay as they were, since they belong to the mix, and so do the patterns and their
 p-locks. The header names the preset (`CREST: ROUND BASS`, or only its name when both do not fit) and the orange `*`
 comes on.
