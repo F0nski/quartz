@@ -32,9 +32,9 @@ MORPH reshape it. On a kit's PAD page, the scene shows the three drums, the one 
 | BASS DRUM | Preset | Sound |
 | --- | --- | --- |
 | 1 | LONG BOOM | A long, low boom |
-| 2 | TIGHT KICK | Firm and short |
+| 2 | TIGHT KICK | Driven and short, a click on top |
 | 3 | SOFT KICK | A soft attack |
-| 4 | PUNCHY | Driven, a click on top |
+| 4 | PUNCHY | Firm, a longer body |
 
 **Recipes**
 
@@ -90,7 +90,7 @@ MORPH reshape it. On a kit's PAD page, the scene shows the three drums, the one 
 | 1 | CLOSED | A closed hat |
 | 2 | OPEN | An open hat |
 | 3 | METAL | Metallic, low: a clang |
-| 4 | THIN | Noisy, only the top |
+| 4 | THIN | Noisy and thin |
 
 **Recipes**
 

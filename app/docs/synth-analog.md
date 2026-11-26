@@ -34,7 +34,7 @@ first choice for a bass or a lead.
 | 1 | ROUND BASS | An octave down, round: the energy on the note |
 | 2 | HARD BASS | An octave down, a thin pulse and a notched saw: bright and hard |
 | 3 | SYNC LEAD | Hard sync, a little GLIDE and delay |
-| 4 | WARM PAD | Three voices, a slow attack, the filter half closed, reverb |
+| 4 | WARM PAD | Three voices, a slow attack, the filter a little closed, reverb |
 
 **Recipes**
 

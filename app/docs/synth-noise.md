@@ -88,7 +88,7 @@ risers.
 
 | GLITTER | Preset | Sound |
 | --- | --- | --- |
-| 1 | RAIN | Dense clicks on the note, a long release |
+| 1 | RAIN | Dense clicks around the note, a long release |
 | 2 | CRACKLE | Sparse crackle, narrow |
 | 3 | SPARKS | Scattered wide, reverb |
 | 4 | DUST | Sparse, delay |
