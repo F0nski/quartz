@@ -250,9 +250,8 @@ static struct {
     int ntap;
     uint32_t down_ms[NB], used;                /* when each button went down; used: bit b, a key or button came while b was held */
     q_clip clip;                               /* the grid's clipboard, common to the tracks: the last step cut or chord played */
-    uint8_t preview[4];
     uint16_t sel;                              /* SEL held on the grid: the page's cells selected */
-    int sel_ref;                               /* the selection's reference cell, the first pressed; -1 none */                        /* the held step's notes sounding at the stop, 0 none */
+    int sel_ref;                               /* the selection's reference cell, the first pressed; -1 none */
     int arm_key;
     int nchord;                                /* NOTES: notes written since all the keys were up */
     int erase_pos;                             /* LIVE, REC held: the last step erased, -1 none */
@@ -1991,15 +1990,6 @@ static void cursor_move(int d)
     ui.cursor = ((ui.cursor - 1 + d) % len + len) % len + 1;
 }
 
-/* the held step's preview ends, on the track it sounds on */
-static void preview_off(void)
-{
-    int i;
-    for (i = 0; i < 4 && ui.preview[i]; i++)
-        audio_live_note(ui.track, ui.preview[i], 0);
-    __builtin_memset(ui.preview, 0, sizeof ui.preview);
-}
-
 /* RANDOM (REC held + black keys 6-8): 0..n - 1 */
 static uint32_t dice_rand(uint32_t n)
 {
@@ -2529,9 +2519,6 @@ static void key_down(int k)
             s = &t->steps[ui.held - 1];
             if (kit() && s->flags & SF_ON && s->note[0] >= KIT_NOTE && s->note[0] < KIT_NOTE + Q_PADS)
                 ui.pad = s->note[0] - KIT_NOTE;     /* PAD's lock page starts from the step's first pad */
-            if (s->flags & SF_ON && !audio_playing())   /* stopped: a lit step sounds until its release */
-                for (i = 0; i < 4 && (i == 0 || s->note[i]); i++)
-                    audio_live_note(ui.track, ui.preview[i] = s->note[i], 2);
             return;
         }
         if (!ui.held)
@@ -2643,8 +2630,6 @@ static void key_up(int k)
         }
         ui.held = 0;
     }
-    if (!ui.held)
-        preview_off();
     if (ui.padheld == k + 1)
         ui.padheld = 0;
     {
@@ -2755,7 +2740,6 @@ void ui_input(void)
     d = ui.domain;                      /* after the buttons: SELECT turns the page of the domain just picked */
     n = domain_n(d);
     if ((e = plat_enc(EN_ALGO)) != 0) {
-        preview_off();                  /* before the track changes */
         ui.track = clamp(ui.track + e, 0, Q_TRACKS - 1);
         ui.held = ui.cell = 0;
         sel_clear();

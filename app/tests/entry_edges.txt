@@ -1,20 +1,10 @@
-# Edges of the step entry: a preview across a track change, a cut step's flag, generators, the page of NOTES' cursor,
+# Edges of the step entry: a cut step's flag, generators, the page of NOTES' cursor,
 # a pattern change mid-chord, p-locks left on an empty step, a synth chord on a KIT, REC held while armed, SEL's map
 wait 600
 tap SEQ
 tap REC
 tapkey w0
 expect stepon_1 1
-# a step previewed, then another track: the preview still ends
-key w0 down
-wait 100
-expect active >0
-turn ALGO 1
-key w0 up
-wait 3000
-expect track 2
-expect active 0
-turn ALGO -1
 # a cut step's copy is not lit: pasting it lights the step once it is whole
 tapkey w0
 expect stepon_1 0

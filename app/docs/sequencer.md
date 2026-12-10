@@ -74,7 +74,6 @@ The clipboard holds a whole step: notes, velocity, length, functions and p-locks
 
 | While a step is held | Effect |
 | --- | --- |
-| nothing (stopped) | The step sounds. |
 | white keys | Write its notes, a chord up to POLY (the natural notes; for sharps, use NOTES). On a kit, they add or remove pads, four at most. |
 | black keys | Pick a function (below); 6 and 7 switch SLIDE and ACCENT. |
 | PRESET | Sets the function picked (VEL first). |

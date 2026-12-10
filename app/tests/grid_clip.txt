@@ -1,5 +1,5 @@
 # The grid: a short press pastes on an empty step, cuts a lit one; the clipboard takes the last note or chord played
-# disarmed; a held step previews at the stop, OCT sets its length
+# disarmed; a held step stays silent, OCT sets its length
 wait 600
 # POLY 3, C4 E4 G4 played together, disarmed: the clipboard is the chord
 tap EDIT
@@ -41,11 +41,11 @@ tapkey w9
 expect stepon_3 1
 expect stepon_10 1
 expect lockharm_10 69
-# stopped, a lit step held sounds its notes (the cut above sounded too: 9 so far); OCT sets its length by whole steps, the page stays
-expect hits 9
+# stopped, a lit step held stays silent while its length is set; OCT sets it by whole steps, the page stays
+expect hits 3
 key w5 down
 wait 50
-expect hits 12
+expect hits 3
 tap OCT+
 expect steplen_6 16
 tap OCT+

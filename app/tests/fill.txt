@@ -26,22 +26,22 @@ expect stepcond_2 6
 tap REC
 tap REC
 expect rec 0
-# (2 hits so far: the keys played as the steps were written; a step is decided as it is planned, a step ahead)
-expect hits 2
+# (no hit so far: a held step is silent; a step is decided as it is planned, a step ahead)
+expect hits 0
 # no fill: step 2 plays, step 1 not
 tap PLAY
 wait 1700
-expect hits 3
+expect hits 1
 # FX held, black key 1 held: step 1 plays, step 2 not
 press FX
 key 1 down
 expect fill 1
 wait 2000
-expect hits 4
+expect hits 2
 key 1 up
 expect fill 0
 wait 2000
-expect hits 5
+expect hits 3
 # FX let go with black key 1 still down: the fill ends
 key 1 down
 release FX
