@@ -1,0 +1,34 @@
+# LIVE timing at 120 BPM, 1/16 (a step 125 ms): a note played just before step 1 after the count-in lands on step 1;
+# a held note recorded keeps its release when QUANT moves its start
+wait 600
+# count-in (CLICK = COUNT): step 1 starts 1920 ms from here; pressed 30 ms early, it is recorded on step 1
+tap GLO
+turn SELECT 1
+turn K4 2
+expect click 2
+tap EDIT
+press REC
+tap PLAY
+release REC
+expect rec 3
+wait 1890
+key w4 down
+wait 30
+key w4 up
+wait 300
+expect stepon_1 1
+tap PLAY
+expect rec 0
+# playing: step 5 starts 2335 ms from here; pressed 50 ms early, released as step 5 ends, it lasts one step (8 eighths)
+tap PLAY
+press REC
+tap PLAY
+release REC
+expect rec 3
+wait 2285
+key w4 down
+wait 175
+key w4 up
+wait 300
+expect stepon_5 1
+expect steplen_5 8

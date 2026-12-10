@@ -609,16 +609,18 @@ static void apply(const q_event *e)
     }
 }
 
-/* a held note recorded, its length in eighths of a step, at the tempo and div playing */
+/* a held note recorded, its length in eighths of a step, at the tempo and div playing: from its start as QUANT moves
+   it (in 24ths, 3 an eighth), so it still ends at its release */
 static void rec_send(const q_held *h)
 {
     uint32_t num, den, w = rec_w;
+    int micro = seq_quantize(h->micro, prj->quant);
     seq_step_ratio(prj->tempo, prj->pat[h->track][h->pat].div, &num, &den);
-    int len = (int)((float)(now - h->t0) * 8.0f * (float)den / (float)num + 0.5f);
+    int len = (int)((float)(now - h->t0) * 8.0f * (float)den / (float)num - (float)(micro - h->micro) / 3.0f + 0.5f);
     if (w - rec_r == REC_N)
         return;                     /* full: the note is lost */
     rec[w % REC_N] = (q_rec){ h->track, h->pat, h->step, h->note, 100, (uint8_t)(len < 1 ? 1 : len > 64 ? 64 : len),
-                              (int8_t)seq_quantize(h->micro, prj->quant),
+                              (int8_t)micro,
                               (uint8_t)(h->key ? 0x80 | KEYS_STRUM(prj) : 0) };
     __asm__ volatile("" ::: "memory");   /* the ring's publish barrier */
     rec_w = w + 1;

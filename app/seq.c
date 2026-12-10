@@ -552,16 +552,19 @@ static int64_t swung(const q_planned *h, const q_project *p)
 }
 
 /* The next step is planned before the block's start passes halfway to it, except exactly halfway between two
-   unswung starts: that one block gets the current step at micro 11. */
+   unswung starts: that one block gets the current step at micro 11. The first step is planned during the count-in:
+   its last half step gives that step. */
 int seq_locate(const q_seq *s, const q_project *p, int track, int *micro, int *pat)
 {
     const q_seq_track *tr = &s->t[track];
     const q_planned *c = current(s, track);
     int64_t now = (int64_t)s->now;
+    if (!c && s->running && tr->h[1].step >= 0) c = &tr->h[1];   /* the count-in's end: the first step, planned */
     if (!c) return -1;
     if (c == &tr->h[0] && now - swung(c, p) >= swung(&tr->h[1], p) - now) c = &tr->h[1];
     int64_t d = mul64(mul64(now - swung(c, p), 24), c->c.den), num = c->c.num;
     int m = (int)((2 * d + (d < 0 ? -num : num)) / (2 * num));
+    if (m < -12) return -1;             /* still in the count-in, more than half a step before the first step */
     *micro = m < -11 ? -11 : m > 11 ? 11 : m;
     *pat = c->pat;
     return c->step;

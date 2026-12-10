@@ -180,11 +180,12 @@ the cursor and changes neither the pattern, the model nor the insert.
 
 - **Playing**: hold REC and press PLAY; the pattern keeps playing. Out of SEQ, arming REC while playing is enough.
 - **Stopped, with a count-in** (GLO SCALE, CLICK at COUNT or BOTH): hold REC and press PLAY. A bar of count-in, then
-  the recording.
+  the recording. A note played just before step 1, within half a step, lands on step 1.
 - **Stopped, without**: hold REC and press PLAY to arm (`ARM`). The first note starts the pattern on step 1.
 
-Notes are recorded with GLO's QUANT (OFF, 50 %, 100 %: how far they are pulled to the step), the knobs you turn
-become p-locks, and the punch-ins you hold are written on the steps they cross.
+Each note goes to the nearest step, and GLO's QUANT says how far it is pulled to it (OFF, 50 %, 100 %). A note held
+keeps its length up to 8 steps, measured from where QUANT puts its start, so it still ends where you let go. The
+knobs you turn become p-locks, and the punch-ins you hold are written on the steps they cross.
 
 To erase while playing:
 

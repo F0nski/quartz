@@ -1063,7 +1063,8 @@ static void overdub_records_step(void)
         audio_live_note(0, 60, 0);
         block(256);
         assert(audio_take_rec(&r));
-        assert(r.track == 0 && r.pat == 0 && r.step == 4 && r.note == 60 && r.vel == 100 && r.len == 8);
+        assert(r.track == 0 && r.pat == 0 && r.step == 4 && r.note == 60 && r.vel == 100);
+        assert(r.len == (q ? 11 : 8));   /* moved a third of a step earlier, it still ends at its release */
         assert(r.micro == (q ? 0 : 8));
         assert(!audio_take_rec(&r));
     }

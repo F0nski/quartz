@@ -17,7 +17,8 @@ key 7 up
 wait 50
 expect stepon_5 1
 expect stepnote_5 60
-expect steplen_5 8
+# pressed a third of a step late and held a step: pulled onto step 5, it still ends at its release
+expect steplen_5 11
 expect stepmicro_5 0
 wait 3700
 spin K1 10
