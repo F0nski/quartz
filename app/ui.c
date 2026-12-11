@@ -19,7 +19,7 @@ enum { D_EDIT, D_SEQ, D_GLO, D_HOME, D_ENV, D_LFO, D_ARP, D_FX, ND };
 enum { P_ENGINE, P_SOUND, P_STEPS, P_TEMPO, P_SCALE, P_CPU, P_XY, P_TRACKS, P_SONG, P_GRIDS, P_MAP, P_DENS, P_MARBLES, P_T,
        P_X, P_NOTES, P_LIFE, P_LIFEK, P_SEED, P_EVOL, P_PAD, P_KIT, P_ADSR, P_FILTER, P_LFO, P_ARP, P_INSERT, P_MIX, P_GFX, P_KEYS,
        P_SN1, P_SN2, P_SN3, P_LANES, P_LENS, P_CHORDS, P_PROG, P_TONNETZ, P_WALK, P_PLAY, P_ORBITS, P_MOON, P_MOONK, P_CHORD, P_TZSTEP, P_MIMIC, P_LOOP, P_GRIDSK, P_CIPHER, P_CIPHERK, P_CPARAM, P_CTIME,
-       P_JUKEBOX, P_GROOVE, P_PART,
+       P_JUKEBOX, P_GROOVE, P_PART, P_FOLLOW,
        P_LFO2, P_ACCENT };            /* NOTES in SEQ: the cursor's step on K1-K4 */
 /* what PRESET sets on a held step; the black keys pick them by family (FAMILY) */
 /* REC: GRID the white keys are SEQ's steps, NOTES they write at a cursor, LIVE they record while playing, ARM the first
@@ -29,8 +29,8 @@ enum { A_VEL, A_RATCHET, A_PROB, A_COND, A_SLIDE, A_ACCENT, A_NOTE, A_LEN, A_MIC
 #define COND_N 42                    /* NONE, FIRST, !FIRST, PRE, !PRE, FILL, !FILL, then A:B for B = 2..8, A = 1..B */
 
 static const uint8_t DOMAIN_PAGES[ND][5] = {{P_ENGINE, P_SOUND}, {P_STEPS, P_XY}, {P_TEMPO, P_SCALE, P_KEYS, P_GFX, P_CPU}, {P_TRACKS, P_SONG},
-                                                {P_ADSR, P_FILTER}, {P_LFO, P_LFO2}, {P_ARP}, {P_MIX, P_INSERT}};
-static const uint8_t DOMAIN_N[ND] = {2, 1, 5, 2, 2, 2, 1, 2};      /* SEQ: 2 pages while PATH is XY (pages) */
+                                                {P_ADSR, P_FILTER}, {P_LFO, P_LFO2}, {P_ARP, P_FOLLOW}, {P_MIX, P_INSERT}};
+static const uint8_t DOMAIN_N[ND] = {2, 1, 5, 2, 2, 2, 2, 2};      /* SEQ: 2 pages while PATH is XY (pages) */
 static const uint8_t GEN_PAGES[10][5] = {{P_GRIDS, P_MAP, P_DENS}, {P_MARBLES, P_T, P_X, P_NOTES}, {P_LIFE, P_SEED, P_EVOL},
                                         {P_LANES, P_LENS}, {P_CHORDS, P_PROG, P_CHORD},
                                         {P_TONNETZ, P_WALK, P_PLAY, P_TZSTEP}, {P_ORBITS, P_MOON}, {P_MIMIC, P_LOOP},
@@ -97,6 +97,7 @@ static const q_page PAGE[] = {
     {"JUKEBOX", {"DIV", "STYLE", "VARIATION", "SOURCE"}, {0, 0, 0, 0}, {DIV_N - 1, JUKE_STYLES - 1, 127, SRC_N - 1}},
     {"GROOVE", {"DENSITY", "CHAOS", "FILL"}, {0, 0, 0}, {127, 127, 4}},  /* FILL OFF, every 2, 4, 8, 16 bars */
     {"PART", {"PART", "NOTE"}, {0, 1}, {3, 127}},                        /* a synth's: the part it plays */
+    {"FOLLOW", {"FOLLOW"}, {0}, {Q_TRACKS}},                             /* OFF, or the track + 1 whose root it plays */
     {"LFO 2", {"SHAPE", "RATE", "DEPTH", "DEST"}, {0, 0, -64, 0}, {4, LRATE_SYNC + 63, 63, LD_INS}},
     {"ACCENT", {"ACC BD", "ACC SN", "ACC HH", "FOLLOW"}, {0, 0, 0, 0}, {15, 15, 15, 1}},   /* ATLAS on a KIT: the parts' accent
                                                                      pads (0 SAME), the part GHOST follows (SN, HH) */
@@ -155,6 +156,7 @@ static const char *const INS_LABEL[IT_N][3] = {{"", "", ""}, {"DRIVE", "TONE", "
 static const char *const AMODE_NAME[6] = {"OFF", "UP", "DOWN", "UP-DN", "RAND", "ORDER"};
 static const char *const FILL_NAME[5] = {"OFF", "2", "4", "8", "16"};          /* JUKEBOX's FILL: every N bars */
 static const char *const PART_NAME[4] = {"KICK", "SNARE", "HAT", "PERC"};      /* JUKEBOX's PART */
+static const char *const FOLLOW_NAME[Q_TRACKS + 1] = {"OFF", "T1", "T2", "T3", "T4"};
 static const char *const SRC_NAME[SRC_N] = {"STEP", "ATLAS", "FLEET", "COLONY", "LOOM", "CADENCE", "LATTICE", "MOONS", "IMPROV", "CIPHER", "JUKEBOX"};
 /* Marbles' T models, its TGeneratorModel order (gen.c) */
 static const char *const T_MODE_NAME[7] = {"C.BERN", "CLUSTERS", "DRUMS", "I.BERN", "DIVIDER", "3 STATES", "MARKOV"};
@@ -187,7 +189,7 @@ typedef struct { q_step st; uint8_t nlocks; q_lock lk[16]; } q_clip;   /* a step
 
 /* what is on the screen, part by part: a part is drawn again when its view changes */
 typedef struct {
-    struct { int8_t track, domain, page, n, msg, pat, playing, scene, pad, ltrig, itype, punch, badge, bnum, model, dirty, trans, croot, cqual, cbass; uint8_t bpm, hits, len, preset; } head;   /* badge: REC's
+    struct { int8_t track, domain, page, n, msg, pat, playing, scene, pad, ltrig, itype, punch, badge, bnum, model, dirty, trans, croot, cqual, cbass, follow; uint8_t bpm, hits, len, preset; } head;   /* badge: REC's
                                                                                    state, 1 GRID .. 4 ARM (0 none or ARM's blink off); bnum: NOTES' step */   /* pat: P1..P8 asked; playing: the one playing when it differs, else 0;
                                                                                    pad: a KIT's in EDIT 1..16, else 0;
                                                                                    ltrig: LFO's FREE 1 / TRIG 2, else 0; itype: the insert's, in the page name */
@@ -325,7 +327,7 @@ static int pages(int d, uint8_t *out)
         return 2;
     }
     __builtin_memcpy(out, DOMAIN_PAGES[d], 5);
-    return d == D_SEQ && t->path == PATH_XY ? 2 : DOMAIN_N[d];
+    return d == D_SEQ && t->path == PATH_XY ? 2 : d == D_ARP && kit() ? 1 : DOMAIN_N[d];   /* a KIT: no FOLLOW */
 }
 
 static int domain_n(int d)
@@ -440,6 +442,7 @@ static int knob_get(int pid, int k)
     case P_GROOVE * 4 + 2: return t->jukebox.fill;
     case P_PART * 4: return t->jukebox.part;
     case P_PART * 4 + 1: return t->jukebox.note;
+    case P_FOLLOW * 4: return t->follow;
     case P_MOON * 4:
     case P_MOONK * 4: return t->orbits.per[ui.moon];
     case P_MOON * 4 + 1:
@@ -647,6 +650,10 @@ static void knob_set(int pid, int k, int v)
     case P_GROOVE * 4 + 2: t->jukebox.fill = (uint8_t)v; break;
     case P_PART * 4: t->jukebox.part = (uint8_t)v; break;
     case P_PART * 4 + 1: t->jukebox.note = (uint8_t)v; break;
+    case P_FOLLOW * 4:                  /* its own track skipped, the way it turns (T4's own: stays) */
+        if (v == ui.track + 1) v = v > t->follow ? (v < Q_TRACKS ? v + 1 : t->follow) : v - 1;
+        t->follow = (uint8_t)v;
+        break;
     case P_ORBITS * 4 + 2:
         t->orbits.moons = (uint8_t)v;
         if (ui.moon >= v) ui.moon = v - 1;   /* fewer moons: the one set among them */
@@ -3484,8 +3491,8 @@ static void knob_text(int pid, int k, int v, int model, char *b)
             return;
         }
     }
-    if ((pid == P_GROOVE && k == 2) || (pid == P_PART && !k)) {
-        const char *s = pid == P_PART ? PART_NAME[v] : FILL_NAME[v];
+    if ((pid == P_GROOVE && k == 2) || (pid == P_PART && !k) || pid == P_FOLLOW) {
+        const char *s = pid == P_PART ? PART_NAME[v] : pid == P_FOLLOW ? FOLLOW_NAME[v] : FILL_NAME[v];
         while ((*b++ = *s++) != 0) {}
         return;
     }
@@ -3625,6 +3632,7 @@ static void view_now(q_view *v)
     v->head.bpm = (uint8_t)ui.p->tempo;
     v->head.preset = ui.preset;
     v->head.pat = (int8_t)(ui.p->pattern[ui.track] + 1);
+    v->head.follow = (int8_t)(kit() ? 0 : t->follow);
     v->head.scene = (int8_t)ui.msg_scene;
     v->head.punch = (int8_t)(plat_ms() < ui.punch_until ? ui.msg_punch : 0);
     v->head.badge = (int8_t)badge();
@@ -3908,7 +3916,13 @@ static void draw_head(const q_view *v)
             x = cv_text(x, 7, &FONT_B, ">", C_GRAY) + 4;
         }
         t[0] = 'P', t[1] = (char)('0' + v->head.pat), t[2] = 0;
-        cv_text(x, 7, &FONT_B, t, C_AMB);
+        x = cv_text(x, 7, &FONT_B, t, C_AMB);
+        if (v->head.follow) {           /* FOLLOW: an arrow, the track */
+            cv_line(x + 5, 14, x + 13, 14, C_GRAY);
+            cv_line(x + 10, 11, x + 13, 14, C_GRAY);
+            cv_line(x + 10, 17, x + 13, 14, C_GRAY);
+            cv_text(x + 18, 7, &FONT_B, FOLLOW_NAME[v->head.follow], C_GRAY);
+        }
     } else {
         head_page_name = 1;
         x = cv_text(x + 10, 7, &FONT_B, v->foot.pid == P_INSERT ? INS_NAME[v->head.itype] : PAGE[v->foot.pid].name, C_AMB);
@@ -4874,6 +4888,8 @@ int ui_expect(const char *what, int *got)
     else if (!strcmp(what, "mute")) *got = ui.p->mute;
     else if (!strcmp(what, "domain")) *got = ui.domain;
     else if (!strcmp(what, "page")) *got = ui.page[ui.domain] + 1;
+    else if (!strcmp(what, "pages")) *got = domain_n(ui.domain);
+    else if (!strcmp(what, "follow")) *got = t->follow;
     else if (!strcmp(what, "track")) *got = ui.track + 1;
     else if (!strcmp(what, "playing")) *got = audio_playing();
     else if (!strcmp(what, "rec")) *got = ui.rec;

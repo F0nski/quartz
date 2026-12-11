@@ -1,0 +1,37 @@
+# FOLLOW: ARP's second page on a synth, the track a pattern follows (its own skipped), SEQ's header shows it; a KIT
+# has no FOLLOW page
+wait 600
+turn ALGO 1
+expect track 2
+tap ARP
+expect pages 2
+turn SELECT 1
+expect page 2
+expect follow 0
+spin K1 1
+expect follow 1
+spin K1 1
+expect follow 3
+spin K1 1
+expect follow 4
+spin K1 1
+expect follow 4
+spin K1 -1
+expect follow 3
+spin K1 -1
+expect follow 1
+spin K1 -10
+expect follow 0
+spin K1 1
+expect follow 1
+wait 150
+shot follow.png
+tap SEQ
+wait 150
+shot follow-seq.png
+tap EDIT
+turn SELECT 1
+spin K1 40
+expect model 24
+tap ARP
+expect pages 1
