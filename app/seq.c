@@ -256,6 +256,15 @@ int lock_set(q_pattern *pt, int step, int param, int value)
 }
 
 /* Swap the last entry in, then shrink: the render may read a lock twice for a moment, never half of one. */
+void lock_del(q_pattern *pt, int step, int param)
+{
+    int i = lock_find(pt, step, param);
+    if (i < 0) return;
+    pt->locks[i] = pt->locks[pt->nlocks - 1];
+    __atomic_thread_fence(__ATOMIC_RELEASE);
+    pt->nlocks--;
+}
+
 void lock_clear_step(q_pattern *pt, int step)
 {
     for (int i = 0; i < pt->nlocks;) {

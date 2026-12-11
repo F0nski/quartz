@@ -2573,8 +2573,12 @@ static void key_down(int k)
         if (k == BLACK[0])
             for (i = 0; i < Q_STEPS; i++)
                 step_clear(t, i);
-        else if (k == BLACK[1])
-            t->nlocks = 0;
+        else if (k == BLACK[1])         /* the p-locks and punch-ins: the step functions stay */
+            for (i = 0; i < t->nlocks;)
+                if (t->locks[i].param >= LK_PULSE && t->locks[i].param <= LK_JUMP)
+                    i++;
+                else
+                    lock_del(t, t->locks[i].step, t->locks[i].param);
         ui.dirty = 1;
         return;
     }

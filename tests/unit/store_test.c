@@ -244,7 +244,7 @@ static void store_clamps_fields(void)
     assert(store_load(&a) == 0);
     assert(a.tempo == 40 && a.sound[1].poly == 1 && a.sound[2].model == M_KIT);
     assert(a.pat[3][0].div == DIV_N - 1 && a.pat[3][0].len == 1);
-    assert(a.pat[1][2].nlocks == Q_LOCKS && a.pat[1][2].locks[3].step < Q_STEPS && a.pat[1][2].locks[3].param <= LK_TPUNCH_HI);
+    assert(a.pat[1][2].nlocks == Q_LOCKS && a.pat[1][2].locks[3].step < Q_STEPS && a.pat[1][2].locks[3].param <= LK_JUMP);
     {
         const q_lock *l = a.pat[1][2].locks;
         assert(l[4].value == 75 && l[5].value == DIV_N - 1 && l[6].value == 1 && (int8_t)l[7].value == -64);
@@ -476,7 +476,41 @@ static void track_punch_lock_kept(void)
     memset(&a, 0xAA, sizeof a);
     assert(store_load(&a) == 0);
     assert(a.pat[1][0].locks[0].param == LK_TPUNCH_HI && a.pat[1][0].locks[0].value == 0x81);
-    assert(a.pat[1][0].locks[1].param == LK_TPUNCH_HI && a.pat[1][0].locks[1].value == 0x20);
+    assert(a.pat[1][0].locks[1].param == LK_JUMP && a.pat[1][0].locks[1].value == 0x20);
+}
+
+/* a rhythm step function in flash: kept, RND (10) included */
+static void rhythm_lock_kept(void)
+{
+    static q_project a, b;
+    project_defaults(&a);
+    store_save(&a);
+    b = a;
+    lock_set(&b.pat[2][0], 3, LK_JUMP, J_RND);
+    lock_set(&b.pat[2][0], 3, LK_PULSE, RH_RND);
+    write_raw(&b);
+    memset(&a, 0xAA, sizeof a);
+    assert(store_load(&a) == 0);
+    assert(a.pat[2][0].nlocks == 2);
+    assert(a.pat[2][0].locks[0].param == LK_JUMP && a.pat[2][0].locks[0].value == 10);
+    assert(a.pat[2][0].locks[1].param == LK_PULSE && a.pat[2][0].locks[1].value == 10);
+}
+
+/* lock_del: the one lock goes, the step's others stay */
+static void lock_del_removes_one(void)
+{
+    static q_pattern pt;
+    memset(&pt, 0, sizeof pt);
+    lock_set(&pt, 1, LK_PULSE, 2);
+    lock_set(&pt, 1, LK_HOLD, 3);
+    lock_set(&pt, 2, LK_PULSE, 4);
+    lock_del(&pt, 1, LK_PULSE);
+    assert(pt.nlocks == 2);
+    assert(lock_find(&pt, 1, LK_PULSE) < 0);
+    assert(pt.locks[lock_find(&pt, 1, LK_HOLD)].value == 3);
+    assert(pt.locks[lock_find(&pt, 2, LK_PULSE)].value == 4);
+    lock_del(&pt, 5, LK_JUMP);          /* none: nothing changes */
+    assert(pt.nlocks == 2);
 }
 
 /* LIFE's settings out of range in flash: brought back (poly 9 would overrun gen_life_rows' rows[4]) */
@@ -724,6 +758,8 @@ int main(void)
     store_migrates_20();
     follow_clamped_on_load();
     track_punch_lock_kept();
+    rhythm_lock_kept();
+    lock_del_removes_one();
     roundtrip();
     roundtrip_full_project();
     store_mixed_generations();
