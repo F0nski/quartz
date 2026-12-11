@@ -228,6 +228,7 @@ static struct {
                                                   tap on FX */
     uint8_t latching;                          /* black key 2 pressed in this FX hold: the punch-ins pressed after it latch too */
     uint8_t take;                              /* a LIVE or NOTES take begun, nothing written yet: UNDO's copy is due (take_keep) */
+    uint8_t padmutes;                          /* HOME held + OCT+ on a KIT: HOME's white keys mute pads, till HOME held + OCT- */
     uint8_t last_note[Q_TRACKS];               /* a step switched on by hand takes it */
     int8_t key_note[NKEYS], key_track[NKEYS];  /* what each held key sounds, for its note-off; -1 none */
     int8_t chord_note[7][3];                   /* SPLIT: white keys 1-7's other chord notes, after key_note; -1 none */
@@ -956,6 +957,8 @@ static void button(int b)
             ui.dirty = 1;
         } else if (grid_on()) {
             ui.spage = clamp(ui.spage + d, 0, Q_STEPS / 16 - 1);
+        } else if (ui.homedown) {       /* HOME held: OCT+ its PAD MUTES map (a KIT), OCT- back to the mutes and scenes */
+            ui.padmutes = d > 0 && kit();
         }
         else
             ui.octave = clamp(ui.octave + d, -2, 2);
@@ -1812,7 +1815,9 @@ static void home_key(int w)
 {
     q_scene *sc = &ui.p->scene[w < 8 ? 0 : w - 8];
     int t;
-    if (w < Q_TRACKS && ui.seldown) {
+    if (ui.padmutes && kit()) {         /* PAD MUTES: the track's pad w + 1 muted or back */
+        audio_pad_mute(ui.track, audio_pad_muted(ui.track) ^ 1 << w);
+    } else if (w < Q_TRACKS && ui.seldown) {
         if (ui.solo == w + 1) {
             ui.p->mute = ui.solo_mute;
             ui.solo = 0;
@@ -2958,9 +2963,9 @@ static uint32_t layer_keys(int b)
         for (i = 0; i < 16; i++)
             keys |= 1u << WHITE[i];
         return KEYS_SCALE(ui.p) ? keys | 1u << BLACK[0] | 1u << BLACK[1] : (1u << NKEYS) - 1u;
-    case B_HOME:                        /* the mutes, the scenes */
+    case B_HOME:                        /* the mutes, the scenes; PAD MUTES: the pads playing */
         for (i = 0; i < 16; i++)
-            keys |= (uint32_t)(i < Q_TRACKS || i >= 8) << WHITE[i];
+            keys |= (uint32_t)(ui.padmutes && kit() ? !(audio_pad_muted(ui.track) >> i & 1) : i < Q_TRACKS || i >= 8) << WHITE[i];
         return keys;
     case B_EDIT:                        /* the model's presets */
         for (i = 0; i < PRESET_N; i++)
@@ -3828,6 +3833,16 @@ static void draw_layer(const q_view *v, int32_t oy)
     }
     switch (b) {
     case B_HOME:
+        if (ui.padmutes && kit()) {     /* PAD MUTES: lit, the pads playing */
+            for (i = 0; i < 16; i++) {
+                int_text(i + 1, tb[i]);
+                __builtin_memcpy(nb[i], "MUTE PAD ", 9);
+                int_text(i + 1, nb[i] + 9);
+                tags[n] = tb[i], names[n++] = nb[i];
+            }
+            combo[0][0] = "OCT-", combo[0][1] = "BACK TO MUTES, SCENES";
+            break;
+        }
         for (i = 0; i < 12; i++) {
             k = i < Q_TRACKS ? i : i + 4;
             int_text(k + 1, tb[i]);
@@ -3836,6 +3851,8 @@ static void draw_layer(const q_view *v, int32_t oy)
             tags[n] = tb[i], names[n++] = nb[i];
         }
         combo[0][0] = "+ SEL", combo[0][1] = "1-4 SOLO, 9-16 STORE THE SCENE";
+        if (kit())
+            combo[1][0] = "OCT+", combo[1][1] = "PAD MUTES";
         break;
     case B_EDIT:
         for (i = 0; i < PRESET_N; i++) {
@@ -4822,6 +4839,8 @@ int ui_expect(const char *what, int *got)
     else if (!strcmp(what, "gpad")) *got = GRIDS_PAD(&t->grids, GRIDS_VOICE(&t->grids) - 1) + 1;
     else if (!strncmp(what, "gacc_", 5) && m >= 1 && m <= 3) *got = GRIDS_ACC(&t->grids, m - 1);   /* 0 SAME, else the pad - 1 */
     else if (!strcmp(what, "gghost")) *got = GRIDS_GHOST(&t->grids);
+    else if (!strcmp(what, "padmuted")) *got = audio_pad_muted(ui.track);
+    else if (!strcmp(what, "padmutes")) *got = ui.padmutes;
     else if (!strcmp(what, "gfollow")) *got = GRIDS_GHOST_HH(&t->grids);
     else if (!strcmp(what, "cyformula")) *got = t->cipher.formula;
     else if (!strcmp(what, "cya")) *got = t->cipher.a;

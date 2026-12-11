@@ -646,6 +646,24 @@ MUTE T1	mute track 1
 MUTE T2	mute track 2
 MUTE T3	mute track 3
 MUTE T4	mute track 4
+MUTE PAD 1	mute pad 1
+MUTE PAD 2	mute pad 2
+MUTE PAD 3	mute pad 3
+MUTE PAD 4	mute pad 4
+MUTE PAD 5	mute pad 5
+MUTE PAD 6	mute pad 6
+MUTE PAD 7	mute pad 7
+MUTE PAD 8	mute pad 8
+MUTE PAD 9	mute pad 9
+MUTE PAD 10	mute pad 10
+MUTE PAD 11	mute pad 11
+MUTE PAD 12	mute pad 12
+MUTE PAD 13	mute pad 13
+MUTE PAD 14	mute pad 14
+MUTE PAD 15	mute pad 15
+MUTE PAD 16	mute pad 16
+PAD MUTES	pad mutes
+BACK TO MUTES, SCENES	back to the mutes and scenes
 SONG + S1	add scene 1 to the song
 SONG + S2	add scene 2 to the song
 SONG + S3	add scene 3 to the song

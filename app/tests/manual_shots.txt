@@ -448,3 +448,22 @@ press EDIT
 wait 700
 shot sound-presets.png
 release EDIT
+
+# PAD MUTES (MANUAL.md): a new project, track 1 a KIT, HOME held + OCT+, pads 1 and 3 muted
+reboot
+wait 600
+tap EDIT
+spin PRESET -30
+spin PRESET 24
+expect model 24
+press HOME
+wait 600
+tap OCT+
+key w0 down
+key w0 up
+key w2 down
+key w2 up
+expect padmuted 5
+wait 300
+shot pad-mutes.png
+release HOME

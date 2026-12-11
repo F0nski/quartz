@@ -40,8 +40,11 @@ typedef struct {
     uint32_t rng;
     uint64_t now;                   /* absolute frame of the next block */
     int mute, seen_mute;            /* the mutes played; p->mute last seen: a change applies at once */
-    int fill;                       /* FILL held (audio_fill): the FILL steps play, the !FILL ones not */
-    int transpose, tdeg;            /* the live transposition (audio_transpose) of the synth tracks: semitones, or degrees of
+    uint8_t fill, tdeg;             /* (bytes, beside padmute: the RAM is full) FILL held (audio_fill): the FILL steps play,
+                                       the !FILL ones not; tdeg: transpose in degrees of the scale */
+    uint16_t padmute[Q_TRACKS];     /* a KIT's pads muted live (audio_pad_mute), bit n pad n + 1: their steps' notes do not
+                                       play; kept over a start, never saved */
+    int transpose;                  /* the live transposition (audio_transpose) of the synth tracks: semitones, or degrees of
                                        the scale when tdeg */
     int launch, lentry, bar;        /* scene pending, -1 none; its song entry, -1 by hand; its bar, -1 the next */
     int entry, started;             /* the song entry playing, -1 none; the scene launched + 1, 0 none */

@@ -110,7 +110,7 @@ screen.
 | FX | The track's effects: MIX, INSERT. | The white keys are the 16 punch-ins; black key 1 is FILL. |
 | SEQ | The pattern: STEPS, then its source's pages. | White keys 1–8 pick the track's pattern; black keys 1–4 copy and paste. |
 | GLO | The project: TEMPO, SCALE, KEYS, FX, CPU. | Black key 1 taps the tempo; with IN SCALE ON, black key 2 turns the track's SPLIT on or off (section 10). |
-| HOME | The four tracks and the song: TRACKS, SONG. | White keys 1–4 mute the tracks, 9–16 are the scenes. |
+| HOME | The four tracks and the song: TRACKS, SONG. | White keys 1–4 mute the tracks, 9–16 are the scenes; on a kit, OCT+ for PAD MUTES. |
 | SAVE | Saves the project (while playing: at the stop). | White keys 1–8 add a scene to the song; black key 1 twice starts a new project; black keys 2–5 twice load project 1–4. |
 | SEL | On SONG, removes the entry shown. | Selects steps on the grid ([Sequencer](sequencer.html#several-steps-at-once)). |
 | PLAY | Starts or stops every track. | — |
@@ -191,6 +191,15 @@ To mute a track, hold HOME and press white key 1–4. A muted track's pedestal g
 To solo a track, hold HOME and SEL and press its white key 1–4: the other three are muted. The same keys again put the
 mutes back as they were; another track's key solos that one instead. The solo is made of mutes: a scene stored
 meanwhile keeps it, and muting a track by hand ends it, leaving the mutes as they are.
+
+To mute pads of a kit, select its track, hold HOME and press OCT+: the map becomes PAD MUTES, and white keys 1–16
+mute or bring back pads 1–16 of that track. A muted pad's key goes out, and its notes leave the steps, whatever the
+source (STEP, ATLAS…), while the other pads play on: the kick out for a break, the hats alone. The keys still play
+every pad. The pad mutes stay through STOP and PLAY until you change them, but they are not saved, and a scene does not
+keep them. PAD MUTES stays HOME's map on a kit until OCT-, HOME held, gives it back to the track mutes and the
+scenes.
+
+![HOME held, PAD MUTES: pads 1 and 3 muted, their keys out](img/pad-mutes.png "PAD MUTES")
 
 ### Patterns
 

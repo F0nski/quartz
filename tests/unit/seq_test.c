@@ -1022,6 +1022,34 @@ static void grids_ghost_velocity(void)
     assert(ghosts > 0);
 }
 
+/* PAD MUTES: a KIT's muted pads leave its steps, the other pads play; kept over a start; a synth track ignores them */
+static void pad_mutes(void)
+{
+    setup();
+    P.sound[0].model = M_KIT;
+    for (int i = 0; i < Q_STEPS; i++) {
+        P.pat[0][0].steps[i].note[0] = KIT_NOTE;          /* BD and HH on every step */
+        P.pat[0][0].steps[i].note[1] = KIT_NOTE + 2;
+    }
+    S.padmute[0] = 1;                   /* BD */
+    seq_start(&S, &P, 0);
+    run_to((uint64_t)at16(4, 0));
+    int bd = 0, hh = 0;
+    for (int j = 0; j < NEV; j++)
+        if (EV[j].e.track == 0 && EV[j].e.on) {
+            bd += EV[j].e.note == KIT_NOTE;
+            hh += EV[j].e.note == KIT_NOTE + 2;
+        }
+    assert(S.padmute[0] == 1 && bd == 0 && hh >= 4);
+    P.sound[0].model = 0;               /* a synth: the same notes play */
+    NEV = 0;
+    run(64);
+    bd = 0;
+    for (int j = 0; j < NEV; j++)
+        bd += EV[j].e.track == 0 && EV[j].e.on && EV[j].e.note == KIT_NOTE;
+    assert(bd > 0);
+}
+
 static void scene_launch_keeps_offs(void)
 {
     int64_t b = at16(16, 0);
@@ -1796,6 +1824,7 @@ int main(void)
     scene_launch_at_next_bar();
     scene_launch_keeps_offs();
     grids_ghost_velocity();
+    pad_mutes();
     scene_launch_step_to_grids();
     scene_then_project_copy_is_no_request();
     song_advances_and_loops();

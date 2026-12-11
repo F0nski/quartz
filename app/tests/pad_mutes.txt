@@ -1,0 +1,32 @@
+# PAD MUTES: on a KIT, HOME held + OCT+ turns HOME's white keys into the track's pads, muted or back; OCT- returns to
+# the mutes and scenes; the mutes stay over a STOP and a PLAY
+wait 600
+tap EDIT
+spin PRESET -30
+spin PRESET 24
+expect model 24
+press HOME
+wait 600
+tap OCT+
+expect padmutes 1
+key w0 down
+key w0 up
+key w2 down
+key w2 up
+expect padmuted 5
+wait 600
+shot pad_mutes.png
+key w2 down
+key w2 up
+expect padmuted 1
+expect mute 0
+tap OCT-
+expect padmutes 0
+key w1 down
+key w1 up
+expect mute 2
+expect padmuted 1
+release HOME
+tap PLAY
+tap PLAY
+expect padmuted 1

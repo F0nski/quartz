@@ -44,6 +44,8 @@ q_load audio_load(void);                                /* the cores' load over 
 void audio_mute(void);
 void audio_unmute(void);
 void audio_fill(int on);                                 /* FILL held: the steps with COND FILL play, !FILL not */
+void audio_pad_mute(int track, int mask);                /* a KIT's pads whose steps do not play, bit n pad n + 1 */
+int  audio_pad_muted(int track);
 void audio_transpose(int d, int degrees);               /* the synth tracks' steps d semitones (degrees: of the scale) up */
 void audio_punch(uint16_t mask);                        /* the punch-ins held, bit k = white key k + 1: from the next block on */
 int audio_playing(void);

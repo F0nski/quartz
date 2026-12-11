@@ -435,9 +435,12 @@ void seq_start(q_seq *s, const q_project *p, int count_in)
     uint64_t now = s->now;
     q_clock a = { now, 0, 0, 0, 0, 0 };
     uint32_t gcount[Q_TRACKS], pr_w = s->pr_w;   /* the readers keep their place in the notes and PRINT's steps */
+    uint16_t padmute[Q_TRACKS];
     __builtin_memcpy(gcount, s->gcount, sizeof gcount);
+    __builtin_memcpy(padmute, s->padmute, sizeof padmute);
     __builtin_memset(s, 0, sizeof *s);
     __builtin_memcpy(s->gcount, gcount, sizeof gcount);
+    __builtin_memcpy(s->padmute, padmute, sizeof padmute);
     s->pr_w = pr_w;
     s->now = now;
     s->running = 1;
@@ -668,6 +671,7 @@ static void plan_notes(q_seq *s, const q_project *p, int t, const q_step *st, in
             int64_t on = date(&tr->x, f + 4800 * j / r + strum * i), off = date(&tr->x, f + 4800 * j / r + 600 * g / r + strum * i);
             if (on < (int64_t)s->now) on = (int64_t)s->now;     /* dated before this block: at its start */
             if (!st->note[i]) continue;
+            if (p->sound[t].model == M_KIT && s->padmute[t] >> ((st->note[i] - KIT_NOTE) & 15) & 1) continue;   /* PAD MUTES */
             int note = transposed(s, p, t, st->note[i]);
             int vel = acc >> (4 + i) & 1 ? acc >> 8 : acc >> i & 1 ? st->vel + 32 : st->vel;
             if (vel > 127) vel = 127;
