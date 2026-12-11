@@ -330,6 +330,9 @@ void track(int t, const qfx_track& tr, const qfx_master& m, bool owns, float* x,
   if (quiet && ((!punch && !fading(P)) || P.quiet)) {
     qfx_insert(t, IT_OFF, 0, 0, 0, 0, x, n);
     p = c;
+    master->tthrow |= punch >> P_THROW & 1;   // a THROW held keeps the echoes going
+    for (int k = 0; k < 16; ++k)              // those let go: nothing to fade out on silence
+      if (!(punch >> k & 1)) P.w[k] = 0.0f;
     advance(P, punch, n);
     return;
   }

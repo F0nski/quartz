@@ -604,7 +604,7 @@ AGAIN: INIT	again: init
 SOUND INIT	sound init
 INIT SOUND	init sound
 LATCH OFF	latch off
-#1  #2	black keys 1 and 2
+#1 #2 #3	black keys 1, 2 and 3
 STEPS RIGHT	steps right
 NUDGE THE STEPS	nudge the steps
 TOO LONG TO DOUBLE	too long to double

@@ -3674,7 +3674,7 @@ static void view_now(q_view *v)
     v->head.follow = (int8_t)(kit() ? 0 : t->follow);
     v->head.scene = (int8_t)ui.msg_scene;
     v->head.punch = (int8_t)(plat_ms() < ui.punch_until ? ui.msg_punch : 0);
-    v->head.ptrack = (int8_t)ui.msg_ptrack;
+    v->head.ptrack = (int8_t)(v->head.punch ? ui.msg_ptrack : 0);
     v->head.badge = (int8_t)badge();
     v->head.bnum = (int8_t)(v->head.badge == 2 ? ui.cursor : 0);
     if (audio_playing() && audio_pattern(ui.track) != ui.p->pattern[ui.track])

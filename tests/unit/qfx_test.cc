@@ -1105,6 +1105,44 @@ static void track_punch_silent_skipped(void)
     for (unsigned i = stop + kBlock; i < kPB * kBlock; i++) assert(pr[i] == 0.0f);
 }
 
+// DELAY THROW held on a track past its last note: its echoes go on as the mix's THROW's
+static void track_throw_held_tail(void)
+{
+    const uint16_t none[2] = {0, 0}, throw1[2] = {0, 1u << 12};
+    const unsigned stop = 40 * kBlock;
+    qfx_init();
+    defaults();
+    run_tracks(ql, qr, kPB, NULL, src_saw220, none, 1u << 12, -1, 10, kPB, stop);
+    qfx_init();
+    defaults();
+    run_tracks(pl, pr, kPB, NULL, src_saw220, throw1, 0, -1, 10, kPB, stop);
+    const double t = rms(pr, 80 * kBlock, kPB * kBlock), m = rms(qr, 80 * kBlock, kPB * kBlock);
+    printf("  track THROW held: tail %.4f, the mix's %.4f\n", t, m);
+    assert(t > 0.9 * m);
+}
+
+// a punch-in let go while its track is silent: no fade out left for the track's next note
+static void track_punch_released_in_silence(void)
+{
+    const uint16_t lp1[2] = {0, 1u << 5};
+    qfx_init();
+    defaults();
+    tr[0].pan = -64;
+    tr[1].pan = 63;
+    for (unsigned k = 0; k < kPB; k++) {
+        memset(bus, 0, sizeof(bus));
+        for (unsigned i = 0; i < kBlock; i++) {
+            const unsigned f = k * kBlock + i;
+            bus[1][i] = k < 40 || k >= 100 ? src_saw220(f) : 0.0f;
+        }
+        tr[1].punch = k >= 10 && k < 60 ? lp1[1] : 0;   // let go in the silence
+        ms.bpos = fmodf((float)(k * kBlock), 4.0f * ms.fpb);
+        block(busp, tr, &ms, -1, pl + k * kBlock, pr + k * kBlock, kBlock);
+    }
+    for (unsigned i = 100 * kBlock; i < 101 * kBlock; i++)
+        assert(fabsf(pr[i] - src_saw220(i) * 100.0f / 127.0f) <= 1e-5f);   // dry from its first frame
+}
+
 // FREEZE on a track freezes the whole reverb, as the mix's does
 static void track_freeze_is_global(void)
 {
@@ -1171,6 +1209,8 @@ int main(void)
     track_throw();
     track_freeze_is_global();
     track_punch_silent_skipped();
+    track_throw_held_tail();
+    track_punch_released_in_silence();
     tempo_frozen_while_held();
     printf("qfx_test ok\n");
     return 0;
