@@ -46,6 +46,7 @@ core's load and LOST BLOCKS; a step is validated only with zero lost blocks in i
 | The same, all four tracks muted (what is not the voices: the sequencer, the mix, the effects, the tails) | 24-27 % / 9-11 % | 0 |
 | The same, tracks 1 and 2 with ENV DEST on PITCH, LFO on PAN (DEPTH 60), LFO 2 on INSERT (DEPTH 60), 2 x 60 s | 78 % / 67 % | 0 |
 | The same, and FILTER (track 1) and TAPE (track 2, WOW, FLUTTER, DRIVE at 124) in place of the two PHASER, 2 x 60 s | 79 % / 67 % | 0 |
+| `ram_layout = "packed"` (the same image, 557 100 B; .data, .bss and the pool moved in the SRAM, 31.6 KB free), worst_case.py on a new project, probe.py 2 x 60 s | 78 % / 67 % | 0 |
 
 One Plaits voice costs 5 to 11 % of a core for the light models, 12 to 16 % for the common ones and 20 to 21 % for
 ADDITIVE and MODAL; the cost is linear in voices and the second core halves the wall time. The generators run once

@@ -22,6 +22,8 @@ backup_holds = "the four projects: their tracks, patterns, sounds, scenes and so
 emu = ["backup"]            # the emulator saves and loads the same backup files
 words = "words.tsv"
 device_libs = ["libm.a", "libcompiler_rt.a"]
+ram_layout = "packed"       # one SRAM budget: the RAM code's unused 27 KB free for .data/.bss and the pool (the fixed
+                            # layout's 96 KB of .data/.bss was full)
 pool_spare = 4096           # half the default 8 KB: the pool holds the project, and the new pattern sources (LANES,
                             # then CHORDS, TONNETZ, ORBITS) take their room from this spare
 # the site (base/tools/make_site.py, base/tools/publish_site.sh)
