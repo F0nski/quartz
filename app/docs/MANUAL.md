@@ -456,7 +456,9 @@ rhythm on track 2, its notes taken from the chords on track 1.
   on C2 under E minor plays E2. VEL, LEN, the accents and every other step setting stay the pattern's own.
 - Until the followed track plays something after PLAY, or when it is a KIT, the pattern plays its own notes. A KIT
   follows nothing: it has no FOLLOW page.
-- A track can follow one that follows another. When both play on the same step, the new chord counts.
+- A track can follow one that follows another. When both play on the same step, the new chord counts. MARBLES
+  decides its steps one ahead: followed, it gives its next chord a step early; following, it takes the chord of the
+  step before.
 - The arpeggiator then plays the root. PRINT writes the roots into the steps.
 - SEQ's header shows the arrow and the track followed beside the pattern: `P1 → T1`.
 - The scene draws the four tracks, the beam from the followed track to this one, the chord over the followed track,

@@ -1354,6 +1354,7 @@ static void copy_key(int b)
             rec_set(R_OFF);             /* LISTEN writes its phrase into the pattern shown */
         undo_keep(UNDO_PAT);
         *t = clip.pat;
+        if (t->follow == ui.track + 1) t->follow = 0;   /* copied from the track it follows: not itself */
         poly_for_src(t->src);           /* as SOURCE does */
         pattern_set(ui.p->pattern[ui.track]);  /* the hold, the selection, the cursor: as for another pattern */
         copy_msg(COPY_PAT_PASTED, MSG_MS);
@@ -3017,6 +3018,8 @@ void ui_input(void)
     }
     if (ui.page[D_SEQ] >= domain_n(D_SEQ))      /* another pattern or track, no XY page */
         ui.page[D_SEQ] = 0;
+    if (ui.page[D_ARP] >= domain_n(D_ARP))      /* a KIT: no FOLLOW page */
+        ui.page[D_ARP] = 0;
     if (ui.cell && !lanes_on() && !chords_on() && !tonnetz_on())   /* another domain: the cell or chord held lets go, its release does nothing */
         ui.cell = 0;
     if (ui.rec == R_LISTEN && (ui.domain != D_SEQ || ui.track != ui.listen_track || ui.p->pattern[ui.track] != ui.listen_pat ||
@@ -4726,7 +4729,7 @@ void ui_frame(void)
                 for (int i = 0; i < Q_TRACKS; i++)
                     if (ui.p->sound[i].model == M_KIT) fvw.kit |= (uint8_t)(1u << i);
                 fvw.root[0] = fvw.qual[0] = 0;
-                if (t->follow && (r = audio_follow(t->follow - 1, &q)) > 0) {
+                if (t->follow && ui.p->sound[t->follow - 1].model != M_KIT && (r = audio_follow(t->follow - 1, &q)) > 0) {
                     const char *a = TONIC_NAME[r % 12], *b = q >= 0 ? CHORD_SUFFIX[q] : "";
                     int i = 0;
                     while (a[i]) fvw.root[i] = a[i], i++;

@@ -180,7 +180,7 @@ typedef struct {
 } q_jukeview;
 void jukebox_enter(void);
 void jukebox_frame(const q_jukeview *v, uint32_t ms);   /* the blocks of the grooves, turned to the step playing */
-void jukebox_band(const q_jukeview *v, int32_t oy);
+void jukebox_band(const q_jukeview *v, int32_t oy);     /* the crate, the record, its blocks, the label, the arm, the corners */
 /* FOLLOW's tracks and beam (scene_follow.c); ui.c fills the view */
 typedef struct {
     uint8_t follow, track, kit;   /* the pattern's FOLLOW (0 OFF, the track + 1), the track shown, bit t: track t a KIT */
@@ -189,7 +189,7 @@ typedef struct {
     uint32_t at;                  /* the ms it played at */
 } q_followview;
 void follow_frame(const q_followview *v, uint32_t ms);   /* its top lit at each note, fading */
-void follow_band(const q_followview *v, int32_t oy);     /* the crate, the record, its blocks, the label, the arm, the corners */
+void follow_band(const q_followview *v, int32_t oy);     /* the four tracks, the beam, the chord, the note */
 
 /* MIMIC's two rolls (scene_mimic.c); ui.c fills the view */
 typedef struct {

@@ -35,3 +35,36 @@ spin K1 40
 expect model 24
 tap ARP
 expect pages 1
+expect page 1
+# a KIT met on ARP's FOLLOW page (another track): its one page
+turn ALGO -1
+expect track 1
+turn SELECT 1
+expect page 2
+turn ALGO 1
+expect track 2
+expect page 1
+# a pattern following T3 pasted onto track 3: it follows nothing
+turn ALGO -1
+expect track 1
+tap ARP
+turn SELECT 1
+expect page 2
+spin K1 3
+expect follow 3
+tap SEQ
+press SEQ
+wait 500
+key 1 down
+key 1 up
+release SEQ
+turn ALGO 2
+expect track 3
+press SEQ
+wait 500
+key 3 down
+key 3 up
+key 3 down
+key 3 up
+release SEQ
+expect follow 0

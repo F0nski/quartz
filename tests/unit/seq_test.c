@@ -2118,6 +2118,39 @@ static void follow_reset_at_play(void)
     assert(follow_note(1, 4) == 36);
 }
 
+/* a leader turned into a KIT while playing leads no more */
+static void follow_leader_turns_kit(void)
+{
+    follow_setup();
+    follow_step(0, 0, 57, 60, 64);
+    follow_step(1, 4, 36, 0, 0);
+    follow_step(1, 20, 36, 0, 0);
+    P.pat[1][0].follow = 1;
+    follow_start();
+    run_to((uint64_t)at16(8, 0));
+    assert(follow_note(1, 4) == 45);
+    P.sound[0].model = M_KIT;
+    run_to((uint64_t)at16(24, 0));
+    assert(follow_note(1, 20) == 36);
+}
+
+/* a pattern taken at the wrap that follows a higher track: planned after it, on the step both play */
+static void follow_depth_at_wrap(void)
+{
+    follow_setup();
+    P.pat[1][0].len = 32;
+    follow_step(1, 0, 60, 64, 67);
+    follow_step(1, 16, 64, 67, 71);
+    follow_step(0, 0, 36, 0, 0);
+    P.pat[0][1] = P.pat[0][0];
+    P.pat[0][1].follow = 2;
+    follow_start();
+    run_to((uint64_t)at16(4, 0));
+    P.pattern[0] = 1;                            /* from step 17 */
+    run_to((uint64_t)at16(24, 0));
+    assert(follow_note(0, 16) == 40);
+}
+
 int main(void)
 {
     kit_default_char();
@@ -2198,6 +2231,8 @@ int main(void)
     follow_keeps_accent();
     follow_print();
     follow_reset_at_play();
+    follow_leader_turns_kit();
+    follow_depth_at_wrap();
     scene_launch_step_to_grids();
     scene_then_project_copy_is_no_request();
     song_advances_and_loops();
