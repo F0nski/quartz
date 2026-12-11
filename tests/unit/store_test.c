@@ -290,7 +290,7 @@ static void store_clamps_v3(void)
     store_save(&a);
     b = a;
     q_pattern *q = &b.pat[0][1];
-    q->src = 9; q->grids.voice = 0; q->grids.len = 0; q->marbles.tout = 7; q->marbles.len = 0; q->marbles.mode = 9;
+    q->src = 99; q->grids.voice = 0; q->grids.len = 0; q->marbles.tout = 7; q->marbles.len = 0; q->marbles.mode = 9;
     q->marbles.range = 0; q->marbles.steps = 200;
     b.pat[0][2].grids.voice = 0xC0;   /* bit 7 unused, bit 6 GHOST's, VOICE 0 */
     b.pat[0][2].grids.len = 99; b.pat[0][2].marbles.tout = 0; b.pat[0][2].marbles.len = 99;
@@ -566,40 +566,66 @@ static void mimic_clamped_on_load(void)
     assert(a.pat[2][2].mimic.order == 2);
 }
 
-/* version 18 (0.9), written by hand: its sounds a byte shorter (no edest), its punch-in locks 34 and 35, no pad locks.
-   Loaded as this version, every field in place, ENV DEST on CUTOFF */
-static void store_migrates_18(void)
+/* version 19 (0.11): its patterns without jukebox (cipher then the steps), each pattern 2-aligned */
+#define J0 offsetof(q_pattern, jukebox)
+#define S0 offsetof(q_pattern, steps)
+#define PEND (offsetof(q_pattern, locks) + sizeof(((q_pattern *)0)->locks))
+#define V19_PSZ ((J0 + (PEND - S0) + 1) & ~(size_t)1)
+
+static const q_jukebox JUKE_DEF = { 0, 36, 64, 0, 2, 0, 36 };
+
+static void jukebox_defaults(void)
+{
+    static q_project p;
+    project_defaults(&p);
+    for (int t = 0; t < Q_TRACKS; t++)
+        for (int n = 0; n < Q_PATTERNS; n++) assert(!memcmp(&p.pat[t][n].jukebox, &JUKE_DEF, sizeof JUKE_DEF));
+}
+
+static void jukebox_clamped_on_load(void)
 {
     static q_project a, b;
-    static uint16_t oldw[sizeof(q_project) / 2];        /* 2-aligned, as q_pattern */
+    project_defaults(&a);
+    forget();
+    store_project = 0;
+    store_save(&a);
+    b = a;
+    b.pat[1][2].jukebox = (q_jukebox){ 200, 200, 200, 200, 9, 9, 0 };
+    write_raw(&b);
+    memset(&a, 0xAA, sizeof a);
+    assert(store_load(&a) == 0);
+    const q_jukebox *j = &a.pat[1][2].jukebox;
+    assert(j->style == 13 && j->var == 127 && j->dens == 127 && j->chaos == 127 && j->fill == 4 && j->part == 3 && j->note == 1);
+}
+
+/* version 19, written by hand from a filled project with each pattern's jukebox cut out: loaded as this version,
+   every other byte in place, jukebox at a new pattern's */
+static void store_migrates_19(void)
+{
+    static q_project a, b;
+    static uint16_t oldw[sizeof(q_project) / 2];
     uint8_t *old = (uint8_t *)oldw;
     const uint8_t *raw = (const uint8_t *)&a;
-    uint32_t s0 = offsetof(q_project, sound), sz = sizeof(q_sound) - 1, pat = offsetof(q_project, pat);
-    uint32_t opat = (s0 + Q_TRACKS * sz + 1) & ~1u, osize = sizeof(q_project) - (pat - opat);
+    uint32_t pat = offsetof(q_project, pat), npat = Q_TRACKS * Q_PATTERNS, tail = pat + npat * sizeof(q_pattern);
+    uint32_t osize = (uint32_t)(sizeof(q_project) - npat * (sizeof(q_pattern) - V19_PSZ));
     fill_random(&a);
-    for (int t = 0; t < Q_TRACKS; t++) {
-        a.sound[t].edest = LD_CUT;
-        for (int n = 0; n < Q_PATTERNS; n++)
-            for (int k = 0; k < Q_LOCKS; k++)
-                if (a.pat[t][n].locks[k].param >= LK_PTUNE && a.pat[t][n].locks[k].param <= LK_PDECAY)
-                    a.pat[t][n].locks[k].param = LK_HARM;
-    }
-    a.pat[1][3].locks[1] = (q_lock){ 2, LK_PUNCH_LO, 0x81 };
-    a.pat[1][3].locks[2] = (q_lock){ 5, LK_PUNCH_HI, 0x02 };
+    for (int t = 0; t < Q_TRACKS; t++)
+        for (int n = 0; n < Q_PATTERNS; n++) a.pat[t][n].jukebox = (q_jukebox){ 5, 9, 9, 9, 1, 1, 9 };   /* not the defaults */
     memset(oldw, 0, sizeof oldw);
-    memcpy(old, raw, s0);
-    old[0] = 18;
-    for (int t = 0; t < Q_TRACKS; t++) memcpy(old + s0 + t * sz, raw + s0 + t * (sz + 1), sz);
-    memcpy(old + opat, raw + pat, sizeof(q_project) - pat);
-    q_pattern *op = (q_pattern *)(void *)(old + opat);
-    for (int i = 0; i < Q_TRACKS * Q_PATTERNS; i++)
-        for (int k = 0; k < Q_LOCKS; k++)
-            if (op[i].locks[k].param >= LK_PUNCH_LO) op[i].locks[k].param = (uint8_t)(op[i].locks[k].param - LK_PUNCH_LO + 34);
+    memcpy(old, raw, pat);
+    old[0] = 19;
+    for (uint32_t i = 0; i < npat; i++) {
+        const uint8_t *src = raw + pat + i * sizeof(q_pattern);
+        uint8_t *dst = old + pat + i * V19_PSZ;
+        memcpy(dst, src, J0);
+        memcpy(dst + J0, src + S0, PEND - S0);
+    }
+    memcpy(old + pat + npat * V19_PSZ, raw + tail, sizeof(q_project) - tail);
     forget();
     store_project = 0;
     for (int i = 0; i < Q_CHUNKS; i++) {
         uint32_t off = (uint32_t)i * (PLAT_STORE_MAX - 8u), n = osize - off < PLAT_STORE_MAX - 8u ? osize - off : PLAT_STORE_MAX - 8u;
-        chunk_hdr h = { CHUNK_MAGIC, 18, (uint8_t)i, 7 };
+        chunk_hdr h = { CHUNK_MAGIC, 19, (uint8_t)i, 7 };
         memcpy(mem[i], &h, sizeof h);
         memcpy(mem[i] + 8, old + off, n);
         mem_len[i] = (int)(8 + n);
@@ -607,9 +633,14 @@ static void store_migrates_18(void)
     assert(store_last() == 0);
     memset(&b, 0xAA, sizeof b);
     assert(store_load(&b) == 0 && b.version == Q_VERSION);
-    assert(b.pat[1][3].locks[1].param == LK_PUNCH_LO && b.pat[1][3].locks[2].param == LK_PUNCH_HI);
+    for (int t = 0; t < Q_TRACKS; t++)
+        for (int n = 0; n < Q_PATTERNS; n++) {
+            assert(!memcmp(&b.pat[t][n].jukebox, &JUKE_DEF, sizeof JUKE_DEF));
+            a.pat[t][n].jukebox = JUKE_DEF;
+        }
+    a.version = Q_VERSION;
     assert(!memcmp(&a, &b, sizeof a));
-    mem[0][2] = 17;                                 /* older: the defaults */
+    mem[0][2] = 18;                                 /* older: the defaults */
     check_defaults();
     forget();
 }
@@ -647,7 +678,9 @@ int main(void)
     forget();
     keys_bits_kept();
     store_keeps_punch_locks();
-    store_migrates_18();
+    jukebox_defaults();
+    jukebox_clamped_on_load();
+    store_migrates_19();
     roundtrip();
     roundtrip_full_project();
     store_mixed_generations();
