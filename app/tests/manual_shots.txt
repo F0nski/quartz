@@ -145,6 +145,27 @@ key w0 up
 key w2 up
 key w4 up
 spin K1 -1
+turn ALGO 1
+tap SEQ
+spin K4 5
+expect src 5
+turn ALGO -1
+tap ARP
+spin SELECT 1
+spin K1 1
+expect playing 0
+tap PLAY
+wait 2500
+shot follow.png
+tap PLAY
+spin K1 -10
+spin SELECT -1
+turn ALGO 1
+tap SEQ
+spin K4 -5
+expect src 0
+turn ALGO -1
+tap ARP
 tap FX
 key w7 down
 wait 400

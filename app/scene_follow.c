@@ -1,5 +1,5 @@
 /* FOLLOW's scene (spec 2026-12-11 FOLLOW, the interface): the four tracks as low-poly blocks in a row, the followed
- * track's in cyan with its last chord over it (the root big), the following track's in pink with the note it played,
+ * track's in cyan with its last chord high over it (the root big), the following track's in pink with the note it played on its face,
  * its top lit at each note; an orange beam arching from the one to the other; none on OFF. A KIT's block dim. Drawn
  * straight into the band. Part of the unity build after scene_jukebox.c (app_ui.c): jkv_quad, JKV_CYAN, JKV_DIMS,
  * ORANGE, PINK3, MB_WHITE. */
@@ -51,10 +51,10 @@ void follow_band(const q_followview *v, int32_t oy)
         }
         if (v->root[0]) {               /* its chord over the followed block: the root big, the quality beside */
             int32_t w = text_w(&FONT_B, v->root) + text_w(&FONT_S, v->qual), x = (int32_t)x0 - w / 2;
-            x = cv_text(x, oy + (int32_t)FV_Y - 70, &FONT_B, v->root, JKV_CYAN[0]);
-            cv_text(x, oy + (int32_t)FV_Y - 66, &FONT_S, v->qual, JKV_CYAN[1]);
+            x = cv_text(x, oy + (int32_t)FV_Y - 112, &FONT_B, v->root, JKV_CYAN[0]);
+            cv_text(x, oy + (int32_t)FV_Y - 108, &FONT_S, v->qual, JKV_CYAN[1]);
         }
     }
-    if (v->note[0])                     /* the note the following track played */
-        cv_text((int32_t)fv_x(v->track) - text_w(&FONT_B, v->note) / 2, oy + (int32_t)FV_Y - 58, &FONT_B, v->note, PINK3[0]);
+    if (v->note[0])                     /* the note the following track played, on its block's face */
+        cv_text((int32_t)fv_x(v->track) - 3 - text_w(&FONT_B, v->note) / 2, oy + (int32_t)FV_Y - 26, &FONT_B, v->note, MB_WHITE[0]);
 }
