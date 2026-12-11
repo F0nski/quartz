@@ -36,3 +36,15 @@ key b1 down
 key b1 up
 release SAVE
 expect msg_copy 11
+# REC held + a key with no role (black 4, a white key) leaves the project unchanged
+wait 1600
+tap SEQ
+tap SAVE
+expect dirty 0
+press REC
+key b3 down
+key b3 up
+key w4 down
+key w4 up
+release REC
+expect dirty 0

@@ -2366,10 +2366,9 @@ static void key_down(int k)
                 euclid_key();
             return;
         }
-        if (ui.rec == R_ARM)            /* (armed: nothing, the first note comes once REC is let go) */
+        if (ui.rec == R_ARM || (k != BLACK[0] && k != BLACK[1]))   /* (armed: nothing, the first note comes once REC is let go) */
             return;
-        if (k == BLACK[0] || k == BLACK[1])
-            undo_keep(UNDO_PAT);
+        undo_keep(UNDO_PAT);
         if (k == BLACK[0])
             for (i = 0; i < Q_STEPS; i++)
                 step_clear(t, i);
