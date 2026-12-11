@@ -227,6 +227,7 @@ static void defaults(void)
         tr[t].level = 100;
         tr[t].duck = 0;
         tr[t].pan = 0;
+        tr[t].punch = 0;
     }
     ms.dly = 11029.0f;
     ms.dfb = 40;
@@ -235,6 +236,7 @@ static void defaults(void)
     ms.comp = 0;
     ms.duck = 0;
     ms.punch = 0;
+    ms.loop = -1;
     ms.fpb = 22059.0f;   // 120 BPM
     ms.bpos = 0.0f;
     memset(bus, 0, sizeof(bus));
@@ -992,6 +994,120 @@ static void fold_gentle_and_level(void)
         }
 }
 
+// --- punch-ins on a track ---
+
+static float src_saw220(unsigned f) { return 0.4f * (2.0f * fmodf(f * 220.0f / kRate, 1.0f) - 1.0f); }
+
+// track 0 (hard left) plays a, track 1 (hard right) b, each until frame stop (a null source: silent); the tracks'
+// masks tm and the mix's mask held in blocks [on, off), the loop buffer's owner loop
+static void run_tracks(float *L, float *R, unsigned blocks, source a, source b, const uint16_t tm[2], uint16_t mix,
+                       int loop, unsigned on, unsigned off, unsigned stop)
+{
+    tr[0].pan = -64;
+    tr[1].pan = 63;
+    for (unsigned k = 0; k < blocks; k++) {
+        memset(bus, 0, sizeof(bus));
+        for (unsigned i = 0; i < kBlock; i++) {
+            const unsigned f = k * kBlock + i;
+            bus[0][i] = a && f < stop ? a(f) : 0.0f;
+            bus[1][i] = b && f < stop ? b(f) : 0.0f;
+        }
+        const bool held = k >= on && k < off;
+        tr[0].punch = held ? tm[0] : 0;
+        tr[1].punch = held ? tm[1] : 0;
+        ms.punch = held ? mix : 0;
+        ms.loop = (int8_t)(held ? loop : -1);
+        ms.bpos = fmodf((float)(k * kBlock), 4.0f * ms.fpb);
+        block(busp, tr, &ms, -1, L + k * kBlock, R + k * kBlock, kBlock);
+    }
+}
+
+static float tl[kPB * kBlock], tr2[kPB * kBlock];
+static float src_soft_noise(unsigned f) { return 0.3f * src_noise(f); }   // under the limiter, which links L and R
+
+// a LOW-PASS on track 1 leaves track 0 as it was, and takes track 1's highs
+static void track_punch_alone(void)
+{
+    const uint16_t none[2] = {0, 0}, lp1[2] = {0, 1u << 5};
+    qfx_init();
+    defaults();
+    run_tracks(ql, qr, kPB, src_saw_noise, src_saw220, none, 0, -1, 10, 120, ~0u);
+    qfx_init();
+    defaults();
+    run_tracks(pl, pr, kPB, src_saw_noise, src_saw220, lp1, 0, -1, 10, 120, ~0u);
+    for (unsigned i = 0; i < kPB * kBlock; i++) assert(fabsf(pl[i] - ql[i]) <= 1e-6f);
+    const double d = rms_diff(pr, qr, 20 * kBlock, 120 * kBlock);
+    printf("  track LOW-PASS: track 1 rms diff %.3f\n", d);
+    assert(d > 0.05);
+}
+
+// LOW-PASS on tracks 0 and 1 at once: each as it would be alone
+static void track_punch_two_tracks(void)
+{
+    const uint16_t both[2] = {1u << 5, 1u << 5}, first[2] = {1u << 5, 0}, second[2] = {0, 1u << 5};
+    qfx_init();
+    defaults();
+    run_tracks(pl, pr, kPB, src_saw_noise, src_saw220, both, 0, -1, 10, 120, ~0u);
+    qfx_init();
+    defaults();
+    run_tracks(ql, tr2, kPB, src_saw_noise, src_saw220, first, 0, -1, 10, 120, ~0u);
+    qfx_init();
+    defaults();
+    run_tracks(tl, qr, kPB, src_saw_noise, src_saw220, second, 0, -1, 10, 120, ~0u);
+    for (unsigned i = 0; i < kPB * kBlock; i++) assert(fabsf(pl[i] - ql[i]) <= 1e-6f && fabsf(pr[i] - qr[i]) <= 1e-6f);
+    assert(rms_diff(pl, tl, 20 * kBlock, 120 * kBlock) > 0.05);   // tl: track 0 dry
+}
+
+// LOOP 1/16 on track 0, owning the buffer: track 0 repeats a 1/16 (5515 frames at 120 BPM), track 1 plays on
+static void track_punch_loop(void)
+{
+    const uint16_t none[2] = {0, 0}, loop0[2] = {1u << 2, 0};
+    qfx_init();
+    defaults();
+    run_tracks(ql, qr, kPB, src_soft_noise, src_saw220, none, 0, -1, 10, kPB, ~0u);
+    qfx_init();
+    defaults();
+    run_tracks(pl, pr, kPB, src_soft_noise, src_saw220, loop0, 0, 0, 10, kPB, ~0u);
+    const unsigned p = period(pl, 20000, 40000, 1000, 8000);
+    printf("  track LOOP 1/16: period %u\n", p);
+    assert(p >= 5505 && p <= 5525);
+    for (unsigned i = 0; i < kPB * kBlock; i++) assert(fabsf(pr[i] - qr[i]) <= 1e-6f);
+}
+
+// DELAY THROW on track 1: the echoes hold track 1 only
+static void track_throw(void)
+{
+    const uint16_t throw1[2] = {0, 1u << 12};
+    const unsigned stop = 60 * kBlock;
+    qfx_init();
+    defaults();
+    run_tracks(ql, qr, kPB, NULL, src_saw220, throw1, 0, -1, 10, 60, stop);
+    qfx_init();
+    defaults();
+    run_tracks(pl, pr, kPB, src_saw_noise, src_saw220, throw1, 0, -1, 10, 60, stop);
+    const double tail = rms(pl, 70 * kBlock, kPB * kBlock) + rms(pr, 70 * kBlock, kPB * kBlock);
+    printf("  track THROW: tail rms %.3f\n", tail);
+    assert(tail > 0.01);
+    for (unsigned i = 70 * kBlock; i < kPB * kBlock; i++)
+        assert(fabsf(pl[i] - ql[i]) <= 1e-5f && fabsf(pr[i] - qr[i]) <= 1e-5f);
+}
+
+// FREEZE on a track freezes the whole reverb, as the mix's does
+static void track_freeze_is_global(void)
+{
+    const uint16_t none[2] = {0, 0}, fr[2] = {1u << 13, 0};
+    qfx_init();
+    defaults();
+    tr[0].rsend = tr[1].rsend = 100;
+    run_tracks(ql, qr, kPB, src_saw_noise, src_saw220, none, 1u << 13, -1, 10, 120, 40 * kBlock);
+    qfx_init();
+    defaults();
+    tr[0].rsend = tr[1].rsend = 100;
+    run_tracks(pl, pr, kPB, src_saw_noise, src_saw220, fr, 0, -1, 10, 120, 40 * kBlock);
+    assert(rms(pl, 100 * kBlock, 120 * kBlock) > 0.001);
+    for (unsigned i = 0; i < kPB * kBlock; i++) assert(fabsf(pl[i] - ql[i]) <= 1e-6f && fabsf(pr[i] - qr[i]) <= 1e-6f);
+}
+
 int main(void)
 {
     fold_gentle_and_level();
@@ -1036,6 +1152,11 @@ int main(void)
     punch_chatter();
     loop_retap_after_long_hold();
     loop_long_hold_precise();
+    track_punch_alone();
+    track_punch_two_tracks();
+    track_punch_loop();
+    track_throw();
+    track_freeze_is_global();
     tempo_frozen_while_held();
     printf("qfx_test ok\n");
     return 0;
