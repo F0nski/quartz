@@ -3732,6 +3732,8 @@ static void view_now(q_view *v)
             v->scene.anim = 13;                 /* scene_mimic.c; ui_frame fills its view */
         if (pid == P_JUKEBOX || pid == P_GROOVE || pid == P_PART)
             v->scene.anim = 15;                 /* scene_jukebox.c; ui_frame fills its view */
+        if (pid == P_FOLLOW)
+            v->scene.anim = 16;                 /* scene_follow.c; ui_frame fills its view */
         if (pid == P_MARBLES || pid == P_T || pid == P_X) {
             v->scene.anim = 3;
             v->scene.v[0] = t->marbles.spread;
@@ -4331,6 +4333,7 @@ void ui_frame(void)
     static q_orview orw;                   /* ORBITS' */
     static q_ciview civ;                   /* CIPHER's */
     static q_jukeview jkw;                 /* JUKEBOX's */
+    static q_followview fvw;               /* FOLLOW's */
     static q_miview miw;                   /* MIMIC's */
     int b;
     ui_input();
@@ -4715,6 +4718,27 @@ void ui_frame(void)
                 jkw.step_ms = 2500u * DIV96[t->div] / ui.p->tempo;
                 mv_name(t->jukebox.note, 0, jkw.note);
                 jukebox_frame(&jkw, now);
+            } else if (v.scene.anim == 16) {
+                const q_pattern *t = pat();
+                static uint32_t hits;
+                int q, r, h = (int)audio_hits(ui.track);
+                fvw.follow = t->follow, fvw.track = (uint8_t)ui.track, fvw.kit = 0;
+                for (int i = 0; i < Q_TRACKS; i++)
+                    if (ui.p->sound[i].model == M_KIT) fvw.kit |= (uint8_t)(1u << i);
+                fvw.root[0] = fvw.qual[0] = 0;
+                if (t->follow && (r = audio_follow(t->follow - 1, &q)) > 0) {
+                    const char *a = TONIC_NAME[r % 12], *b = q >= 0 ? CHORD_SUFFIX[q] : "";
+                    int i = 0;
+                    while (a[i]) fvw.root[i] = a[i], i++;
+                    fvw.root[i] = 0;
+                    for (i = 0; b[i] && i < 8; i++) fvw.qual[i] = b[i];
+                    fvw.qual[i] = 0;
+                }
+                r = audio_follow(ui.track, &q);
+                if (r > 0) mv_name(r, 0, fvw.note);
+                else fvw.note[0] = 0;
+                if ((uint32_t)h != hits) hits = (uint32_t)h, fvw.at = now;   /* a note-on: the top lit */
+                follow_frame(&fvw, now);
             } else if (v.scene.anim == 7) {
                 static char title[14];
                 int pid = v.scene.pid, k, w;
@@ -4812,6 +4836,8 @@ void ui_frame(void)
                     cipher_band(&civ, -BAND_H * b);
                 else if (v.scene.anim == 15)
                     jukebox_band(&jkw, -BAND_H * b);
+                else if (v.scene.anim == 16)
+                    follow_band(&fvw, -BAND_H * b);
                 else
                     plateau_band(-BAND_H * b);
                 cv_blit(0, HEAD_H + BAND_H * b);

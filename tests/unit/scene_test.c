@@ -28,6 +28,7 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
 #include "scene_mimic.c"
 #include "gen.c"
 #include "scene_jukebox.c"
+#include "scene_follow.c"
 
 static uint16_t px(int x, int y) { return swap16(cv_px[y * 240 + x]); }
 static int is_orange(uint16_t c) { return c == ORANGE[0] || c == ORANGE[1] || c == ORANGE[2]; }
@@ -2608,9 +2609,42 @@ static void scene_jukebox_reacts(void)
     }
 }
 
+static uint32_t fframe(const q_followview *v, uint32_t ms)
+{
+    uint32_t h = 2166136261u;
+    follow_frame(v, ms);
+    for (int b = 0; b < 2; b++) {
+        cv_begin(240, 83, 0);
+        follow_band(v, -83 * b);
+        for (int i = 0; i < 240 * 83; i++) h = (h ^ cv_px[i]) * 16777619u;
+    }
+    return h;
+}
+
+/* FOLLOW's scene: the beam moves with FOLLOW, the chord and the note show, the top lights at a note */
+static void scene_follow_reacts(void)
+{
+    q_followview base = { 1, 1, 0, "C", "", "C2", 0 };
+    uint32_t h0 = fframe(&base, 1000);
+    for (int k = 0; k < 6; k++) {
+        q_followview v = base;
+        switch (k) {
+        case 0: v.follow = 0; break;
+        case 1: v.follow = 3; break;
+        case 2: strcpy(v.root, "E"); break;
+        case 3: strcpy(v.qual, "m7"); break;
+        case 4: strcpy(v.note, "E2"); break;
+        case 5: v.kit = 1; break;
+        }
+        assert(fframe(&v, 1000) != h0);
+    }
+    assert(fframe(&base, 50) != h0);        /* 50 ms after its note: lit */
+}
+
 int main(void)
 {
     scene_jukebox_reacts();
+    scene_follow_reacts();
     mimic_budget();
     mimic_cells();
     mimic_head();
