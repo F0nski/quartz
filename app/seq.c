@@ -220,7 +220,7 @@ void project_defaults(q_project *p)
             pt->cipher = (q_cipher){ 0, 0, 0, 0, 96, 16, 0, 1, 48, 2 };
             gen_cipher_preset(&pt->cipher, 0);
             pt->mimic = (q_mimic){ 0, 1, 16, 0, 0, { { 0 } } };   /* no phrase: silent until LISTEN */
-            pt->tonnetz = (q_tonnetz){ 48, 4, 2, 0, 1, 0, 1, 1, (uint16_t)(TZ_R | TZ_L << 2 | TZ_R << 4 | TZ_L << 6) };
+            pt->tonnetz = (q_tonnetz){ 48, 3, 2, 0, 1, 0, 1, 1, (uint16_t)(TZ_R | TZ_L << 2 | TZ_R << 4 | TZ_L << 6) };
             pt->chords = (q_chords){ 48, 4, 2, 0, 1, { CH_MAKE(0, CS_TRIAD), CH_MAKE(5, CS_TRIAD), CH_MAKE(3, CS_TRIAD), CH_MAKE(4, CS_TRIAD) } };
             pt->lanes.note = 48;
             for (int l = 0; l < L_N; l++) {

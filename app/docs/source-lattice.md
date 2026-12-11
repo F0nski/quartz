@@ -17,20 +17,20 @@ the chords always flow, often outside the usual progressions. Good for film-like
 
 - **P** (parallel) swaps major and minor on the same root: C ↔ Cm. **L** (leading tone) moves the root by a
   semitone: C ↔ Em. **R** (relative): C ↔ Am. **–** keeps the chord.
-- It starts on the triad of the scale on NOTE. A new pattern walks R L R L.
+- It starts on the triad of the scale on NOTE. A new pattern walks R L R over LEN 3: with RETURN, a loop of four bars (C, Am, F, Dm on C).
 - RATE, STRUM and VOICE play the chord as in [CADENCE](source-cadence.html): with POLY 3 at 120 BPM, 1/BAR is about
   1.5 notes a second, 16/BAR about 24.
 
 | Knob | At its start | Middle | At its end |
 | --- | --- | --- | --- |
-| LEN | 1: one transform, repeated | — | 8: eight steps before RETURN |
+| LEN | 1: one transform, repeated (with RETURN: two bars) | — | 8: eight steps before RETURN (with RETURN: nine bars) |
 | CHAOS | 0: the walk as written | Some steps take another transform | 127: almost every step another transform: it wanders |
 | SCALE | FREE: the walk may leave GLO's scale, chromatic chords | — | IN SCALE: every chord in the scale; a transform that would leave it is replaced by one that doesn't, or the chord stays |
 | RETURN | OFF: walks on, never comes back | — | ON: back to the first chord after the sequence: a loop |
 
 ## The scene
 
-![LATTICE: the lattice of notes, F major as a pink triangle, the steps R L R L on top](img/source-lattice.png "LATTICE")
+![LATTICE: the lattice of notes, F major as a pink triangle, the steps R L R and the return on top](img/source-lattice.png "LATTICE")
 
 The lattice of notes, the chord playing as a pink triangle that flips to its neighbour at each transform; the steps on
 top.
@@ -52,7 +52,7 @@ PRESET moves a cursor along the steps; the STEP page sets the one under it.
 
 | Effect | Settings |
 | --- | --- |
-| A looping progression | RETURN ON, SCALE IN SCALE, LEN 4 |
+| A looping progression of four bars | RETURN ON, SCALE IN SCALE, LEN 3 |
 | An endless, wandering harmony | RETURN OFF, SCALE FREE, CHAOS 40 |
 | Soft morphing pad | RATE 1/BAR, VOICE SMOOTH, POLY 3, on ENSEMBLE |
 

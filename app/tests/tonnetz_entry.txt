@@ -26,10 +26,10 @@ key 2 down
 key 2 up
 key 4 up
 expect top_3 3
-# key 6, past LEN 4: nothing
-tapkey w5
+# key 4, past LEN 3: nothing written (its L kept)
+tapkey w3
 expect lcell 0
-expect top_6 0
+expect top_4 2
 # held while the pattern changes: the release writes nothing
 key 2 down
 press SEQ

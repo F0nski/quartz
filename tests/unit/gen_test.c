@@ -1211,8 +1211,11 @@ static void tonnetz_defaults(void)
     const q_pattern *pt = tonnetz_setup(8);
     const q_tonnetz *t = &pt->tonnetz;
     assert(sizeof(q_tonnetz) == 10);
-    assert(t->len == 4 && t->note == 48 && t->rate == 2 && t->strum == 0 && t->voice == 1 && t->chaos == 0 && t->scale == 1 && t->ret == 1);
+    assert(t->len == 3 && t->note == 48 && t->rate == 2 && t->strum == 0 && t->voice == 1 && t->chaos == 0 && t->scale == 1 && t->ret == 1);
     assert(TZ_OP(t, 0) == TZ_R && TZ_OP(t, 1) == TZ_L && TZ_OP(t, 2) == TZ_R && TZ_OP(t, 3) == TZ_L);
+    int root[5];                        /* LEN 3 and RETURN: a loop of four bars, C Am F Dm, then C again */
+    tonnetz_roots(&P.pat[0][0], 5, root);
+    assert(root[0] == 0 && root[1] == 9 && root[2] == 5 && root[3] == 2 && root[4] == 0);
 }
 
 static void tonnetz_moves(void)
@@ -1248,7 +1251,7 @@ static void tonnetz_start(void)
 static void tonnetz_walk_free(void)
 {
     q_pattern *pt = tonnetz_setup(8);
-    pt->tonnetz.scale = 0; pt->tonnetz.ret = 0; pt->tonnetz.rate = 0; pt->tonnetz.voice = 0;
+    pt->tonnetz.scale = 0; pt->tonnetz.ret = 0; pt->tonnetz.rate = 0; pt->tonnetz.voice = 0; pt->tonnetz.len = 4;
     int r[6];
     tonnetz_roots(pt, 6, r);
     assert(r[0] == 0 && r[1] == 9 && r[2] == 5 && r[3] == 2 && r[4] == 10 && r[5] == 7);
@@ -1257,7 +1260,7 @@ static void tonnetz_walk_free(void)
 static void tonnetz_walk_return(void)
 {
     q_pattern *pt = tonnetz_setup(8);
-    pt->tonnetz.rate = 0; pt->tonnetz.voice = 0;
+    pt->tonnetz.rate = 0; pt->tonnetz.voice = 0; pt->tonnetz.len = 4;
     int r[7];
     tonnetz_roots(pt, 7, r);
     assert(r[0] == 0 && r[1] == 9 && r[2] == 5 && r[3] == 2 && r[4] == 5 && r[5] == 0 && r[6] == 9);
