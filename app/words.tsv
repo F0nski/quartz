@@ -605,7 +605,6 @@ SOUND INIT	sound init
 INIT SOUND	init sound
 LATCH OFF	latch off
 #1  #2	black keys 1 and 2
-FILL, WHILE HELD; LATCH (TAP FX: OFF)	fill, while held; latch, tap f x for off
 STEPS RIGHT	steps right
 NUDGE THE STEPS	nudge the steps
 TOO LONG TO DOUBLE	too long to double
@@ -814,3 +813,12 @@ T1	track 1
 T2	track 2
 T3	track 3
 T4	track 4
+TRACK T1	track 1
+TRACK T2	track 2
+TRACK T3	track 3
+TRACK T4	track 4
+FILL; LATCH; TO THE MIX	fill, latch, to the mix
+FILL; LATCH; TO TRACK T1	fill, latch, to track 1
+FILL; LATCH; TO TRACK T2	fill, latch, to track 2
+FILL; LATCH; TO TRACK T3	fill, latch, to track 3
+FILL; LATCH; TO TRACK T4	fill, latch, to track 4
