@@ -1,9 +1,9 @@
 # QUARTZ
 
 QUARTZ turns the M-VAVE FM-1 into a four-track groovebox. Each track plays one of 24 models (21 synths, 3 drums) or a 16-pad drum kit,
-and each pattern takes its notes from a step sequencer or from one of nine generative sources: a drum map, random
+and each pattern takes its notes from a step sequencer or from one of ten generative sources: a drum map, random
 rhythms, the Game of Life, polymetric lanes, chord progressions, a walk on the Tonnetz, moons on orbits, an
-improviser that learns what you play, or bytebeat formulas. Every page shows an animated scene of what you hear.
+improviser that learns what you play, bytebeat formulas, or drum grooves in 14 styles. Every page shows an animated scene of what you hear.
 PRINT freezes what a generative source plays into steps you can edit; live transposition, solo, latched punch-ins and
 Euclidean rhythms are a gesture away. The keyboard plays in the scale and splits in two: chords of the scale on the
 left, changed by the black keys and named on the screen, the melody on the right. It keeps four projects, copies patterns and sounds between them, undoes the last
