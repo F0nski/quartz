@@ -39,31 +39,36 @@ static const int8_t lk_range[LK_N][2] = {
     [LK_SHAPE2] = {0, LS_SH}, [LK_RATE2] = {0, 75}, [LK_DEPTH2] = {-64, 63}, [LK_DEST2] = {0, LD_INS},
     [LK_PTUNE] = {-24, 24}, [LK_PHARM] = {0, 127}, [LK_PTIMB] = {0, 127}, [LK_PDECAY] = {0, 127} };
 
-/* version 19 (0.11), loaded and brought to this one: its patterns without jukebox (cipher, then the steps) */
+/* versions 19 (0.11) and 20 (JUKEBOX's builds), loaded and brought to this one: their patterns are this one's without
+   the bytes from cut to steps (19: jukebox and follow, 20: follow) */
 #define V_MIGRATED 19
+#define OLD_CUT(v) ((v) == V_MIGRATED ? (uint32_t)J0 : (v) == V_MIGRATED + 1 ? (uint32_t)F0 : 0u)   /* 0: not an older version loaded */
 #define J0 __builtin_offsetof(q_pattern, jukebox)
+#define F0 __builtin_offsetof(q_pattern, follow)
 #define S0 __builtin_offsetof(q_pattern, steps)
 #define PEND (__builtin_offsetof(q_pattern, locks) + sizeof(((q_pattern *)0)->locks))
-#define V19_PSZ ((J0 + (PEND - S0) + 1) & ~(uint32_t)1)        /* (q_pattern: 2-aligned) */
-#define V19_SIZE ((uint32_t)(sizeof(q_project) - Q_TRACKS * Q_PATTERNS * (sizeof(q_pattern) - V19_PSZ)))
-_Static_assert(_Alignof(q_pattern) == 2 && S0 - J0 == sizeof(q_jukebox), "version 19's layout: this one's without jukebox");
-_Static_assert((V19_SIZE + CHUNK_DATA - 1) / CHUNK_DATA == Q_CHUNKS, "version 19: as many chunks");
+#define OLD_PSZ(cut) (((cut) + (PEND - S0) + 1) & ~(uint32_t)1)        /* (q_pattern: 2-aligned) */
+#define OLD_SIZE(cut) ((uint32_t)(sizeof(q_project) - Q_TRACKS * Q_PATTERNS * (sizeof(q_pattern) - OLD_PSZ(cut))))
+_Static_assert(_Alignof(q_pattern) == 2 && F0 - J0 == sizeof(q_jukebox), "version 20's layout: this one's without follow");
+_Static_assert((OLD_SIZE(J0) + CHUNK_DATA - 1) / CHUNK_DATA == Q_CHUNKS, "version 19: as many chunks");
+_Static_assert((OLD_SIZE(F0) + CHUNK_DATA - 1) / CHUNK_DATA == Q_CHUNKS, "version 20: as many chunks");
 
-/* the V19_SIZE bytes loaded moved to this layout, in place, from the end; jukebox at a new pattern's */
-static void migrate_19(q_project *p)
+/* the OLD_SIZE(cut) bytes loaded moved to this layout, in place, from the end; the bytes cut zeroed (follow OFF) */
+static void migrate(q_project *p, uint32_t cut)
 {
     uint8_t *b = (uint8_t *)p;
-    uint32_t pat = __builtin_offsetof(q_project, pat), npat = Q_TRACKS * Q_PATTERNS;
-    uint32_t otail = pat + npat * V19_PSZ, tail = pat + npat * (uint32_t)sizeof(q_pattern);
+    uint32_t pat = __builtin_offsetof(q_project, pat), npat = Q_TRACKS * Q_PATTERNS, psz = OLD_PSZ(cut);
+    uint32_t otail = pat + npat * psz, tail = pat + npat * (uint32_t)sizeof(q_pattern);
     uint32_t k;
     for (k = sizeof(q_project) - tail; k-- > 0;)         /* by bytes from the end: no memmove on the device */
         b[tail + k] = b[otail + k];
     for (uint32_t i = npat; i-- > 0;) {
-        uint8_t *o = b + pat + i * V19_PSZ, *n = b + pat + i * (uint32_t)sizeof(q_pattern);
-        for (k = PEND - S0; k-- > 0;) n[S0 + k] = o[J0 + k];
-        for (k = J0; k-- > 0;) n[k] = o[k];
+        uint8_t *o = b + pat + i * psz, *n = b + pat + i * (uint32_t)sizeof(q_pattern);
+        for (k = PEND - S0; k-- > 0;) n[S0 + k] = o[cut + k];
+        for (k = cut; k-- > 0;) n[k] = o[k];
+        for (k = cut; k < S0; k++) n[k] = 0;
         for (k = PEND; k < sizeof(q_pattern); k++) n[k] = 0;   /* its padding */
-        ((q_pattern *)(void *)n)->jukebox = (q_jukebox){ 0, 36, 64, 0, 2, 0, 36 };
+        if (cut == J0) ((q_pattern *)(void *)n)->jukebox = (q_jukebox){ 0, 36, 64, 0, 2, 0, 36 };
     }
     p->version = Q_VERSION;
 }
@@ -175,6 +180,7 @@ static void clamp_project(q_project *p)
             jb->dens = (uint8_t)clampi(jb->dens, 0, 127); jb->chaos = (uint8_t)clampi(jb->chaos, 0, 127);
             jb->fill = (uint8_t)clampi(jb->fill, 0, 4); jb->part = (uint8_t)clampi(jb->part, 0, 3);
             jb->note = (uint8_t)clampi(jb->note, 1, 127);
+            if (q->follow > Q_TRACKS || q->follow == i + 1) q->follow = 0;   /* T1..T4, not its own track */
             q_mimic *mi = &q->mimic;
             mi->n = (uint8_t)clampi(mi->n, 0, MIMIC_EV); mi->order = (uint8_t)clampi(mi->order, 1, 2);
             mi->drift = (uint8_t)clampi(mi->drift, 0, 127); mi->loop = (uint8_t)clampi(mi->loop, 0, 16);
@@ -227,8 +233,8 @@ static int load_chunks(q_project *p)
     chunk_hdr h;
     if (plat_store_load(chunk_obj(0), chunk_buf, sizeof h) == (int)sizeof h) {   /* its version: its size */
         __builtin_memcpy(&h, chunk_buf, sizeof h);
-        if (h.version == V_MIGRATED)
-            ver = V_MIGRATED, size = V19_SIZE;
+        if (OLD_CUT(h.version))
+            ver = h.version, size = OLD_SIZE(OLD_CUT(h.version));
     }
     for (int i = 0; i < Q_CHUNKS; i++) {
         uint32_t n = chunk_len(i, size);
@@ -243,7 +249,7 @@ static int load_chunks(q_project *p)
     return 0;
 }
 
-/* the project saved last, 0 when none is of this version (or V_MIGRATED); and save_gen past every project's */
+/* the project saved last, 0 when none is of this version (or an older one converted); and save_gen past every project's */
 int store_last(void)
 {
     int n, last = 0;
@@ -253,7 +259,7 @@ int store_last(void)
         if (plat_store_load(OBJ_CHUNK0 + (uint32_t)(n * Q_CHUNKS), chunk_buf, sizeof h) != (int)sizeof h)
             continue;
         __builtin_memcpy(&h, chunk_buf, sizeof h);
-        if (h.magic != CHUNK_MAGIC || (h.version != Q_VERSION && h.version != V_MIGRATED))
+        if (h.magic != CHUNK_MAGIC || (h.version != Q_VERSION && !OLD_CUT(h.version)))
             continue;
         if (h.gen > best)
             best = h.gen, last = n;
@@ -265,9 +271,9 @@ int store_last(void)
 
 int store_load(q_project *p)
 {
-    if (load_chunks(p) == 0 && (p->version == Q_VERSION || p->version == V_MIGRATED)) {
-        if (p->version == V_MIGRATED)
-            migrate_19(p);
+    if (load_chunks(p) == 0 && (p->version == Q_VERSION || OLD_CUT(p->version))) {
+        if (p->version != Q_VERSION)
+            migrate(p, OLD_CUT(p->version));
         clamp_project(p);
         return 0;
     }

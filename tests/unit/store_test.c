@@ -566,11 +566,10 @@ static void mimic_clamped_on_load(void)
     assert(a.pat[2][2].mimic.order == 2);
 }
 
-/* version 19 (0.11): its patterns without jukebox (cipher then the steps), each pattern 2-aligned */
+/* the older versions: their patterns without the bytes from a cut to the steps, each pattern 2-aligned */
 #define J0 offsetof(q_pattern, jukebox)
 #define S0 offsetof(q_pattern, steps)
 #define PEND (offsetof(q_pattern, locks) + sizeof(((q_pattern *)0)->locks))
-#define V19_PSZ ((J0 + (PEND - S0) + 1) & ~(size_t)1)
 
 static const q_jukebox JUKE_DEF = { 0, 36, 64, 0, 2, 0, 36 };
 
@@ -598,34 +597,34 @@ static void jukebox_clamped_on_load(void)
     assert(j->style == 13 && j->var == 127 && j->dens == 127 && j->chaos == 127 && j->fill == 4 && j->part == 3 && j->note == 1);
 }
 
-/* version 19, written by hand from a filled project with each pattern's jukebox cut out: loaded as this version,
-   every other byte in place, jukebox at a new pattern's */
-static void store_migrates_19(void)
+/* an older version written by hand from a filled project with the bytes [cut, steps) of each pattern cut out: loaded
+   as this version, every other byte in place; version 19 (cut at jukebox) gets JUKEBOX's defaults, both FOLLOW OFF */
+static void migrates_from(int ver, uint32_t cut)
 {
     static q_project a, b;
     static uint16_t oldw[sizeof(q_project) / 2];
     uint8_t *old = (uint8_t *)oldw;
     const uint8_t *raw = (const uint8_t *)&a;
     uint32_t pat = offsetof(q_project, pat), npat = Q_TRACKS * Q_PATTERNS, tail = pat + npat * sizeof(q_pattern);
-    uint32_t osize = (uint32_t)(sizeof(q_project) - npat * (sizeof(q_pattern) - V19_PSZ));
+    uint32_t opsz = (cut + (PEND - S0) + 1) & ~1u, osize = (uint32_t)(sizeof(q_project) - npat * (sizeof(q_pattern) - opsz));
     fill_random(&a);
     for (int t = 0; t < Q_TRACKS; t++)
         for (int n = 0; n < Q_PATTERNS; n++) a.pat[t][n].jukebox = (q_jukebox){ 5, 9, 9, 9, 1, 1, 9 };   /* not the defaults */
     memset(oldw, 0, sizeof oldw);
     memcpy(old, raw, pat);
-    old[0] = 19;
+    old[0] = (uint8_t)ver;
     for (uint32_t i = 0; i < npat; i++) {
         const uint8_t *src = raw + pat + i * sizeof(q_pattern);
-        uint8_t *dst = old + pat + i * V19_PSZ;
-        memcpy(dst, src, J0);
-        memcpy(dst + J0, src + S0, PEND - S0);
+        uint8_t *dst = old + pat + i * opsz;
+        memcpy(dst, src, cut);
+        memcpy(dst + cut, src + S0, PEND - S0);
     }
-    memcpy(old + pat + npat * V19_PSZ, raw + tail, sizeof(q_project) - tail);
+    memcpy(old + pat + npat * opsz, raw + tail, sizeof(q_project) - tail);
     forget();
     store_project = 0;
     for (int i = 0; i < Q_CHUNKS; i++) {
         uint32_t off = (uint32_t)i * (PLAT_STORE_MAX - 8u), n = osize - off < PLAT_STORE_MAX - 8u ? osize - off : PLAT_STORE_MAX - 8u;
-        chunk_hdr h = { CHUNK_MAGIC, 19, (uint8_t)i, 7 };
+        chunk_hdr h = { CHUNK_MAGIC, (uint8_t)ver, (uint8_t)i, 7 };
         memcpy(mem[i], &h, sizeof h);
         memcpy(mem[i] + 8, old + off, n);
         mem_len[i] = (int)(8 + n);
@@ -635,14 +634,38 @@ static void store_migrates_19(void)
     assert(store_load(&b) == 0 && b.version == Q_VERSION);
     for (int t = 0; t < Q_TRACKS; t++)
         for (int n = 0; n < Q_PATTERNS; n++) {
-            assert(!memcmp(&b.pat[t][n].jukebox, &JUKE_DEF, sizeof JUKE_DEF));
-            a.pat[t][n].jukebox = JUKE_DEF;
+            assert(b.pat[t][n].follow == 0);
+            a.pat[t][n].follow = 0;
+            if (ver == 19) {
+                assert(!memcmp(&b.pat[t][n].jukebox, &JUKE_DEF, sizeof JUKE_DEF));
+                a.pat[t][n].jukebox = JUKE_DEF;
+            }
         }
     a.version = Q_VERSION;
     assert(!memcmp(&a, &b, sizeof a));
     mem[0][2] = 18;                                 /* older: the defaults */
     check_defaults();
     forget();
+}
+static void store_migrates_19(void) { migrates_from(19, J0); }
+static void store_migrates_20(void) { migrates_from(20, offsetof(q_pattern, follow)); }
+
+/* FOLLOW: past T4 or its own track, OFF */
+static void follow_clamped_on_load(void)
+{
+    static q_project a, b;
+    project_defaults(&a);
+    forget();
+    store_project = 0;
+    store_save(&a);
+    b = a;
+    b.pat[1][2].follow = 2;                         /* track 2 following itself */
+    b.pat[1][3].follow = 9;
+    b.pat[1][4].follow = 1;
+    write_raw(&b);
+    memset(&a, 0xAA, sizeof a);
+    assert(store_load(&a) == 0);
+    assert(a.pat[1][2].follow == 0 && a.pat[1][3].follow == 0 && a.pat[1][4].follow == 1);
 }
 
 /* projects: each its own chunks; store_last finds the one saved last, of this version only */
@@ -667,7 +690,7 @@ static void projects_apart(void)
     store_project = 2;
     assert(store_save(&a) == 0);
     assert(store_last() == 2);
-    mem[2 * Q_CHUNKS][2] = Q_VERSION - 2;   /* project 3's chunk 0 of another version: not the last */
+    mem[2 * Q_CHUNKS][2] = V_MIGRATED - 1;   /* project 3's chunk 0 of a version not loaded: not the last */
     assert(store_last() == 0);
     forget();
     store_project = 0;
@@ -681,6 +704,8 @@ int main(void)
     jukebox_defaults();
     jukebox_clamped_on_load();
     store_migrates_19();
+    store_migrates_20();
+    follow_clamped_on_load();
     roundtrip();
     roundtrip_full_project();
     store_mixed_generations();
