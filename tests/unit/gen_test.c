@@ -2177,8 +2177,24 @@ static void juke_synth_ghost_vel(void)
     assert((acc >> 8) == 10 + 30 * juke_w(2, 31, 0, 3) / 255);
 }
 
+/* FOLLOW's root: one note itself; a chord's named root, an inversion's too; no name: the lowest */
+static void chord_root(void)
+{
+    int q;
+    assert(gen_chord_root((const uint8_t[]){ 60 }, 1, &q) == 60 && q == -1);
+    assert(gen_chord_root((const uint8_t[]){ 60, 64, 67 }, 3, &q) == 60 && q == CQ_MAJ);
+    assert(gen_chord_root((const uint8_t[]){ 64, 67, 72 }, 3, &q) == 72 && q == CQ_MAJ);
+    assert(gen_chord_root((const uint8_t[]){ 67, 72, 76 }, 3, &q) == 72 && q == CQ_MAJ);
+    assert(gen_chord_root((const uint8_t[]){ 57, 60, 64, 67 }, 4, &q) == 57 && q == CQ_M7);
+    assert(gen_chord_root((const uint8_t[]){ 60, 67 }, 2, &q) == 60 && q == -1);
+    assert(gen_chord_root((const uint8_t[]){ 60, 61, 62 }, 3, &q) == 60 && q == -1);
+    assert(gen_chord_root((const uint8_t[]){ 0, 0, 0, 0 }, 4, &q) == -1);
+    assert(gen_chord_root((const uint8_t[]){ 64, 0, 60, 67 }, 4, &q) == 60 && q == CQ_MAJ);   /* zeros skipped, any order */
+}
+
 int main(void)
 {
+    chord_root();
     juke_notch_exact();
     juke_blend_stable_monotone();
     juke_density();
