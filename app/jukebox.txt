@@ -148,25 +148,25 @@ PAD 3  x.x.x.x.x.x.x.x. | x.x.x.x.x.x.x.x.
 GROOVE 5 SWING 3
 PAD 1  x.x.......xx.... | ..xx......x.....
 PAD 2  ....x..o.o..x..o | .o.xx..o.x....x.
-PAD 16 x.x.x.x.x.x.x.x. | x.x.x.x.x.x.x.x.
+PAD 3  xoxoxoxoxoxoxoxo | xoxoxoxoxoxoxoxo
 GROOVE 6 SWING 3
 PAD 1  x.x.......xx.... | ..xx......x.....
 PAD 2  ....x..o.o..x..o | .o.xx..o.x....x.
+PAD 3  xoxoxoxoxoxoxoxo | xoxoxoxoxoxoxo.o
 PAD 4  ................ | ..............x.
-PAD 16 x.x.x.x.x.x.x... | x.x.x.x.x.x.x...
 GROOVE 7 SWING 4
 PAD 1  x.x.......xx.... | ..xx......x.....
 PAD 2  ....x..o.o..x..o | .o.xx..o.x....x.
+PAD 3  xoxoxoxoxoxoxoxo | xoxoxoxoxoxoxo.o
 PAD 4  ................ | ..............x.
 PAD 5  ......x......... | ..........x.....
-PAD 16 x.x.x.x.x.x.x... | x.x.x.x.x.x.x...
 GROOVE 8 SWING 4
 PAD 1  x.x.......xx.... | ..xx......x.....
 PAD 2  ....X..o.o..X..o | .o.xX..o.x..o.X.
+PAD 3  xoxoxoxoxoxoxoxo | xoxoxoxoxoxoxo.o
 PAD 4  ................ | ..............x.
 PAD 5  ......x......... | ..........x.....
 PAD 13 .......x........ | ...............x
-PAD 16 x.x.x.x.x.x.x... | x.x.x.x.x.x.x...
 FILL SWING 2
 PAD 1  x.x.......x.....
 PAD 2  ....x.xxx.ox.xxX
@@ -465,33 +465,33 @@ PAD 3  x.x.x.x.x.x.x.x. | x.x.x.x.x.x.x.x.
 GROOVE 4 SWING 1
 PAD 1  x.........x..... | x.x.......x.....
 PAD 2  ....x.......x... | ....x..o....x...
-PAD 16 x.x.x.x.x.x.x.x. | x.x.x.x.x.x.x.x.
+PAD 3  x.x.x.xox.x.x.xo | x.x.x.xox.x.x.xo
 GROOVE 5 SWING 1
 PAD 1  x.........x..... | x.x.......x.....
 PAD 2  ....x..o.o..x... | ....x..o....x..o
-PAD 16 x.x.x.x.x.x.x.x. | x.x.x.x.x.x.x.x.
+PAD 3  x.x.x.xox.x.x.xo | x.x.x.xox.x.x.xo
 GROOVE 6 SWING 1
 PAD 1  x.........x..... | x.x.......x.....
 PAD 2  ....x..o.o..x... | ....x..o....x..o
+PAD 3  x.x.x.xox.x.x.xo | x.x.x.xox.x.x.xo
 PAD 4  ................ | ..............x.
-PAD 16 x.x.x.x.x.x.x.x. | x.x.x.x.x.x.x.x.
 GROOVE 7 SWING 2
 PAD 1  x.........x..... | x.x.......x.....
 PAD 2  ....x..o.o..x... | ....x..o....x..o
+PAD 3  x.x.x.xox.x.x.xo | x.x.x.xox.x.x.xo
 PAD 4  ................ | ..............x.
 PAD 5  .......o.......o | .......o.......o
-PAD 16 x.x.x.x.x.x.x.x. | x.x.x.x.x.x.x.x.
 GROOVE 8 SWING 2
 PAD 1  x.........x..... | x.x.......x.....
 PAD 2  ....X..o.o..X..o | .o..X..o.o..X.o.
+PAD 3  x.x.x.xox.x.x.xo | x.x.x.xox.x.x.xo
 PAD 4  ................ | ..............x.
 PAD 5  .......o.......o | .......o.......o
-PAD 16 x.x.x.x.x.x.x.x. | x.x.x.x.x.x.x.x.
 FILL SWING 0
 PAD 1  x.........x.....
 PAD 2  ....x.oxxoxxxxxX
+PAD 3  x.x.x.x.........
 PAD 8  ...........x....
-PAD 16 x.x.x.x.........
 
 STYLE 2-STEP
 # UK garage 2-step: kick on 1 and step 11, snare on 2 and 4, swung hats
@@ -656,7 +656,7 @@ PAD 7  ............x...
 PAD 8  .........x......
 
 STYLE ROCK
-# rock beat: kick on 1 and 3, snare on 2 and 4, 8th hats; ride on the busiest
+# rock beat: kick on 1 and 3, snare on 2 and 4, 8th hats; open hats on the busiest
 GROOVE 1 SWING 0
 PAD 1  x.......x....... | x.......x.......
 PAD 2  ....x.......x... | ....x.......x...
@@ -681,19 +681,18 @@ PAD 4  ................ | ..............x.
 GROOVE 6 SWING 0
 PAD 1  x......xx.x..... | x.......x.x....x
 PAD 2  ....x.......x... | ....x.......x...
+PAD 3  X.x.X.xoX.x.X.xo | X.x.X.xoX.x.X.xo
 PAD 4  ................ | ..............x.
-PAD 16 X.x.X.x.X.x.X.x. | X.x.X.x.X.x.X.x.
 GROOVE 7 SWING 0
 PAD 1  x......xx.x..... | x.......x.x....x
 PAD 2  ....x.......x... | ....x.......x.oo
+PAD 3  X.x.X.xoX.x.X.xo | X.x.X.xoX.x.X.xo
 PAD 4  ................ | ..............x.
-PAD 16 X.x.X.x.X.x.X.x. | X.x.X.x.X.x.X.x.
 GROOVE 8 SWING 0
 PAD 1  x......xx.x..... | x.......x.x....x
 PAD 2  ....x.......x... | ....x.......x.oo
-PAD 3  ..x...x...x...x. | ..x...x...x...x.
-PAD 4  ................ | ..............x.
-PAD 16 X...X...X...X... | X...X...X...X...
+PAD 3  X.x.X.xoX.x.X.xo | X.x.X.xoX.x.X.xo
+PAD 4  ..............x. | ......x.......x.
 FILL SWING 0
 PAD 1  x.......x.......
 PAD 2  ....x.x.........

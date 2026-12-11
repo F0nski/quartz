@@ -48,7 +48,7 @@ groove 3, DENSITY 64, CHAOS 0, FILL 4.
 | 2-STEP | UK garage: the kick on 1 and step 11, no four on the floor, swung hats. |
 | DISCO | Four on the floor, open hat on the offbeats, snare on 2 and 4. |
 | FUNK | The one: a syncopated kick, ghosted snare, 16th hats. |
-| ROCK | Kick on 1 and 3, snare on 2 and 4, 8th hats; the ride on the busiest. |
+| ROCK | Kick on 1 and 3, snare on 2 and 4, 8th hats; open hats on the busiest. |
 | ELECTRO | The 808 way: synth kick and clap in syncopation, bell, toms. |
 
 The grooves use the pads' places in the default kit: 1 BD, 2 SN, 3 CH, 4 OH, 5 RIM, 6 CLAP, 7–9 the toms, 10–12 the
