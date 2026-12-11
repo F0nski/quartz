@@ -2151,8 +2151,190 @@ static void follow_depth_at_wrap(void)
     assert(follow_note(0, 16) == 40);
 }
 
+/* ---- RHYTHM step functions (PULSE, HOLD, JUMP) ---- */
+
+static void rh(int step, int param, int v) { assert(lock_set(&P.pat[0][0], step, param, v) == 0); }
+
+/* the note-ons' step times on track 0, the first n */
+static void expect_times(const int *times, int n)
+{
+    for (int i = 0; i < n; i++) assert(nth(0, 1, i) == at16(times[i], 0));
+}
+
+static void pulse_replays_step(void)
+{
+    setup();
+    rh(0, LK_PULSE, 2);
+    run_to((uint64_t)at16(8, 0));
+    static const int want[] = { 0, 0, 0, 1, 2, 3 }, t[] = { 0, 1, 2, 3, 4, 5 };
+    expect_order(want, 6);
+    expect_times(t, 6);
+}
+
+static void hold_one_attack(void)
+{
+    setup();
+    rh(0, LK_HOLD, 3);
+    run_to((uint64_t)at16(6, 0));
+    static const int want[] = { 0, 1, 2 }, t[] = { 0, 3, 4 };
+    expect_order(want, 3);
+    expect_times(t, 3);
+    assert(nth(0, 0, 0) == at16(0, 3 * 4800));         /* held 3 steps, whatever LEN */
+}
+
+static void pulse_le_hold(void)
+{
+    setup();
+    rh(0, LK_PULSE, 2);
+    rh(0, LK_HOLD, 4);
+    run_to((uint64_t)at16(6, 0));
+    static const int want[] = { 0, 1, 2 }, t[] = { 0, 4, 5 };
+    expect_order(want, 3);
+    expect_times(t, 3);
+}
+
+static void pulse_gt_hold(void)
+{
+    setup();
+    rh(0, LK_PULSE, 5);
+    rh(0, LK_HOLD, 2);
+    run_to((uint64_t)at16(8, 0));
+    static const int want[] = { 0, 0, 0, 1, 2 }, t[] = { 0, 2, 4, 6, 7 };
+    expect_order(want, 5);
+    expect_times(t, 5);
+    assert(nth(0, 0, 0) == at16(0, 2 * 4800));
+}
+
+static void jumps(void)
+{
+    static const struct { int len, step, j, n; int want[10]; } c[] = {
+        { 16, 3, J_START, 9, { 0, 1, 2, 3, 0, 1, 2, 3, 0 } },
+        { 16, 1, J_S5, 4, { 0, 1, 4, 5 } },
+        { 16, 1, J_S9, 4, { 0, 1, 8, 9 } },
+        { 16, 1, J_S13, 4, { 0, 1, 12, 13 } },
+        { 11, 5, J_S13, 9, { 0, 1, 2, 3, 4, 5, 1, 2, 3 } },   /* 13 on 11 steps: the 2nd */
+        { 16, 0, J_FWD, 4, { 0, 2, 3, 4 } },
+        { 16, 3, J_BACK, 8, { 0, 1, 2, 3, 2, 3, 2, 3 } },
+        { 16, 2, J_STAY, 6, { 0, 1, 2, 2, 2, 2 } },
+        { 1, 0, J_FWD, 5, { 0, 0, 0, 0, 0 } },
+    };
+    for (unsigned i = 0; i < sizeof c / sizeof *c; i++) {
+        setup();
+        P.pat[0][0].len = (uint8_t)c[i].len;
+        rh(c[i].step, LK_JUMP, c[i].j);
+        run_to((uint64_t)at16(c[i].n + 1, 0));
+        expect_order(c[i].want, c[i].n);
+        for (int k = 0; k < c[i].n; k++) assert(nth(0, 1, k) == at16(k, 0));   /* one step each, on the grid */
+    }
+}
+
+static void jump_random_in_loop(void)
+{
+    setup();
+    P.pat[0][0].len = 5;
+    rh(0, LK_JUMP, J_RND);
+    rh(1, LK_JUMP, J_FB);
+    run_to((uint64_t)at16(200, 0));
+    int got[200];
+    played(0, 200, got);
+    for (int i = 0; i < 200; i++) assert(got[i] >= 0 && got[i] < 5);
+}
+
+/* ALIGN: back where the track would be without the steps it stayed on */
+static void jump_align(void)
+{
+    setup();
+    rh(0, LK_PULSE, 2);
+    rh(2, LK_JUMP, J_ALIGN);
+    run_to((uint64_t)at16(8, 0));
+    static const int want[] = { 0, 0, 0, 1, 2, 5, 6 };
+    expect_order(want, 7);
+}
+
+/* a pattern asked is taken at the loop's end on the grid, the drift gone: it starts on its step 1 */
+static void pattern_taken_on_grid(void)
+{
+    static const int js[] = { 0, J_STAY };
+    for (int c = 0; c < 2; c++) {
+        setup();
+        for (int i = 0; i < Q_STEPS; i++) P.pat[0][1].steps[i].flags = SF_ON;
+        if (js[c]) rh(2, LK_JUMP, js[c]);
+        else rh(0, LK_PULSE, 2);
+        run_to((uint64_t)at16(4, 0));
+        P.pattern[0] = 1;
+        run_to((uint64_t)at16(18, 0));
+        int i, k = 0;
+        for (i = 0; i < NEV; i++)
+            if (EV[i].e.track == 0 && EV[i].e.on && EV[i].e.pat == 1) break;
+        assert(i < NEV && EV[i].at == (uint64_t)at16(16, 0) && EV[i].e.step == 0);
+        for (; i < NEV; i++)
+            if (EV[i].e.track == 0 && EV[i].e.on) assert(EV[i].e.step == k++);
+    }
+}
+
+/* a jump back to step 1 is not a new loop: COND 1:2 plays every time */
+static void cond_counts_natural_wraps(void)
+{
+    setup();
+    P.pat[0][0].len = 4;
+    P.pat[0][0].steps[0].cond = 2 << 4 | 1;
+    rh(1, LK_JUMP, J_BACK);
+    run_to((uint64_t)at16(8, 0));
+    static const int want[] = { 0, 1, 0, 1, 0, 1, 0, 1 };
+    expect_order(want, 8);
+}
+
+/* PROB decides at the entry: a pulsed step plays all its repeats or none */
+static void prob_decided_once(void)
+{
+    setup();
+    only_step(0, 0);
+    P.pat[0][0].len = 4;
+    P.pat[0][0].steps[0].prob = 10;
+    rh(0, LK_PULSE, 3);
+    run_to((uint64_t)at16(7 * 40, 0));
+    int all = 0, none = 0;
+    for (int p = 0; p < 40; p++) {
+        int n = 0;
+        for (int i = 0; i < NEV; i++)
+            if (EV[i].e.track == 0 && EV[i].e.on && EV[i].at >= (uint64_t)at16(7 * p, 0) && EV[i].at < (uint64_t)at16(7 * p + 7, 0))
+                n++;
+        assert(n == 0 || n == 4);
+        all += n == 4, none += n == 0;
+    }
+    assert(all && none);
+}
+
+/* a generator's pattern plays as if the locks were not there */
+static void rhythm_ignored_on_generator(void)
+{
+    static ev a[512];
+    int na;
+    grids_setup();
+    run_to((uint64_t)at16(40, 0));
+    na = NEV < 512 ? NEV : 512;
+    memcpy(a, EV, sizeof a);
+    grids_setup();
+    for (int i = 0; i < 16; i++) rh(i, LK_PULSE, 3), rh(i, LK_JUMP, J_BACK);
+    run_to((uint64_t)at16(40, 0));
+    assert(NEV >= na);
+    for (int i = 0; i < na; i++) assert(a[i].at == EV[i].at && a[i].e.note == EV[i].e.note && a[i].e.on == EV[i].e.on);
+}
+
 int main(void)
 {
+    seq_step_ratio(120, DIV_16, &N16, &D16);
+    pulse_replays_step();
+    hold_one_attack();
+    pulse_le_hold();
+    pulse_gt_hold();
+    jumps();
+    jump_random_in_loop();
+    jump_align();
+    pattern_taken_on_grid();
+    cond_counts_natural_wraps();
+    prob_decided_once();
+    rhythm_ignored_on_generator();
     kit_default_char();
     marbles_timing_unchanged();
     marbles_notes_known_a_step_ahead();

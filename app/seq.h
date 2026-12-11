@@ -34,6 +34,12 @@ typedef struct {
     int jump;                   /* seq_jump: want is taken at the next step */
     int src;                    /* the source last played + 1, 0 none yet: another one starts its generator over */
     q_planned h[2];             /* the last two steps planned, [1] the newest */
+    /* the RHYTHM step functions (a STEP pattern): the rank played is (steps since the anchor - drift) mod the loop; ak
+       the rank without drift; rest: steps still to stay on the step entered, ri since its entry, hl its HOLD (an
+       attack every hl steps, 0 every step), ron its decision (COND, PROB); jmp: its JUMP, taken when leaving it */
+    int32_t drift;
+    int ak;
+    uint8_t rest, ri, hl, ron, jmp;
 } q_seq_track;
 typedef struct {
     int running, click, beats, count;   /* beats since the start; count: beats of count-in */

@@ -424,6 +424,7 @@ static void reanchor(q_seq *s, const q_project *p, int t, const q_clock *b)
     tr->x = *b;
     tr->pos = 0;
     tr->planned = tr->loops = tr->tie = tr->anchor = tr->jump = 0;
+    tr->drift = tr->rest = tr->jmp = 0;
     tr->k = tr->row = -1;
     tr->pat = tr->want = sc->pat[t];
     tr->path = p->pat[t][tr->pat].path;
@@ -609,6 +610,9 @@ static int loop_len(const q_seq_track *tr, const q_pattern *pt, int src)
     return tr->path == PATH_XY ? pt->xlen : pt->len;
 }
 
+/* a mod b, in 0..b-1 */
+static int imod(int64_t a, int b) { int r = (int)(a % b); return r < 0 ? r + b : r; }
+
 /* the step the track's rank plays; n: its steps since the anchor */
 static int step_at(q_seq *s, q_seq_track *tr, const q_pattern *pt, uint32_t n)
 {
@@ -617,7 +621,7 @@ static int step_at(q_seq *s, q_seq_track *tr, const q_pattern *pt, uint32_t n)
     case PATH_XY: return 4 * tr->row + k;
     case PATH_REV: k = len - 1 - k; break;
     case PATH_PINGPONG:
-        k = len > 1 ? (int)(n % (uint32_t)(2 * len - 2)) : 0;
+        k = len > 1 ? imod((int64_t)n - tr->drift, 2 * len - 2) : 0;
         if (k >= len) k = 2 * len - 2 - k;
         break;
     case PATH_RANDOM: k = (int)(seq_rand(s) % (uint32_t)len); break;
@@ -673,7 +677,7 @@ static void plan_notes(q_seq *s, const q_project *p, int t, const q_step *st, in
     q_seq_track *tr = &s->t[t];
     q_queue *q = &s->q[t];
     int r = STEP_RATCHET(st), g = r > 1 && st->len > 8 ? 8 : st->len, hold = 0;
-    int64_t f = 200 * st->micro + (tr->k & 1 ? 96 * (p->swing - 50) : 0), from = tie_date(q);
+    int64_t f = 200 * st->micro + (tr->ak & 1 ? 96 * (p->swing - 50) : 0), from = tie_date(q);
     int strum = STRUM_TICKS[SF_STRUM(st)];     /* the notes one after the other (a STEP's: printed or recorded) */
     if (st->flags & SF_ACCENT) acc |= 15;
     for (int j = 0; j < r; j++) {
@@ -714,7 +718,37 @@ static void plan_notes(q_seq *s, const q_project *p, int t, const q_step *st, in
 /* the track's next step starts a pass (or jumps): it takes the pattern asked */
 static int wraps(const q_seq_track *tr, const q_pattern *pt, int src)
 {
-    return tr->jump || (tr->k >= 0 && (int)(tr->pos / DIV96[pt->div] % (uint32_t)loop_len(tr, pt, src)) <= tr->k);
+    if (tr->jump) return 1;
+    if (tr->k < 0) return 0;
+    uint32_t n = tr->pos / DIV96[pt->div];
+    int len = loop_len(tr, pt, src);
+    if (tr->want != tr->pat)            /* a pattern asked: at the loop's end on the grid, the drift aside */
+        return (int)(n % (uint32_t)len) <= tr->ak;
+    return !tr->rest && !tr->jmp && imod((int64_t)n - tr->drift, len) <= tr->k;   /* a stay or a jump is no new loop */
+}
+
+/* the rank a JUMP goes to from rank k, the next step being the n-th; -1: ALIGN */
+static int jump_rank(q_seq *s, int j, int k, uint32_t n, int len)
+{
+    switch (j) {
+    case J_START: return 0;
+    case J_S5: return 4 % len;
+    case J_S9: return 8 % len;
+    case J_S13: return 12 % len;
+    case J_FWD: return (k + 2) % len;
+    case J_BACK: return imod(k - 1, len);
+    case J_FB: return seq_rand(s) & 1 ? (k + 2) % len : imod(k - 1, len);
+    case J_STAY: return k;
+    case J_RND: return (int)(seq_rand(s) % (uint32_t)len);
+    default: (void)n; return -1;
+    }
+}
+
+/* a RHYTHM lock of the step: 0 OFF; RND drawn 1-9 */
+static int rh_lock(q_seq *s, const q_pattern *pt, int step, int param)
+{
+    int i = lock_find(pt, step, param), v = i < 0 ? 0 : pt->locks[i].value;
+    return v == RH_RND && param != LK_JUMP ? 1 + (int)(seq_rand(s) % 9u) : v;
 }
 
 static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_clock *b)
@@ -743,14 +777,27 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
                 gen_reset(&s->g[t], &s->rng), tr->src = src + 1;
                 s->g[t].juke_n = jn;
             }
+            if (tr->want != tr->pat)    /* the drift goes with the pattern */
+                tr->drift = tr->rest = tr->jmp = 0;
             tr->loops = tr->want != tr->pat ? 0 : tr->loops + 1;
             tr->pat = tr->want;
             tr->path = pt->path;
             tr->jump = 0;
         }
         uint32_t n = tr->pos / DIV96[pt->div];
-        int len = loop_len(tr, pt, src);
-        tr->k = (int)(n % (uint32_t)len);
+        int len = loop_len(tr, pt, src), stay = 0;
+        if (tr->rest) {                 /* PULSE, HOLD: the same step again, the track one step behind */
+            tr->rest--;
+            tr->ri++;
+            tr->drift++;
+            stay = 1;
+        } else if (tr->jmp) {
+            int r = jump_rank(s, tr->jmp, tr->k, n, len);
+            tr->drift = r < 0 ? 0 : (int32_t)((int64_t)n - r);
+            tr->jmp = 0;
+        }
+        tr->ak = (int)(n % (uint32_t)len);
+        tr->k = src == SRC_STEP ? imod((int64_t)n - tr->drift, len) : tr->ak;
         /* XY's rows run on the bar from the anchor, so a tempo change keeps them on the X steps: every division is a
            whole number of 96ths of a bar. A row starting with the X step applies to it */
         tr->row = (int)(tr->pos / DIV96[pt->ydiv] % pt->ylen);
@@ -805,7 +852,29 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
             s->printing = tr->k + 1 < len;
             if (!s->printing) s->print = 0;
         }
-        int on = (st->flags & SF_ON) && (gen || decide(s, tr, st));
+        int hold = 0;
+        if (!gen && !stay) {            /* the step entered: its RHYTHM functions */
+            int pu = rh_lock(s, pt, step, LK_PULSE);
+            hold = rh_lock(s, pt, step, LK_HOLD);
+            int total = pu + 1 > hold ? pu + 1 : hold;
+            tr->rest = (uint8_t)(total - 1);
+            tr->hl = (uint8_t)hold;
+            tr->ri = 0;
+            tr->jmp = (uint8_t)rh_lock(s, pt, step, LK_JUMP);
+        } else if (stay) {
+            hold = tr->hl;
+        }
+        if (hold && (st->flags & SF_ON)) {     /* one attack held HOLD steps */
+            if (st != &g) g = *st, st = &g;
+            g.len = (uint8_t)(8 * hold);
+        }
+        int attack = !stay || tr->ri % (tr->hl ? tr->hl : 1) == 0;
+        int on = (st->flags & SF_ON) && (gen || (stay ? tr->ron : decide(s, tr, st)));
+        tr->ron = (uint8_t)on;
+        if (!attack) {                  /* held: nothing new */
+            tr->planned = 1;
+            continue;
+        }
         if (on && !kit) {                   /* what FOLLOW reads, muted or not */
             int q, r = gen_chord_root(st->note, 4, &q);
             if (r > 0) s->froot[t] = (uint8_t)r, s->fqual[t] = (int8_t)q;
