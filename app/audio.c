@@ -391,10 +391,16 @@ static uint32_t wanted(void)
 /* the keyboard's note (step -1) has its own voices beside the sequencer's; a KIT's pad still cuts its engine's */
 static int live(int track, int step) { return step < 0 && rmodel[track] != M_KIT; }
 
+/* the voice the note would take; -1: a KIT's hit dropped, its own lower pads sounding (voices_pick) */
+static int pick(int track, int note, int step)
+{
+    return voices_pick(&pool, track, note_poly(track, rmodel[track]), note_model(track, note), wanted(), live(track, step),
+                       rmodel[track] == M_KIT ? note : -1);
+}
+
 static int needs_switch(int track, int note, int step)
 {
-    int m = note_model(track, note);
-    return pool.v[voices_pick(&pool, track, note_poly(track, rmodel[track]), m, wanted(), live(track, step))].model != m;
+    return pool.v[pick(track, note, step)].model != note_model(track, note);
 }
 
 /* step -1: the keyboard's, no locks. A KIT's pad sounds at 48 + its tune */
@@ -403,9 +409,9 @@ static void note_on(int track, int note, int vel, int pat, int step, int accent)
     const q_sound *s = &prj->sound[track];
     q_vparam q;
     int m = note_model(track, note), sw = needs_switch(track, note, step), kit = rmodel[track] == M_KIT;
-    int pv = voices_pick(&pool, track, note_poly(track, rmodel[track]), m, wanted(), live(track, step));
+    int pv = pick(track, note, step);
     int fresh = pool.v[pv].state == V_FREE || pool.v[pv].track != track || pool.v[pv].live != live(track, step);
-    int v = voices_note_on(&pool, track, note, note_poly(track, rmodel[track]), m, wanted(), live(track, step));
+    int v = voices_note_on(&pool, track, note, note_poly(track, rmodel[track]), m, wanted(), live(track, step), kit ? note : -1);
     if (fresh) mod_slot_reset(v);   /* (a retrigger of the track's own voice attacks from its level) */
     if (sw) {
         pq_set_engine(v, m);
@@ -437,7 +443,7 @@ static void fade_out(int v, float step)
 static int steals(int track, int note, int step)
 {
     int m = note_model(track, note);
-    int v = voices_pick(&pool, track, note_poly(track, rmodel[track]), m, wanted(), live(track, step));
+    int v = pick(track, note, step);
     if (!sounding(v) || (!fading[v] && pool.v[v].track == track && pool.v[v].live == live(track, step) &&
                          pool.v[v].model == m))
         return 0;
@@ -464,6 +470,8 @@ static void event(int track, int note, int vel, int on, int pat, int step, int a
     if (no_pad(track, note))
         return;
     if (on) {
+        if (pick(track, note, step) < 0)
+            return;
         if (waits(track) || (switched && needs_switch(track, note, step)) || steals(track, note, step)) {
             if (n_later < LATER_N)
                 later[n_later++] = (q_later){ (uint8_t)track, (uint8_t)note, (uint8_t)vel, (uint8_t)pat, (uint8_t)accent, (int8_t)step };
@@ -491,6 +499,8 @@ static void start_later(void)
     int n = 0, held = 0;
     for (int i = 0; i < n_later; i++) {
         q_later e = later[i];
+        if (!(held >> e.track & 1) && pick(e.track, e.note, e.step) < 0)
+            continue;                   /* dropped meanwhile (voices_pick) */
         if (!(held >> e.track & 1) && !(switched && needs_switch(e.track, e.note, e.step)) &&
             !steals(e.track, e.note, e.step)) {
             note_on(e.track, e.note, e.vel, e.pat, e.step, e.accent);

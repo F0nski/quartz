@@ -16,8 +16,10 @@ void voices_init(q_voices *p);
 /* slot 0..5: a free one holding the track's model first, then one holding a model no track wants (bit m of wanted:
  * a track is on model m). Only the track's slots on its model and of the same origin (live) count toward poly: a
  * fading old engine is not its own */
-int  voices_pick(const q_voices *p, int track, int poly, int model, uint32_t wanted, int live);  /* what voices_note_on takes */
-int  voices_note_on(q_voices *p, int track, int note, int poly, int model, uint32_t wanted, int live);
+/* kit: a KIT's hit, its note (pad 1 the lowest), else -1: of its own track's notes on, it takes only one at its pad or
+   above (the kick is never cut by a hat), and with none, -1: the hit is dropped */
+int  voices_pick(const q_voices *p, int track, int poly, int model, uint32_t wanted, int live, int kit);  /* what voices_note_on takes */
+int  voices_note_on(q_voices *p, int track, int note, int poly, int model, uint32_t wanted, int live, int kit);
 int  voices_note_off(q_voices *p, int track, int note, int live);  /* released slot, -1 if none */
 int  voices_retarget(q_voices *p, int track, int from, int to);    /* the track's sequencer V_ON slot holding from takes to, -1 none */
 void voices_free(q_voices *p, int slot);                           /* the renderer reports silence */

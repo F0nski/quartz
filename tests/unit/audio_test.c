@@ -1216,7 +1216,8 @@ static void legato_while_tied_note_waits(void)
     assert(track_on(0) == 0);
 }
 
-/* every voice busy, the KIT holding SN: its HH takes the KIT's own SN (a steal), not a chord's held note (a cut) */
+/* every voice busy, the KIT holding SN: its CH (a higher pad) is dropped, the SN plays on; its BD (pad 1) takes the
+   KIT's own SN (a steal), never a chord's held note (a cut) */
 static void kit_takes_its_own_voice_first(void)
 {
     setup();
@@ -1233,7 +1234,10 @@ static void kit_takes_its_own_voice_first(void)
     uint32_t c0 = audio_load().cuts;
     audio_live_note(0, KIT_NOTE + 2, 1);   /* CH */
     for (int i = 0; i < 4; i++) block(256);
-    assert(pool.v[sn].track == 0 && pool.v[sn].model == 23 && audio_load().cuts == c0);
+    assert(pool.v[sn].track == 0 && pool.v[sn].model == 22 && pool.v[sn].state == V_ON && n_later == 0);
+    audio_live_note(0, KIT_NOTE, 1);       /* BD */
+    for (int i = 0; i < 4; i++) block(256);
+    assert(pool.v[sn].track == 0 && pool.v[sn].model == 21 && audio_load().cuts == c0);
     assert(track_on(1) == 3 && track_on(2) == 2);
 }
 

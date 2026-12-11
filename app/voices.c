@@ -8,12 +8,12 @@ void voices_init(q_voices *p)
 }
 
 /* oldest slot in the given state; track >= 0 restricts it to that track's slots of that origin (live), model >= 0 to
- * that engine's */
-static int oldest(const q_voices *p, int state, int track, int model, int live)
+ * that engine's, from to the notes from it on */
+static int oldest(const q_voices *p, int state, int track, int model, int live, int from)
 {
     int best = -1;
     for (int i = 0; i < Q_VOICES; i++)
-        if (p->v[i].state == state && (track < 0 || (p->v[i].track == track && p->v[i].live == live)) &&
+        if (p->v[i].state == state && (track < 0 || (p->v[i].track == track && p->v[i].live == live)) && p->v[i].note >= from &&
             (model < 0 || p->v[i].model == model) && (best < 0 || p->v[i].age < p->v[best].age)) best = i;
     return best;
 }
@@ -28,7 +28,7 @@ static int first_free(const q_voices *p, int first, int model, uint32_t avoid)
     return -1;
 }
 
-int voices_pick(const q_voices *p, int track, int poly, int model, uint32_t wanted, int live)
+int voices_pick(const q_voices *p, int track, int poly, int model, uint32_t wanted, int live, int kit)
 {
     int own = 0, load[2] = {0, 0}, slot;
     if (poly < 1) poly = 1;
@@ -40,24 +40,27 @@ int voices_pick(const q_voices *p, int track, int poly, int model, uint32_t want
         own++;
     }
     if (own >= poly) {
-        slot = oldest(p, V_RELEASED, track, model, live);     /* covers mono retrigger */
-        if (slot < 0) slot = oldest(p, V_ON, track, model, live);
+        slot = oldest(p, V_RELEASED, track, model, live, 0);     /* covers mono retrigger */
+        if (slot < 0) slot = oldest(p, V_ON, track, model, live, 0);   /* the same engine: retriggered (a hat chokes a hat) */
     } else {
         int first = load[1] < load[0] ? 3 : 0;      /* least loaded core first */
         slot = first_free(p, first, model, 0);
         if (slot < 0) slot = first_free(p, first, -1, wanted);  /* not an engine prepared for another track */
         if (slot < 0) slot = first_free(p, first, -1, 0);
-        if (slot < 0) slot = oldest(p, V_RELEASED, -1, model, 0);
-        if (slot < 0) slot = oldest(p, V_RELEASED, -1, -1, 0);
-        if (slot < 0) slot = oldest(p, V_ON, track, -1, live);   /* its own (a KIT's other engine) before another track's */
-        if (slot < 0) slot = oldest(p, V_ON, -1, -1, 0);
+        if (slot < 0) slot = oldest(p, V_RELEASED, -1, model, 0, 0);
+        if (slot < 0) slot = oldest(p, V_RELEASED, -1, -1, 0, 0);
+        if (slot < 0) slot = oldest(p, V_ON, track, -1, live, kit);   /* its own (a KIT's other engine) before another track's */
+        if (slot < 0 && (kit < 0 || oldest(p, V_ON, track, -1, live, 0) < 0))   /* a KIT under its own lower pads: */
+            slot = oldest(p, V_ON, -1, -1, 0, 0);                                /* none */
     }
     return slot;
 }
 
-int voices_note_on(q_voices *p, int track, int note, int poly, int model, uint32_t wanted, int live)
+int voices_note_on(q_voices *p, int track, int note, int poly, int model, uint32_t wanted, int live, int kit)
 {
-    int slot = voices_pick(p, track, poly, model, wanted, live);
+    int slot = voices_pick(p, track, poly, model, wanted, live, kit);
+    if (slot < 0)
+        return -1;
     q_vslot *s = &p->v[slot];
     s->state = V_ON; s->track = (int8_t)track; s->note = (uint8_t)note; s->model = (int8_t)model; s->age = ++p->clock;
     s->live = (uint8_t)live;
