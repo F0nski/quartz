@@ -46,6 +46,9 @@ core's load and LOST BLOCKS; a step is validated only with zero lost blocks in i
 | The same, all four tracks muted (what is not the voices: the sequencer, the mix, the effects, the tails) | 24-27 % / 9-11 % | 0 |
 | The same, tracks 1 and 2 with ENV DEST on PITCH, LFO on PAN (DEPTH 60), LFO 2 on INSERT (DEPTH 60), 2 x 60 s | 78 % / 67 % | 0 |
 | The same, and FILTER (track 1) and TAPE (track 2, WOW, FLUTTER, DRIVE at 124) in place of the two PHASER, 2 x 60 s | 79 % / 67 % | 0 |
+| A KIT's hit takes only its own pads from its number on (image 557 100 B), the author's project (LATTICE POLY 3, two mono synths, a KIT on ATLAS), probe.py 2 x 30 s | 63-64 % / 53 % (stolen 2.0/s, was 2.5) | 0 |
+| Spike, not kept: 7 voices (packed layout, the 7th on core 2): the author's project | 66 % / 61 % (stolen 0.7/s, no cut) | 0 |
+| The same spike, worst_case.py: while 7 voices sound (release tails), then at 6 (core 1 gets more of them) | 86 % / 69 %, then 86 % / 59 % | 2.0/s, then 0 |
 
 One Plaits voice costs 5 to 11 % of a core for the light models, 12 to 16 % for the common ones and 20 to 21 % for
 ADDITIVE and MODAL; the cost is linear in voices and the second core halves the wall time. The generators run once
