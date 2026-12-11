@@ -73,6 +73,16 @@ MICRO	micro timing
 PROB	probability
 COND	condition
 RATCHET	ratchet
+PULSE	pulse
+JUMP	jump
+RND	random
+STEP 5	step 5
+STEP 9	step 9
+STEP 13	step 13
+BACK	back
+FWD/BACK	forward or back
+STAY	stay
+ALIGN	align
 SLIDE	slide
 ACCENT	accent
 NONE	none

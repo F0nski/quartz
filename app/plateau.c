@@ -9,6 +9,7 @@ static const uint16_t PL_WHITE[3] = {RGB(0xff, 0xff, 0xff), RGB(0xc9, 0xc3, 0xe4
 static const uint16_t PL_DIM[3] = {RGB(0x4a, 0x44, 0x66), RGB(0x33, 0x2e, 0x4c), RGB(0x22, 0x1d, 0x36)};
 static const uint16_t PL_ORANGE[3] = {RGB(0xff, 0xc1, 0x96), RGB(0xff, 0x7a, 0x2e), RGB(0xa3, 0x41, 0x0c)};
 static const uint16_t PL_GREEN[3] = {RGB(0x8f, 0xf5, 0xc8), RGB(0x22, 0xd5, 0x8e), RGB(0x0f, 0x6d, 0x48)};
+static const uint16_t PL_BLUE[3] = {RGB(0x8f, 0xb4, 0xff), RGB(0x3a, 0x6d, 0xff), RGB(0x1c, 0x35, 0x90)};
 static const uint16_t PL_PINK[3] = {RGB(0xff, 0xb8, 0xdc), RGB(0xff, 0x2f, 0x8e), RGB(0x8a, 0x10, 0x50)};
 #define PL_BG RGB(0x07, 0x04, 0x1a)
 #define PL_RAY RGB(0x16, 0x0f, 0x36)
@@ -26,6 +27,7 @@ static const uint16_t PL_PINK[3] = {RGB(0xff, 0xb8, 0xdc), RGB(0xff, 0x2f, 0x8e)
 #define PL_ARROW RGB(0xb8, 0x9c, 0xff)
 #define PL_STRIP_DIM RGB(0x1f, 0x3a, 0x33)
 #define PL_MARK_DIM RGB(0x4a, 0x3a, 0x22)
+#define PL_BLUE_DIM RGB(0x2a, 0x33, 0x66)
 #define PL_RULE RGB(0x1a, 0x14, 0x33)
 #define PL_LABEL RGB(0x8b, 0x84, 0xa8)
 #define PL_TEXT RGB(0xf4, 0xf1, 0xff)
@@ -150,6 +152,12 @@ static void block(int i, int32_t oy, int held, int hot, float k)
     }
     quad(up(p3, lift), up(p2, lift), up(p2, h + lift), up(p3, h + lift), oy, T[1]);
     quad(up(p1, lift), up(p2, lift), up(p2, h + lift), up(p1, h + lift), oy, T[2]);
+    if (c->rhy) {                       /* RHYTHM: the lower quarter blue */
+        float q = h / 4.0f;
+        int dim = held && !is_held;
+        quad(up(p3, lift), up(p2, lift), up(p2, q + lift), up(p3, q + lift), oy, dim ? PL_BLUE_DIM : PL_BLUE[1]);
+        quad(up(p1, lift), up(p2, lift), up(p2, q + lift), up(p1, q + lift), oy, dim ? PL_BLUE_DIM : PL_BLUE[2]);
+    }
     quad(up(p0, h + lift), up(p1, h + lift), up(p2, h + lift), up(p3, h + lift), oy, T[0]);
     outline(up(p0, h + lift), up(p1, h + lift), up(p2, h + lift), up(p3, h + lift), oy, T[2]);
     top = up(at(gx + 0.5f, gy + 0.5f), h + lift);
@@ -226,7 +234,7 @@ static void path(int32_t oy)
 static void held_panel(int32_t oy)
 {
     const int32_t x0 = 128, w = 106, rh = 17;
-    for (int r = 0; r < 9; r++) {
+    for (int r = 0; r < pl.v.nrows; r++) {
         int32_t y = 8 + r * rh + oy;
         int sel = r == pl.v.attr;
         if (sel) {
@@ -297,7 +305,6 @@ void plateau_band(int32_t oy)
 }
 
 /* ---- GRIDS: the stacks (spec 5b, 3 bis; docs/screens/backdrops.html, G2) ------------------------------------- */
-static const uint16_t PL_BLUE[3] = {RGB(0x8f, 0xb4, 0xff), RGB(0x3a, 0x6d, 0xff), RGB(0x1c, 0x35, 0x90)};
 static const uint16_t *const GVC[3] = {PL_ORANGE, PL_GREEN, PL_BLUE};      /* BD, SN, HH */
 #define G_PEND 8
 

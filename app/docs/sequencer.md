@@ -101,7 +101,8 @@ the function picked before.
 | 5 | LEN, then MICRO | LEN: in eighths of a step, up to 8 steps. MICRO: −11 to +11, in 24ths of a step, early or late. |
 | 6 | SLIDE | On or off: the note is tied to the next step's, which plays without a new attack (and glides to it with GLIDE). |
 | 7 | ACCENT | On or off: the velocity goes up by 32 and the envelope moves the filter 1.5 times as far. |
-| 8–11 | — | Kept for later. |
+| 8 | PULSE, then HOLD, then JUMP | RHYTHM: [below](#rhythm). |
+| 9–11 | — | Kept for later. |
 
 COND decides on which loops the step plays, before PROB:
 
@@ -119,6 +120,35 @@ COND decides on which loops the step plays, before PROB:
 For example: hold a step, press black key 3 for PROB, press it again for COND, turn PRESET to 1:2.
 
 ![The held step with PROB at 50 %](img/seq-held-prob.png "PROB 50 %")
+
+### RHYTHM
+
+Black key 8 changes how the track moves on from the step: it can stay on it, or jump. The panel lists the three
+functions, and the steps that have one show a blue band at their foot.
+
+| Function | Values | The step… |
+| --- | --- | --- |
+| PULSE | OFF, 1–9, RND | Plays again, once a step, that many more times before the track moves on. |
+| HOLD | OFF, 1–9, RND | Keeps the track that many steps, with one attack held all along, whatever its LEN. |
+| JUMP | OFF, START, STEP 5, STEP 9, STEP 13, FWD, BACK, FWD/BACK, STAY, ALIGN, RND | Sends the track elsewhere after it. |
+
+- RND draws 1–9 anew each time the track reaches the step.
+- With PULSE and HOLD both, the track stays on the step for PULSE + 1 or HOLD steps, whichever is more, with an
+  attack every HOLD steps.
+- JUMP comes after the repeats. START, STEP 5, 9 and 13 go to that step of the path (on a shorter pattern, counted
+  round from the start: STEP 13 of 11 steps is the 2nd). FWD skips the next step, BACK plays the one before again,
+  FWD/BACK does either, RND goes anywhere in LEN, STAY plays the step again and again, ALIGN puts the track back where
+  it would be without its repeats and jumps.
+- COND and PROB decide once, as the track reaches the step: its repeats all play, or none.
+- Repeats and jumps make the track drift from the others; they are not a new loop for COND. STOP and PLAY bring it
+  back in line. A pattern asked comes in at the end of the loop the others keep, and starts from its first step,
+  in line.
+- Only on a STEP pattern. CLEAR LOCKS (REC held, black key 2) keeps them; a step cut and pasted takes them along.
+
+![A held step: PULSE 2, JUMP BACK](img/seq-held-rhythm.png "RHYTHM")
+
+**Inspired by** the step components of the [OP-Z](https://teenage.engineering/guides/op-z) and the
+[OP-XY](https://teenage.engineering/guides/op-xy/step-components) by teenage engineering: pulse, pulse hold and jump.
 
 ## P-locks
 
@@ -202,7 +232,7 @@ REC (short) disarms and the pattern keeps playing. PLAY stops and disarms.
 | --- | --- | --- |
 | PLAY | LIVE, with the count-in or armed | — |
 | black key 1 | CLEAR: empties the pattern shown | — |
-| black key 2 | CLEAR LOCKS: removes its p-locks | — |
+| black key 2 | CLEAR LOCKS: removes its p-locks and punch-ins; the RHYTHM functions stay | — |
 | black key 3 | UNDO: the last CLEAR, CLEAR LOCKS, draw, paste or take put back; again, done again | — |
 | black key 4 | VARY a STEP pattern: a few steps changed, the rest kept | — |
 | black key 5 | EUCLID on a STEP pattern; then PRESET, REC still held: more or fewer hits | — |

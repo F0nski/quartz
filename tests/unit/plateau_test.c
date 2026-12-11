@@ -101,11 +101,24 @@ static void extra_marker(void)
     assert(count(0, PL_ORANGE[1], 0, 240) > 0);
 }
 
+/* a RHYTHM step function: the block's lower quarter blue; the held panel shows RHYTHM's three rows */
+static void rhythm_band_blue(void)
+{
+    base();
+    plateau_frame(&V, 0, 1000);
+    assert(count(0, PL_BLUE[1], 0, 240) + count(1, PL_BLUE[1], 0, 240) == 0);
+    V.c[15].rhy = 1;                    /* the nearest: no block in front of its foot */
+    plateau_frame(&V, 0, 1000);
+    assert(count(0, PL_BLUE[1], 0, 240) + count(1, PL_BLUE[1], 0, 240) > 0);
+    assert(count(0, PL_BLUE[2], 0, 240) + count(1, PL_BLUE[2], 0, 240) > 0);
+}
+
 static void held_is_orange(void)
 {
     base();
     V.held = 5;
     V.attr = 2;
+    V.nrows = 9;
     for (int r = 0; r < 9; r++) { strcpy(V.rows[r][0], "VEL"); strcpy(V.rows[r][1], "100"); }
     strcpy(V.held_name, "C4");
     plateau_frame(&V, 0, 1000);
@@ -337,6 +350,7 @@ int main(void)
     beyond_len_dark();
     extra_marker();
     held_is_orange();
+    rhythm_band_blue();
     hit_turns_pink();
     no_hit_on_arrival();
     path_drawn();

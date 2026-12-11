@@ -1,0 +1,50 @@
+# Black key 8 on a held step: PULSE, then HOLD, then JUMP (step locks 42-44); PRESET sets them, OFF removes the lock;
+# CLEAR LOCKS (REC held, black key 2) keeps them
+wait 600
+tap SEQ
+tap REC
+tapkey w0
+expect stepon_1 1
+key w0 down
+tapkey b7
+expect attr 9
+turn PRESET 2
+expect lock_42_1 2
+tapkey b7
+expect attr 10
+turn PRESET 3
+expect lock_43_1 3
+tapkey b7
+expect attr 11
+turn PRESET 8
+expect lock_44_1 8
+shot step_rhythm_held.png
+turn PRESET 20
+expect lock_44_1 10
+tapkey b7
+expect attr 9
+tapkey b2
+expect attr 2
+tapkey b7
+expect attr 9
+key w0 up
+shot step_rhythm_plateau.png
+# a p-lock beside them: CLEAR LOCKS takes it, keeps the step functions
+key w0 down
+turn K1 20
+key w0 up
+expect locks 4
+press REC
+key 3 down
+key 3 up
+release REC
+expect lock_42_1 2
+expect lock_44_1 10
+expect locks 3
+# PRESET back to OFF: the lock goes
+key w0 down
+tapkey b7
+turn PRESET -5
+expect lock_42_1 -1
+key w0 up
+expect locks 2
