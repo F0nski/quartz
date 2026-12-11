@@ -203,7 +203,7 @@ REC (short) disarms and the pattern keeps playing. PLAY stops and disarms.
 | PLAY | LIVE, with the count-in or armed | — |
 | black key 1 | CLEAR: empties the pattern shown | — |
 | black key 2 | CLEAR LOCKS: removes its p-locks | — |
-| black key 3 | UNDO: the last CLEAR, CLEAR LOCKS, draw or paste put back; again, done again | — |
+| black key 3 | UNDO: the last CLEAR, CLEAR LOCKS, draw, paste or take put back; again, done again | — |
 | black key 5 | EUCLID on a STEP pattern; then PRESET, REC still held: more or fewer hits | — |
 | keys | — | erase their notes as the pattern crosses them |
 | OCT- | NUDGE: steps 1 to LEN one step left (step 1 goes last) | clears every step crossed |
@@ -226,9 +226,11 @@ NUDGE moves a STEP pattern's steps with their p-locks, `STEPS LEFT` or `STEPS RI
 LIVE take played a step late put back on the beat.
 
 UNDO puts back what the last CLEAR, CLEAR LOCKS, NUDGE, EUCLID, draw (black keys 6–8), paste (SEQ held, black keys 2 and 4),
-x2 or PRINT changed: the pattern, the track's sound and pads, or GLO's settings, as they were just before. The header says
-`UNDONE`; press again for `REDONE`, and so on. It keeps one action only, the last, and what you changed by hand since
-that action goes back with it. A SAVE ends it: then the header says `NOTHING TO UNDO`.
+x2 or PRINT changed, or the last LIVE take or NOTES session: the pattern, the track's sound and pads, or GLO's settings,
+as they were just before. The header says `UNDONE`; press again for `REDONE`, and so on. It keeps one action only, the
+last, and what you changed by hand since that action goes back with it. A take counts from its first note, lock or
+erase: entering LIVE or NOTES and leaving without writing keeps the UNDO before it. In LIVE, REC held erases notes, so
+undo a take once it has stopped. A SAVE ends it: then the header says `NOTHING TO UNDO`.
 
 ## Random
 

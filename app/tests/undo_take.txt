@@ -1,0 +1,68 @@
+# UNDO (REC held, black key 3) takes back a whole LIVE take or NOTES session, its copy taken at its first write; a
+# take that writes nothing keeps the UNDO before it
+wait 600
+tap SEQ
+tap REC
+expect rec 1
+tapkey w0
+expect stepon_1 1
+expect stepnote_1 60
+tap REC
+tap REC
+expect rec 0
+# a CLEAR, then NOTES entered and left without a note: UNDO still undoes the CLEAR
+press REC
+key b0 down
+key b0 up
+release REC
+expect stepon_1 0
+tap REC
+tap REC
+expect rec 2
+tap REC
+expect rec 0
+press REC
+key b2 down
+key b2 up
+release REC
+expect msg_copy 7
+expect stepon_1 1
+# NOTES: step 1's note replaced, step 2 written; UNDO gives back the pattern before the session
+tap REC
+tap REC
+expect rec 2
+tapkey w2
+expect stepnote_1 57
+expect cursor 2
+tapkey w4
+expect stepon_2 1
+tap REC
+expect rec 0
+press REC
+key b2 down
+key b2 up
+release REC
+expect msg_copy 7
+expect stepnote_1 60
+expect stepon_2 0
+# LIVE: a take recorded, then stopped; UNDO takes it all back
+tap PLAY
+press REC
+tap PLAY
+release REC
+expect rec 3
+wait 300
+tapkey w7
+wait 400
+tapkey w9
+wait 200
+tap PLAY
+expect rec 0
+expect nsteps_on >2
+press REC
+key b2 down
+key b2 up
+release REC
+expect msg_copy 7
+expect nsteps_on 1
+expect stepnote_1 60

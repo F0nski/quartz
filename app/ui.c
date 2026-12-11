@@ -225,6 +225,7 @@ static struct {
     uint16_t latch;                            /* FX held, black key 2: the punch-ins kept after their keys and FX, until a
                                                   tap on FX */
     uint8_t latching;                          /* black key 2 pressed in this FX hold: the punch-ins pressed after it latch too */
+    uint8_t take;                              /* a LIVE or NOTES take begun, nothing written yet: UNDO's copy is due (take_keep) */
     uint8_t last_note[Q_TRACKS];               /* a step switched on by hand takes it */
     int8_t key_note[NKEYS], key_track[NKEYS];  /* what each held key sounds, for its note-off; -1 none */
     int8_t chord_note[7][3];                   /* SPLIT: white keys 1-7's other chord notes, after key_note; -1 none */
@@ -816,6 +817,7 @@ static void knob_turn(int pid, int k, int d)
 
 /* ------------------------------------------------------------------ input --- */
 static void rec_set(int r);
+static void take_keep(int t, int n);
 static void sel_clear(void);
 static uint16_t sel_others(void);
 static int layer_shown(void);
@@ -1092,6 +1094,7 @@ static void rec_write(const q_rec *r)
     int i, poly = ui.p->sound[r->track].model == M_KIT ? 4 : ui.p->sound[r->track].poly;   /* a KIT: pads added */
     if (ui.p->pat[r->track][r->pat].src != SRC_STEP)    /* a generator's: played, not written */
         return;
+    take_keep(r->track, r->pat);
     if (!(s->flags & SF_ON)) {
         __builtin_memset(s, 0, sizeof *s);
         s->note[0] = r->note;
@@ -1136,6 +1139,7 @@ static void rec_lock(int pid, int k)
         if (r == 4)
             return;
     }
+    take_keep(ui.track, ui.p->pattern[ui.track]);
     if (lock_set(t, pos, param, (uint8_t)knob_get(pid, k)))
         ui.locks_until = plat_ms() + MSG_MS;
 }
@@ -1176,7 +1180,7 @@ static void copy_msg(int kind, uint32_t ms)
     ui.copy_until = plat_ms() + ms;
 }
 
-/* UNDO (REC held, black key 3): the last CLEAR, CLEAR LOCKS, RANDOM or PASTE put back, by swapping the copy taken
+/* UNDO (REC held, black key 3): the last CLEAR, CLEAR LOCKS, RANDOM, PASTE or take put back, by swapping the copy taken
    before it with what is there now; again: done again. The copy lives in store.c's chunk_buf, idle between a load and a
    save: a SAVE ends the UNDO, and a load or a restore starts the interface again (ui_init) */
 enum { UNDO_PAT = 1, UNDO_SND, UNDO_GLO };
@@ -1211,6 +1215,17 @@ static void undo_keep(int kind)
         for (i = 0; i < sizeof UNDO_GLO_OFF; i++)
             chunk_buf[i] = ((const uint8_t *)ui.p)[UNDO_GLO_OFF[i]];
     }
+}
+
+/* a LIVE or NOTES take's first write: UNDO's copy of the pattern t, n it lands on, then none till the next take */
+static void take_keep(int t, int n)
+{
+    if (!ui.take)
+        return;
+    ui.take = 0;
+    undo_keep(UNDO_PAT);
+    ui.undo_track = t, ui.undo_pat = n;   /* (a note recorded may land on another pattern than the one shown) */
+    __builtin_memcpy(chunk_buf, &ui.p->pat[t][n], sizeof(q_pattern));
 }
 
 static void undo_swap(void)
@@ -1564,6 +1579,8 @@ static void rec_set(int r)
         ui.held = ui.cell = 0;
         sel_clear();
     }
+    if (r != ui.rec)                    /* a take begins: UNDO's copy at its first write */
+        ui.take = r == R_LIVE || r == R_NOTES;
     ui.rec = r;
     audio_rec(r == R_LIVE);
 }
@@ -1716,6 +1733,7 @@ static void live_erase(void)
         return;
     }
     pos %= t->len;
+    take_keep(ui.track, ui.p->pattern[ui.track]);
     i = ui.erase_pos < 0 || t->path != PATH_FWD ? pos : ui.erase_pos;
     for (;;) {                          /* the step playing again too: a key pressed during it */
         erase_step(t, i);
@@ -1842,6 +1860,7 @@ static void punch_rec(void)
         v = (i >= 0 ? t->locks[i].value : 0) | bits;
         if (!bits || (i >= 0 && v == t->locks[i].value))
             continue;
+        take_keep(ui.track, ui.p->pattern[ui.track]);
         if (lock_set(t, pos, LK_PUNCH_LO + h, v))
             ui.locks_until = plat_ms() + MSG_MS;
         else
@@ -2475,6 +2494,7 @@ static void key_down(int k)
         int n = key_notes(k, notes);
         if (!n)
             return;
+        take_keep(ui.track, ui.p->pattern[ui.track]);
         if (!ui.nchord) {               /* the first note: a new step at the defaults, or a lit one's notes replaced */
             if (!(s->flags & SF_ON)) {
                 step_default(s);
@@ -2758,6 +2778,7 @@ void ui_input(void)
             euclid_draw();
         } else if (notes_on() && ui.nchord) {   /* keys held: the note tied over the next steps, or untied */
             q_step *s = &pat()->steps[ui.cursor - 1];
+            take_keep(ui.track, ui.p->pattern[ui.track]);
             for (; e; e -= e > 0 ? 1 : -1)
                 s->len = (uint8_t)len_step(s->len, e);
             ui.dirty = 1;
@@ -2860,6 +2881,8 @@ void ui_input(void)
         } else if (ui.held) {
             lock_turn(ui.held - 1, i, e);
         } else if (notes_on() && ui.seldown) {
+            if (e)
+                take_keep(ui.track, ui.p->pattern[ui.track]);
             lock_turn(ui.cursor - 1, i, e);
         } else if (ui.sel_ref >= 0) {
             sel_lock(i, e);
