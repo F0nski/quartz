@@ -8,7 +8,7 @@ static const q_pad KIT_DEFAULT[Q_PADS] = {
     { PAD_BD, -5, 10, 40, 60, 100 }, { PAD_BD, 0, 10, 40, 55, 100 }, { PAD_BD, 5, 10, 40, 50, 100 },
     { PAD_BD, -10, 90, 80, 40, 110, 127 }, { PAD_SN, 10, 80, 40, 70, 100, 127 }, { PAD_HH, 7, 30, 127, 15, 90, 127 },
     { PAD_BD, 12, 5, 60, 40, 100 }, { PAD_HH, 19, 10, 90, 15, 80 }, { PAD_HH, 0, 60, 10, 25, 80 },
-    { PAD_HH, -5, 80, 50, 110, 80 },
+    { PAD_HH, 7, 30, 110, 80, 80 },     /* the ride: high, bright and short enough for 8ths at 170 BPM */
 };
 
 /* a fresh LANES pattern plays at once: 7, 5, 3, 4, 6 cells (OCT 2 is no shift) */
