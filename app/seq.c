@@ -751,7 +751,12 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
         if (gen && s->print == t + 1 && tr->pat == s->print_pat && (s->printing || tr->k == 0)) {   /* PRINT, from rank 0 */
             q_print *r = &s->pr[s->pr_w % SEQ_PRINT];
             r->st = g;
-            if (acc & 15) r->st.flags |= SF_ACCENT;   /* (a ghost note printed beside a part: at the step's VEL) */
+            if (acc & 15) r->st.flags |= SF_ACCENT;
+            if (acc & 0xF0 && g.note[1]) {      /* a ghost beside a part: left out (the step has one VEL) */
+                int j = __builtin_ctz((unsigned)acc >> 4 & 15);
+                for (; j < 3; j++) r->st.note[j] = r->st.note[j + 1];
+                r->st.note[3] = 0;
+            }
             r->k = (uint8_t)tr->k;
             r->n = (uint8_t)len;
             __asm__ volatile("" ::: "memory");   /* the step before its index */

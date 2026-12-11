@@ -1738,6 +1738,43 @@ static void print_sends_next_pass(void)
     assert(S.pr_w == 8);                                /* one pass only */
 }
 
+/* PRINT of an ATLAS KIT pattern with GHOST: a ghost alone keeps its velocity, one beside a part is left out */
+static void print_ghost(void)
+{
+    q_print r[32];
+    q_gen g;
+    uint32_t seen = 0, rng = 1;
+    int n = 0, alone = 0, beside = 0;
+    setup();
+    P.sound[0].model = M_KIT;
+    q_pattern *gp = &P.pat[0][0];
+    gp->src = SRC_GRIDS;
+    gp->grids = (q_grids){ 0, 0, 0, { 127, 64, 127 }, 1 | 15 << 2, 60, { 0, 1, 2 }, GRIDS_LEN };
+    seq_start(&S, &P, 0);
+    seq_print(&S, 0, 0);
+    while (T < (uint64_t)at16(70, 0)) {
+        run(1);
+        while (n < 32 && seq_printed(&S, &seen, &r[n])) n++;
+    }
+    assert(n == 32);
+    gen_reset(&g, &rng);
+    for (int k = 0; k < 32; k++) {
+        q_step st;
+        memset(&st, 0, sizeof st);
+        int acc = gen_step(&g, &P, 0, gp, k, &rng, &st), ghost = acc >> 4 & 15;
+        if (!ghost) continue;
+        if (!st.note[1]) {
+            assert(r[k].st.note[0] == KIT_NOTE + 1 && r[k].st.vel == acc >> 8);
+            alone++;
+        } else {
+            for (int i = 0; i < 4; i++) assert(r[k].st.note[i] != KIT_NOTE + 1);
+            assert(r[k].st.note[0] && r[k].st.vel == 95);
+            beside++;
+        }
+    }
+    assert(alone && beside);
+}
+
 /* SOURCE switched away and back while playing: the generator starts over, its bars on the tour (CHORDS, TONNETZ) */
 static void source_back_restarts_generator(void)
 {
@@ -1825,6 +1862,7 @@ int main(void)
     scene_launch_keeps_offs();
     grids_ghost_velocity();
     pad_mutes();
+    print_ghost();
     scene_launch_step_to_grids();
     scene_then_project_copy_is_no_request();
     song_advances_and_loops();

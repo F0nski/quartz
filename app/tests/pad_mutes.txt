@@ -30,3 +30,39 @@ release HOME
 tap PLAY
 tap PLAY
 expect padmuted 1
+# GRID on a KIT: HOME held + OCT+ still opens PAD MUTES (not the step page)
+tap SEQ
+tap REC
+expect rec 1
+press HOME
+wait 600
+tap OCT+
+expect padmutes 1
+expect spage 1
+tap OCT-
+release HOME
+tap SEQ
+expect rec 1
+tap REC
+tap REC
+expect rec 0
+# another project: the pad mutes are gone
+press SAVE
+key 5 down
+key 5 up
+key 5 down
+key 5 up
+release SAVE
+expect project 2
+expect padmuted 0
+# a synth track: HOME held + OCT moves the octave as before
+tap HOME
+tap EDIT
+turn K1 0
+expect octave 0
+press HOME
+wait 600
+tap OCT+
+release HOME
+expect octave 1
+expect padmutes 0

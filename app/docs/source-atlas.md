@@ -47,13 +47,15 @@ The three parts play, each on its own pad: VOICE picks a part and PAD the pad it
 The map has only three parts; on a kit, two settings draw more pads out of it.
 
 - **ACC BD, ACC SN, ACC HH**: a part's accented hits play this pad instead of its own (`SAME`: its own pad, the
-  default). HH's accents on the open hat (P4 in a new kit) open the hats on the strong beats; SN's on the clap (P6)
+  default; any pad but pad 1, whose place SAME takes). HH's accents on the open hat (P4 in a new kit) open the hats on the strong beats; SN's on the clap (P6)
   put a clap on the loud snares. An accented hit still plays at full velocity. On this page the corner reads the three
   accent pads, BD's first (`-` for SAME), and the accented blocks get a white top.
 - **GHOST** (DENS page, K4) and **FOLLOW**: the part FOLLOW names (the snare or the hi-hat) also plays its near-hits,
   the steps that would sound with a little more density, softly on its own pad: the closer to its density, the louder
   (velocity 15 to 70). GHOST sets how far under the density they reach; 0 plays none, and a part at DENS 0 has none.
-  They come and go with X, Y and CHAOS like the hits, and show as thin slabs under the stacks.
+  They come and go with X, Y and CHAOS like the hits, and show as thin slabs under the stacks; a dot before a
+  density line marks the part FOLLOW names, bright while GHOST is on. PRINT keeps a ghost note alone on its step, at
+  its velocity, and leaves out one that shares a step with a part (a step has one VEL).
 
 ![ATLAS's ACCENT page: SN's accents on the clap, HH's on the open hat, ghost notes on the snare](img/source-atlas-accent.png "ACCENT")
 

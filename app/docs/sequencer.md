@@ -237,7 +237,9 @@ UNDO puts back what the last CLEAR, CLEAR LOCKS, NUDGE, VARY, EUCLID, draw (blac
 x2 or PRINT changed, or the last LIVE take or NOTES session: the pattern, the track's sound and pads, or GLO's settings,
 as they were just before. The header says `UNDONE`; press again for `REDONE`, and so on. It keeps one action only, the
 last, and what you changed by hand since that action goes back with it. A take counts from its first note, lock or
-erase: entering LIVE or NOTES and leaving without writing keeps the UNDO before it. In LIVE, REC held erases notes, so
+erase: entering LIVE or NOTES and leaving without writing keeps the UNDO before it. It keeps the one pattern the take
+wrote first: a take that goes on into another pattern (a song, a scene, another track) is taken back on that first one
+only. In LIVE, REC held erases notes, so
 undo a take once it has stopped. A SAVE ends it: then the header says `NOTHING TO UNDO`.
 
 ## Random

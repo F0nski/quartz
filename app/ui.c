@@ -285,6 +285,7 @@ static void split_set(int on);
 static int cond_index(int c);
 static void step_on(q_step *s);
 static void step_default(q_step *s);
+static void take_keep(int t, int n);
 static void attr_turn(q_step *s, int a, int d);
 static void nudge(int d);
 static const uint8_t SN_ATTR[3][4] = {{A_NOTE, A_LEN, A_VEL, A_PROB}, {A_RATCHET, A_COND, A_MICRO}, {A_SLIDE, A_ACCENT}};   /* P_SN1..3 */
@@ -346,8 +347,8 @@ static int knob_hidden(int pid, int k)
            || (pid == P_SN1 && !k && kit())                                                 /* a KIT's pads stay */
            || (pid == P_ENGINE && k == 3 && own_env(ui.p->sound[ui.track].model))
            || (pid == P_CPARAM && k < 3 && k >= CIPHER_DEF[pat()->cipher.formula].np)   /* a number the formula has not */
-           || (kit() && (pid == P_LANES || pid == P_LENS || pid == P_ORBITS) && k == 1)
-           || (!kit() && pid == P_DENS && k == 3);                                           /* GHOST: a KIT's */                       /* a KIT: no base note, no OCT */
+           || (kit() && (pid == P_LANES || pid == P_LENS || pid == P_ORBITS) && k == 1)     /* a KIT: no base note, no OCT */
+           || (!kit() && pid == P_DENS && k == 3);                                           /* GHOST: a KIT's */
 }
 
 static int knob_get(int pid, int k)
@@ -565,6 +566,7 @@ static void knob_set(int pid, int k, int v)
     q_pad *pd = &ui.p->kit[ui.track][ui.pad];
     if (pid >= P_SN1 && pid <= P_SN3) {                 /* the cursor's step, made when it was empty */
         q_step *st = &t->steps[ui.cursor - 1];
+        take_keep(ui.track, ui.p->pattern[ui.track]);
         if (!(st->flags & SF_ON)) {
             step_default(st);
             lock_clear_step(t, ui.cursor - 1);
@@ -831,7 +833,6 @@ static void knob_turn(int pid, int k, int d)
 
 /* ------------------------------------------------------------------ input --- */
 static void rec_set(int r);
-static void take_keep(int t, int n);
 static void sel_clear(void);
 static uint16_t sel_others(void);
 static int layer_shown(void);
@@ -941,6 +942,8 @@ static void button(int b)
         if (ui.rec == R_LIVE && ui.btn >> B_REC & 1u) {    /* REC held in LIVE: OCT- erases (live_erase) */
         } else if (ui.btn >> B_REC & 1u) {             /* REC held: NUDGE */
             nudge(d);
+        } else if (ui.homedown && kit()) {     /* HOME held on a KIT: OCT+ its PAD MUTES map, OCT- back to the mutes and scenes */
+            ui.padmutes = d > 0;
         } else if (grid_on() && ui.held) {     /* the held step's length */
             q_step *s = &pat()->steps[ui.held - 1];
             s->len = (uint8_t)len_step(s->len, d);
@@ -957,8 +960,6 @@ static void button(int b)
             ui.dirty = 1;
         } else if (grid_on()) {
             ui.spage = clamp(ui.spage + d, 0, Q_STEPS / 16 - 1);
-        } else if (ui.homedown) {       /* HOME held: OCT+ its PAD MUTES map (a KIT), OCT- back to the mutes and scenes */
-            ui.padmutes = d > 0 && kit();
         }
         else
             ui.octave = clamp(ui.octave + d, -2, 2);
@@ -1221,6 +1222,7 @@ static void undo_keep(int kind)
 {
     uint32_t i;
     ui.euclid = 0;                      /* (EUCLID draws again from this copy: another action ends it) */
+    ui.take = 0;                        /* a take's writes after this action go back with it */
     ui.undo = kind, ui.undo_track = ui.track, ui.undo_pat = ui.p->pattern[ui.track], ui.undone = 0;
     if (kind == UNDO_PAT) {
         __builtin_memcpy(chunk_buf, pat(), sizeof(q_pattern));
@@ -2222,8 +2224,10 @@ static int vary_step(q_pattern *t, int i)
 {
     q_step *s = &t->steps[i];
     int n = t->len, j = (i + (dice_rand(2) ? 1 : n - 1)) % n, k = (int)dice_rand(8), c;
-    if (kit()) {
+    if (kit()) {                        /* (steps with p-locks left alone: a pad's locks go with the steps that play it) */
         int note = KIT_NOTE + ui.pad;
+        if (step_locked(t, i) || (k < 4 && (j == i || step_locked(t, j))))
+            return 0;
         if (k >= 4)                     /* added or taken away */
             return pad_put(s, note, k < 6);
         if (!pad_put(&t->steps[j], note, 1))   /* moved: from a step that has it to one with room */
@@ -4212,8 +4216,10 @@ void ui_init(q_project *p)
         for (k = 0; k < NKEYS; k++)
             key_up(k);
     __builtin_memset(&ui, 0, sizeof ui);
-    audio_punch(0);                     /* the render's latch and transposition go with ui's */
+    audio_punch(0);                     /* the render's latch, transposition and pad mutes go with ui's */
     audio_transpose(0, 0);
+    for (k = 0; k < Q_TRACKS; k++)
+        audio_pad_mute(k, 0);
     __builtin_memset(ui.key_note, -1, sizeof ui.key_note);
     __builtin_memset(ui.chord_note, -1, sizeof ui.chord_note);
     __builtin_memset(ui.chord_root, -1, sizeof ui.chord_root);
@@ -4318,7 +4324,7 @@ void ui_frame(void)
                 gv.x = t->grids.x, gv.y = t->grids.y, gv.chaos = t->grids.chaos, gv.len = t->grids.len;
                 for (k = 0; k < 3; k++)
                     gv.acc[k] = (uint8_t)(kit() ? GRIDS_ACC(&t->grids, k) : 0);
-                gv.ghost = (uint8_t)(kit() ? GRIDS_GHOST(&t->grids) : 0), gv.gpart = (uint8_t)(1 + GRIDS_GHOST_HH(&t->grids));
+                gv.ghost = (uint8_t)(kit() ? GRIDS_GHOST(&t->grids) : 0), gv.gpart = (uint8_t)(kit() ? 1 + GRIDS_GHOST_HH(&t->grids) : 0);
                 if (v.scene.pos >= 0) {
                     __builtin_memcpy(gv.top_l, "STEP ", 5);
                     gv.top_l[5] = (char)('0' + (v.scene.pos + 1) / 10);

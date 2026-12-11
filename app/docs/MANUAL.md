@@ -195,8 +195,8 @@ meanwhile keeps it, and muting a track by hand ends it, leaving the mutes as the
 To mute pads of a kit, select its track, hold HOME and press OCT+: the map becomes PAD MUTES, and white keys 1–16
 mute or bring back pads 1–16 of that track. A muted pad's key goes out, and its notes leave the steps, whatever the
 source (STEP, ATLAS…), while the other pads play on: the kick out for a break, the hats alone. The keys still play
-every pad. The pad mutes stay through STOP and PLAY until you change them, but they are not saved, and a scene does not
-keep them. PAD MUTES stays HOME's map on a kit until OCT-, HOME held, gives it back to the track mutes and the
+every pad. The pad mutes stay through STOP and PLAY until you change them or load a project; they are not saved, and a
+scene does not keep them. PAD MUTES stays HOME's map on a kit until OCT-, HOME held, gives it back to the track mutes and the
 scenes.
 
 ![HOME held, PAD MUTES: pads 1 and 3 muted, their keys out](img/pad-mutes.png "PAD MUTES")

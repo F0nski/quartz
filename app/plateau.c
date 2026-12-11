@@ -442,8 +442,10 @@ void grids_band(int32_t oy)
         }
     if (v->pos >= 0)
         sight(v->pos, 8, near < HIT_MS ? PL_PINK[1] : PL_GREEN[0], near < HIT_MS ? 0.02f : 0.12f, oy);
-    for (k = 0; k < 3; k++) {           /* the densities: a thin line each, BD on top */
+    for (k = 0; k < 3; k++) {           /* the densities: a thin line each, BD on top; GHOST's part: a dot before it */
         cv_rect(196, oy + 6 + 6 * k, 36, 2, RGB(0x1c, 0x16, 0x38));
+        if (v->gpart && v->gpart == k)
+            cv_rect(191, oy + 6 + 6 * k, 2, 2, v->ghost ? GVC[k][0] : GVC[k][2]);
         cv_rect(196, oy + 6 + 6 * k, 36 * v->dens[k] / 127, 2, gr.ms - gr.hit[k] < HIT_MS ? PL_PINK[1] : GVC[k][1]);
     }
     {                                   /* the map's place: 5 x 5 dots, the cursor shaking with CHAOS */
