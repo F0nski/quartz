@@ -1176,7 +1176,7 @@ static void pattern_set(int n)
 enum { COPY_PAT = 1, COPY_AGAIN, COPY_PAT_PASTED, COPY_SND, COPY_SND_PASTED, COPY_NONE, COPY_UNDONE, COPY_REDONE,
        COPY_NO_UNDO, COPY_AGAIN_LOAD, COPY_UNSAVED_LOAD, COPY_AGAIN_PRINT, COPY_PRINTING, COPY_PRINTED, COPY_PLAY_PRINT,
        COPY_DOUBLED, COPY_TOO_LONG, COPY_NUDGE_L, COPY_NUDGE_R, COPY_LATCHED, COPY_UNLATCHED, COPY_AGAIN_INIT, COPY_INIT,
-       COPY_SPLIT_ON, COPY_SPLIT_OFF, COPY_KIT_CHORDS, COPY_PRESET, COPY_PROJECT, COPY_N = COPY_PROJECT + Q_PROJECTS };   /* (the header's messages for
+       COPY_SPLIT_ON, COPY_SPLIT_OFF, COPY_KIT_CHORDS, COPY_VARIED, COPY_PRESET, COPY_PROJECT, COPY_N = COPY_PROJECT + Q_PROJECTS };   /* (the header's messages for
                                                        the copies, UNDO and the projects: COPY_PROJECT + n, project n) */
 static const char *const COPY_NAME[COPY_N - 1] = {"PATTERN COPIED", "AGAIN: PASTE", "PATTERN PASTED", "SOUND COPIED",
                                                    "SOUND PASTED", "NOTHING COPIED", "UNDONE", "REDONE",
@@ -1184,7 +1184,7 @@ static const char *const COPY_NAME[COPY_N - 1] = {"PATTERN COPIED", "AGAIN: PAST
                                                    "PRINTING", "PRINTED", "PLAY TO PRINT", "LEN DOUBLED",
                                                    "TOO LONG TO DOUBLE", "STEPS LEFT", "STEPS RIGHT", "LATCHED",
                                                    "LATCH OFF", "AGAIN: INIT", "SOUND INIT", "SPLIT ON", "SPLIT OFF",
-                                                   "NO CHORDS ON A KIT", 0 /* the preset's name */, "PROJECT 1",
+                                                   "NO CHORDS ON A KIT", "VARIED", 0 /* the preset's name */, "PROJECT 1",
                                                    "PROJECT 2",
                                                    "PROJECT 3", "PROJECT 4"};   /* COPY_* - 1 */
 static struct { q_pattern pat; q_sound snd; q_pad pads[Q_PADS]; uint8_t has_pat, has_snd; } clip;   /* (.bss: the pool
@@ -2174,6 +2174,101 @@ static void euclid_key(void)
     euclid_draw();
 }
 
+/* a step written whole, its flag last: the render never reads half a step */
+static void step_put(q_step *s, q_step v, int on)
+{
+    s->flags &= (uint8_t)~SF_ON;
+    __asm__ volatile("" ::: "memory");
+    v.flags &= (uint8_t)~SF_ON;
+    *s = v;
+    if (on)
+        step_on(s);
+}
+
+static int step_locked(const q_pattern *t, int i)
+{
+    for (int j = 0; j < t->nlocks; j++)
+        if (t->locks[j].step == i)
+            return 1;
+    return 0;
+}
+
+/* a KIT step with the pad (note) put in or taken out, 4 pads at most: 1 when it changed */
+static int pad_put(q_step *s, int note, int in)
+{
+    q_step v = *s;
+    uint8_t pads[4] = {0};
+    int m = 0, had = 0;
+    for (int j = 0; j < 4 && v.flags & SF_ON && v.note[j]; j++)
+        if (v.note[j] != note)
+            pads[m++] = v.note[j];
+        else
+            had = 1;
+    if (had == in || (in && m == 4))
+        return 0;
+    if (in)
+        pads[m++] = (uint8_t)note;
+    if (m && !(v.flags & SF_ON))
+        step_default(&v);
+    __builtin_memcpy(v.note, pads, sizeof pads);
+    step_put(s, v, m > 0);
+    return 1;
+}
+
+/* VARY's change at step i, 1 when it made one. A synth: an on step's notes a degree up or down, the step moved beside
+   (to an off one, neither with p-locks: the locks stay in place), or its VEL, MICRO or PROB nudged. A KIT: the last pad
+   played moved to the step beside, added or taken away */
+static int vary_step(q_pattern *t, int i)
+{
+    q_step *s = &t->steps[i];
+    int n = t->len, j = (i + (dice_rand(2) ? 1 : n - 1)) % n, k = (int)dice_rand(8), c;
+    if (kit()) {
+        int note = KIT_NOTE + ui.pad;
+        if (k >= 4)                     /* added or taken away */
+            return pad_put(s, note, k < 6);
+        if (!pad_put(&t->steps[j], note, 1))   /* moved: from a step that has it to one with room */
+            return 0;
+        if (pad_put(s, note, 0))
+            return 1;
+        pad_put(&t->steps[j], note, 0);
+        return 0;
+    }
+    if (!(s->flags & SF_ON))
+        return 0;
+    if (k < 3) {                        /* a degree, every note of the step */
+        int d = dice_rand(2) ? 1 : -1;
+        for (c = 0; c < 4 && s->note[c]; c++)
+            s->note[c] = (uint8_t)gen_degrees(s->note[c], gen_scale(ui.p), d);
+    } else if (k < 5) {
+        if (t->steps[j].flags & SF_ON || step_locked(t, i) || step_locked(t, j))
+            return 0;
+        step_put(&t->steps[j], *s, 1);
+        step_clear(t, i);
+    } else if (k == 5) {
+        s->vel = (uint8_t)clamp(s->vel + (dice_rand(2) ? 1 : -1) * (8 + (int)dice_rand(17)), 1, 127);
+    } else if (k == 6) {
+        s->micro = (int8_t)clamp(s->micro + (dice_rand(2) ? 1 : -1) * (2 + (int)dice_rand(4)), -11, 11);
+    } else {
+        s->prob = (uint8_t)(s->prob == 20 ? 14 + dice_rand(5) : 20);   /* 70-90 %, or back to always */
+    }
+    return 1;
+}
+
+/* REC held, black key 4 on a STEP pattern: VARY, a few steps changed (one per 16 of LEN, two at least), the rest kept */
+static void vary_key(void)
+{
+    q_pattern *t = pat();
+    int k, tries;
+    ui.rng ^= plat_ms() | 1u;
+    if (!ui.rng)
+        ui.rng = 1;
+    undo_keep(UNDO_PAT);
+    for (k = t->len / 16 > 2 ? t->len / 16 : 2, tries = 0; k && tries < 64; tries++)
+        k -= vary_step(t, (int)dice_rand((uint32_t)t->len));
+    copy_msg(COPY_VARIED, MSG_MS);
+    ui.dirty = 1;
+}
+
 /* every page of the domain shown, then in SEQ the source's content */
 static void dice_all(void)
 {
@@ -2401,6 +2496,11 @@ static void key_down(int k)
         if (k == BLACK[4]) {            /* EUCLID: as RANDOM's, on a STEP pattern */
             if (dice_on(5) && t->src == SRC_STEP)
                 euclid_key();
+            return;
+        }
+        if (k == BLACK[3]) {            /* VARY: the same */
+            if (dice_on(5) && t->src == SRC_STEP)
+                vary_key();
             return;
         }
         if (ui.rec == R_ARM || (k != BLACK[0] && k != BLACK[1]))   /* (armed: nothing, the first note comes once REC is let go) */
@@ -2998,7 +3098,7 @@ static uint32_t layer_keys(int b)
         return keys;
     case B_REC:
         if (ui.rec != R_LIVE) {         /* CLEAR, CLEAR LOCKS, UNDO, and RANDOM's keys where they act */
-            keys = 1u << BLACK[0] | 1u << BLACK[1] | 1u << BLACK[2] | (uint32_t)(dice_on(5) && pat()->src == SRC_STEP) << BLACK[4];
+            keys = 1u << BLACK[0] | 1u << BLACK[1] | 1u << BLACK[2] | (uint32_t)(dice_on(5) && pat()->src == SRC_STEP) * (1u << BLACK[3] | 1u << BLACK[4]);
             for (i = 5; i < 8; i++)
                 keys |= (uint32_t)dice_on(i) << BLACK[i];
             return keys;
@@ -3942,6 +4042,8 @@ static void draw_layer(const q_view *v, int32_t oy)
             tags[n] = "#1", names[n++] = "CLEAR";
             tags[n] = "#2", names[n++] = "CLEAR LOCKS";
             tags[n] = "#3", names[n++] = "UNDO";
+            if (v->scene.lkeys >> BLACK[3] & 1u)
+                tags[n] = "#4", names[n++] = "VARY A FEW STEPS";
             if (v->scene.lkeys >> BLACK[4] & 1u)
                 tags[n] = "#5", names[n++] = "EUCLID (PRESET: HITS)";
             for (i = 0; i < 3; i++)     /* RANDOM's keys lit (layer_keys) */
@@ -4840,6 +4942,12 @@ int ui_expect(const char *what, int *got)
     else if (!strncmp(what, "gacc_", 5) && m >= 1 && m <= 3) *got = GRIDS_ACC(&t->grids, m - 1);   /* 0 SAME, else the pad - 1 */
     else if (!strcmp(what, "gghost")) *got = GRIDS_GHOST(&t->grids);
     else if (!strcmp(what, "padmuted")) *got = audio_pad_muted(ui.track);
+    else if (!strcmp(what, "undiff")) {          /* the steps that differ from UNDO's copy of the pattern */
+        const q_pattern *o = (const q_pattern *)chunk_buf;
+        *got = 0;
+        for (int j = 0; ui.undo == UNDO_PAT && j < Q_STEPS; j++)
+            *got += __builtin_memcmp(&o->steps[j], &t->steps[j], sizeof(q_step)) != 0;
+    }
     else if (!strcmp(what, "padmutes")) *got = ui.padmutes;
     else if (!strcmp(what, "gfollow")) *got = GRIDS_GHOST_HH(&t->grids);
     else if (!strcmp(what, "cyformula")) *got = t->cipher.formula;

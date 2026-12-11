@@ -196,7 +196,7 @@ REC (short) disarms and the pattern keeps playing. PLAY stops and disarms.
 
 ## REC held
 
-![REC held: #1 CLEAR, #2 CLEAR LOCKS on the pattern shown, #3 UNDO, #5 EUCLID, #6 RND PAGE, #7 RND ALL, OCT NUDGE THE STEPS, + PLAY for LIVE, TAP for GRID > NOTES > OFF](img/seq-rec-map.png "REC's map")
+![REC held: #1 CLEAR, #2 CLEAR LOCKS on the pattern shown, #3 UNDO, #4 VARY, #5 EUCLID, #6 RND PAGE, #7 RND ALL, OCT NUDGE THE STEPS, + PLAY for LIVE, TAP for GRID > NOTES > OFF](img/seq-rec-map.png "REC's map")
 
 | REC held + | Not in LIVE or ARM | In LIVE |
 | --- | --- | --- |
@@ -204,6 +204,7 @@ REC (short) disarms and the pattern keeps playing. PLAY stops and disarms.
 | black key 1 | CLEAR: empties the pattern shown | — |
 | black key 2 | CLEAR LOCKS: removes its p-locks | — |
 | black key 3 | UNDO: the last CLEAR, CLEAR LOCKS, draw, paste or take put back; again, done again | — |
+| black key 4 | VARY a STEP pattern: a few steps changed, the rest kept | — |
 | black key 5 | EUCLID on a STEP pattern; then PRESET, REC still held: more or fewer hits | — |
 | keys | — | erase their notes as the pattern crosses them |
 | OCT- | NUDGE: steps 1 to LEN one step left (step 1 goes last) | clears every step crossed |
@@ -222,10 +223,17 @@ then tap the hat and draw it, then the clap: three rhythms on one pattern.
 **Inspired by** Godfried Toussaint's [The Euclidean Algorithm Generates Traditional Musical
 Rhythms](http://cgm.cs.mcgill.ca/~godfried/publications/banff.pdf): Bjorklund's even spreading of hits over steps.
 
+VARY changes a few steps of a STEP pattern and keeps the rest: one change per 16 steps of LEN, two at least. A change
+moves a step's notes a degree of the scale up or down, moves the step to the one beside it (an empty one, and neither
+with p-locks), or nudges its VEL, MICRO (by 2 to 5) or PROB (70–90 %, or back to 100 %). The header says `VARIED`.
+Press it again for more change, or UNDO to go back: it sits between leaving a loop alone and RND PAGE, which draws
+the page anew. On a kit, VARY changes the last pad played only: one of its hits moves to the step beside, or one is
+added or taken away; the other pads stay.
+
 NUDGE moves a STEP pattern's steps with their p-locks, `STEPS LEFT` or `STEPS RIGHT`: a hat line onto the offbeat, a
 LIVE take played a step late put back on the beat.
 
-UNDO puts back what the last CLEAR, CLEAR LOCKS, NUDGE, EUCLID, draw (black keys 6–8), paste (SEQ held, black keys 2 and 4),
+UNDO puts back what the last CLEAR, CLEAR LOCKS, NUDGE, VARY, EUCLID, draw (black keys 6–8), paste (SEQ held, black keys 2 and 4),
 x2 or PRINT changed, or the last LIVE take or NOTES session: the pattern, the track's sound and pads, or GLO's settings,
 as they were just before. The header says `UNDONE`; press again for `REDONE`, and so on. It keeps one action only, the
 last, and what you changed by hand since that action goes back with it. A take counts from its first note, lock or

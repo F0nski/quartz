@@ -598,6 +598,8 @@ STEPS LEFT	steps left
 LATCHED	latched
 EUCLID	euclid
 EUCLID (PRESET: HITS)	euclid, preset sets the hits
+VARY A FEW STEPS	vary a few steps
+VARIED	varied
 AGAIN: INIT	again: init
 SOUND INIT	sound init
 INIT SOUND	init sound

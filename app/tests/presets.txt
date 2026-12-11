@@ -11,7 +11,7 @@ expect layer 5
 shot presets_map.png
 tapkey w0
 release EDIT
-expect msg_copy 27
+expect msg_copy 28
 expect dirty 1
 expect harm 40
 expect tune -12
@@ -79,7 +79,7 @@ wait 500
 expect layer 5
 tapkey w0
 release EDIT
-expect msg_copy 27
+expect msg_copy 28
 expect model 24
 expect active 0
 expect padharm_1 80
