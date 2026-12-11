@@ -1092,6 +1092,19 @@ static void track_throw(void)
         assert(fabsf(pl[i] - ql[i]) <= 1e-5f && fabsf(pr[i] - qr[i]) <= 1e-5f);
 }
 
+// a silent track's punch-ins: its filter rings for a block, then is not computed (exact silence), and filters again
+// when it plays
+static void track_punch_silent_skipped(void)
+{
+    const uint16_t lp1[2] = {0, 1u << 7};   // SWEEP: resonant
+    const unsigned stop = 40 * kBlock;
+    qfx_init();
+    defaults();
+    run_tracks(pl, pr, kPB, NULL, src_saw220, lp1, 0, -1, 10, kPB, stop);
+    assert(rms(pr, stop, stop + kBlock) > 0.0);
+    for (unsigned i = stop + kBlock; i < kPB * kBlock; i++) assert(pr[i] == 0.0f);
+}
+
 // FREEZE on a track freezes the whole reverb, as the mix's does
 static void track_freeze_is_global(void)
 {
@@ -1157,6 +1170,7 @@ int main(void)
     track_punch_loop();
     track_throw();
     track_freeze_is_global();
+    track_punch_silent_skipped();
     tempo_frozen_while_held();
     printf("qfx_test ok\n");
     return 0;

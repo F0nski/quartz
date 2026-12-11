@@ -76,6 +76,7 @@ struct Reader {
 // a target's punch-ins (the mix's, or a track's: mono, channel 0 only)
 struct Punch {
   uint16_t held;        // bit k = white key k + 1, as in the last block
+  bool quiet;           // a track's: its last block was silent (the next silent one skips its punch-ins)
   float w[16];          // each punch-in's fade gain at the end of the last block
   float since[16];      // frames since each punch-in was pressed, at the block's start
   stmlib::Svf flt[3][2];             // LOW-PASS, HIGH-PASS, SWEEP; per channel
@@ -323,12 +324,16 @@ void track(int t, const qfx_track& tr, const qfx_master& m, bool owns, float* x,
   const uint16_t punch = tr.punch & ~(1u << P_FREEZE);
   const Mix c = targets(tr);
   press(P, punch);
-  if (tr.type == IT_OFF && !punch && !owns && !fading(P) && silent(x, n)) {   // nothing to add: most tracks, most
-    qfx_insert(t, IT_OFF, 0, 0, 0, 0, x, n);                                  // of the time
+  // nothing to add: most tracks, most of the time. Punch-ins on silence are skipped after one block, the filters'
+  // ring: their cost on every track at once is over the budget (docs/cpu.md)
+  const bool quiet = tr.type == IT_OFF && !owns && silent(x, n);
+  if (quiet && ((!punch && !fading(P)) || P.quiet)) {
+    qfx_insert(t, IT_OFF, 0, 0, 0, 0, x, n);
     p = c;
     advance(P, punch, n);
     return;
   }
+  P.quiet = quiet;
   const float k = 1.0f / n;
   if (tr.type == IT_OFF || (tr.mix == 0 && p.m == 0.0f)) {
     qfx_insert(t, tr.type, tr.p1, tr.p2, tr.p3, 0, x, n);
@@ -501,7 +506,7 @@ void punch_fx(Punch& P, int k, const qfx_master& m, float* l, float* r, unsigned
     case P_SWEEP: {   // 8 kHz down to 200 Hz and back, a bar from the press, exponential
       stmlib::Svf* f = P.flt[2];
       for (unsigned i = 0; i < n; ++i) {
-        if ((i & 15) == 0) {
+        if ((i & 63) == 0) {   // the cutoff every 64 frames: a bar's sweep, 1.5 ms steps
           const float u = wrap(P.since[P_SWEEP] + i, 4.0f * m.fpb) / (4.0f * m.fpb);
           const float hz = 200.0f * fm_exp2f(5.321928f * fm_fabsf(2.0f * u - 1.0f));   // 40 = 2^5.32
           f[0].set_f_q<stmlib::FREQUENCY_FAST>(hz / kSr, 6.0f);
@@ -679,6 +684,10 @@ void punches(Punch& P, uint16_t punch, bool loop, const qfx_master& m, float* l,
     if (w0 == 0.0f) {   // pressed: from a clean state
       if (k >= P_LP && k <= P_SWEEP) P.flt[k - P_LP][0].Init(), P.flt[k - P_LP][1].Init();
       if (k == P_DOWN) P.srr[0].Init(), P.srr[1].Init();
+    }
+    if (w0 == 1.0f && w1 == 1.0f) {   // held: wet only, no fade to compute
+      punch_fx(P, k, m, l, r, n);
+      continue;
     }
     memcpy(dry, l, n * sizeof(float));
     if (r) memcpy(dsum, r, n * sizeof(float));
