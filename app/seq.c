@@ -747,16 +747,21 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
         if (tr->src && tr->src != src + 1)   /* SOURCE changed while playing: the generator starts over (CHORDS, TONNETZ line up) */
             gen_reset(&s->g[t], &s->rng);
         tr->src = src + 1;
+        s->g[t].fill = s->fill;           /* JUKEBOX plays its fill while FILL is held */
         if (gen) acc = gen_step(&s->g[t], p, t, pt, tr->k, &s->rng, &g);
         else st = &pt->steps[step];
         if (gen && s->print == t + 1 && tr->pat == s->print_pat && (s->printing || tr->k == 0)) {   /* PRINT, from rank 0 */
             q_print *r = &s->pr[s->pr_w % SEQ_PRINT];
             r->st = g;
             if (acc & 15) r->st.flags |= SF_ACCENT;
-            if (acc & 0xF0 && g.note[1]) {      /* a ghost beside a part: left out (the step has one VEL) */
-                int j = __builtin_ctz((unsigned)acc >> 4 & 15);
-                for (; j < 3; j++) r->st.note[j] = r->st.note[j + 1];
-                r->st.note[3] = 0;
+            if (acc & 0xF0 && g.note[1]) {      /* ghosts beside a part: left out (the step has one VEL) */
+                int m = acc >> 4 & 15, k = 0;
+                for (int j = 0; j < 4; j++)
+                    if (!(m >> j & 1)) r->st.note[k++] = g.note[j];
+                if (k)                          /* (all ghosts: kept, at their VEL) */
+                    while (k < 4) r->st.note[k++] = 0;
+                else
+                    r->st.note[0] = g.note[0], r->st.note[1] = g.note[1], r->st.note[2] = g.note[2], r->st.note[3] = g.note[3];
             }
             r->k = (uint8_t)tr->k;
             r->n = (uint8_t)len;
