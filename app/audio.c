@@ -189,6 +189,7 @@ uint32_t audio_lanes(int track) { return seq.g[track].lanes_n; }
 void audio_chords(int track, q_chords_run *out) { __builtin_memcpy(out, (const void *)&seq.g[track].chords, sizeof *out); }
 uint32_t audio_orbits(int track) { return seq.g[track].orbits_n; }
 uint32_t audio_cipher(int track) { return seq.g[track].cipher_n; }
+void audio_jukebox(int track, uint32_t *n, uint32_t *seed) { *n = seq.g[track].juke_n, *seed = seq.g[track].juke_seed; }
 void audio_mimic(int track, q_mimic_run *out) { __builtin_memcpy(out, (const void *)&seq.g[track].mimic, sizeof *out); }
 void audio_tonnetz(int track, q_tonnetz_run *out) { __builtin_memcpy(out, (const void *)&seq.g[track].tonnetz, sizeof *out); }
 uint32_t audio_hits(int track) { return hits[track]; }

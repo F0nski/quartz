@@ -3721,7 +3721,9 @@ static void view_now(q_view *v)
         if (pid == P_CIPHER || pid == P_CIPHERK || pid == P_CPARAM || pid == P_CTIME)
             v->scene.anim = 14;                 /* scene_cipher.c; ui_frame fills its view */
         if (pid == P_MIMIC || pid == P_LOOP)
-            v->scene.anim = 13;                 /* scene_mimic.c; ui_frame fills its view */
+            v->scene.anim = 13;
+        if (pid == P_JUKEBOX || pid == P_GROOVE || pid == P_PART)
+            v->scene.anim = 15;                 /* scene_jukebox.c; ui_frame fills its view */                 /* scene_mimic.c; ui_frame fills its view */
         if (pid == P_MARBLES || pid == P_T || pid == P_X) {
             v->scene.anim = 3;
             v->scene.v[0] = t->marbles.spread;
@@ -4314,6 +4316,7 @@ void ui_frame(void)
     static q_tzview tzw;                   /* TONNETZ's */
     static q_orview orw;                   /* ORBITS' */
     static q_ciview civ;                   /* CIPHER's */
+    static q_jukeview jkw;                 /* JUKEBOX's */
     static q_miview miw;                   /* MIMIC's */
     int b;
     ui_input();
@@ -4686,6 +4689,18 @@ void ui_frame(void)
                             kit(), civ.name);
                 }
                 cipher_frame(&civ, now);
+            } else if (v.scene.anim == 15) {
+                const q_pattern *t = pat();
+                uint32_t n, seed;
+                if (fresh)
+                    jukebox_enter();
+                audio_jukebox(ui.track, &n, &seed);
+                jkw.playing = (uint8_t)(v.scene.pos >= 0 && audio_pattern(ui.track) == ui.p->pattern[ui.track]);
+                if (n != jkw.n) jkw.at = now;   /* the step just played */
+                jkw.j = t->jukebox, jkw.n = n, jkw.seed = jkw.playing ? seed : 1u, jkw.kit = (uint8_t)kit(), jkw.held = (uint8_t)ui.fill;
+                jkw.step_ms = 2500u * DIV96[t->div] / ui.p->tempo;
+                mv_name(t->jukebox.note, 0, jkw.note);
+                jukebox_frame(&jkw, now);
             } else if (v.scene.anim == 7) {
                 static char title[14];
                 int pid = v.scene.pid, k, w;
@@ -4781,6 +4796,8 @@ void ui_frame(void)
                     mimic_band(&miw, -BAND_H * b);
                 else if (v.scene.anim == 14)
                     cipher_band(&civ, -BAND_H * b);
+                else if (v.scene.anim == 15)
+                    jukebox_band(&jkw, -BAND_H * b);
                 else
                     plateau_band(-BAND_H * b);
                 cv_blit(0, HEAD_H + BAND_H * b);

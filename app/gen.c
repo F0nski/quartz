@@ -990,7 +990,7 @@ static int mimic_step(q_gen *g, const q_project *p, int track, const q_pattern *
 #include "jukebox_data.h"
 
 const uint8_t JUKE_NOTCH[JUKE_GROOVES] = { 0, 18, 36, 54, 73, 91, 109, 127 };
-static const uint8_t JUKE_PART[16] = { 0, 1, 2, 2, 1, 1, 3, 3, 3, 0, 1, 2, 3, 3, 2, 2 };   /* a pad's PART: KICK SNARE HAT PERC */
+const uint8_t JUKE_PART[16] = { 0, 1, 2, 2, 1, 1, 3, 3, 3, 0, 1, 2, 3, 3, 2, 2 };
 
 static int juke_lev(const q_juke_groove *g, int pad, int step)
 {
@@ -1040,6 +1040,12 @@ int gen_juke_level(const q_jukebox *j, int pad, int step, uint32_t seed)
     return juke_shape(j, lv, w, pad, step, seed, lo || hi);
 }
 
+int gen_juke_fill_level(const q_jukebox *j, int pad, int step, uint32_t seed)
+{
+    return juke_shape(j, juke_lev(&JUKE[j->style][JUKE_GROOVES], pad, step & 15), juke_w(pad, step, j->style, JUKE_GROOVES),
+                      pad, step, seed, 1);
+}
+
 /* the pads a groove (or its fill) can play: its lanes' */
 static uint32_t juke_pads(const q_juke_groove *g)
 {
@@ -1066,7 +1072,7 @@ static int jukebox_step(q_gen *g, const q_project *p, int track, const q_pattern
     for (int pad = 0; pad < 16 && nn < 3; pad++) {
         if (!(pads >> pad & 1)) continue;
         int w = juke_w(pad, step, j->style, fill ? JUKE_GROOVES : kk);
-        int lv = fill ? juke_shape(j, juke_lev(fg, pad, step & 15), w, pad, step, g->juke_seed, 1) : gen_juke_level(j, pad, step, g->juke_seed);
+        int lv = fill ? gen_juke_fill_level(j, pad, step, g->juke_seed) : gen_juke_level(j, pad, step, g->juke_seed);
         if (!lv) continue;
         if (lv == 1 && !gvel) gvel = 10 + 30 * w / 255;     /* 10..40: as ATLAS's GHOST */
         if (!kit) {

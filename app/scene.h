@@ -170,6 +170,18 @@ void cipher_enter(void);
 void cipher_frame(const q_ciview *v, uint32_t ms);   /* builds the primitives: the cube, the points, the trail */
 void cipher_band(const q_ciview *v, int32_t oy);     /* p3d_draw, then the formula, the bits and what they play */
 
+/* JUKEBOX's record (scene_jukebox.c); ui.c fills the view */
+typedef struct {
+    q_jukebox j;               /* the pattern's */
+    uint32_t n, seed;          /* audio_jukebox: the steps played since the reset, the loop's CHAOS draw */
+    uint32_t at, step_ms;      /* when the last step came (ms), a step's length in ms */
+    uint8_t playing, kit, held;   /* the pattern shown plays; a KIT; FILL held */
+    char note[5];              /* NOTE's name ("C2"), a synth's */
+} q_jukeview;
+void jukebox_enter(void);
+void jukebox_frame(const q_jukeview *v, uint32_t ms);   /* the blocks of the grooves, turned to the step playing */
+void jukebox_band(const q_jukeview *v, int32_t oy);     /* the crate, the record, its blocks, the label, the arm, the corners */
+
 /* MIMIC's two rolls (scene_mimic.c); ui.c fills the view */
 typedef struct {
     q_mimic m;                 /* the pattern's */

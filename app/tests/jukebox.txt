@@ -5,6 +5,8 @@ tap SEQ
 spin K4 10
 expect src 10
 expect page 1
+wait 100
+expect anim 15
 expect jstyle 0
 expect jvar 36
 expect jdens 64
@@ -76,3 +78,23 @@ tap SEQ
 expect src 10
 turn SELECT 5
 expect page 2
+# the scene playing, on a KIT: the grooves of the pads, the step at the arm; FILL 2: the second bar the fill's
+spin K1 64
+spin K3 -10
+spin K3 1
+expect jfill 1
+turn SELECT -1
+expect page 1
+spin K1 -20
+spin K1 2
+expect div 2
+tap REC
+tapkey w0
+tapkey b2
+tap REC
+tap PLAY
+wait 1300
+shot jukebox_scene.png
+wait 1500
+shot jukebox_fill.png
+tap PLAY

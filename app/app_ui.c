@@ -22,6 +22,7 @@
 #include "scene_orbits.c"
 #include "scene_mimic.c"
 #include "scene_cipher.c"
+#include "scene_jukebox.c"
 #include "plateau.c"
 #include "ui.c"
 

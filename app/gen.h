@@ -109,5 +109,7 @@ extern const char *const JUKE_NAME[JUKE_STYLES];
 extern const uint8_t JUKE_NOTCH[JUKE_GROOVES];                    /* VARIATION's notches: groove k as written */
 /* pad's level on step after VARIATION, DENSITY and CHAOS (seed: the loop's draw), the groove's (not the fill's) */
 int gen_juke_level(const q_jukebox *j, int pad, int step, uint32_t seed);
+int gen_juke_fill_level(const q_jukebox *j, int pad, int step, uint32_t seed);   /* the fill's, on step (0..31) */
+extern const uint8_t JUKE_PART[16];                               /* a pad's PART: 0 KICK, 1 SNARE, 2 HAT, 3 PERC */
 
 #endif

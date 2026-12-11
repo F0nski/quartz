@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>JUKEBOX — la scène</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root { --bg: #0e0b1a; --fg: #ece9f7; --muted: #a29cba; --line: #2a2440; --hot: #ff4fa8; --panel: #17132a; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: "IBM Plex Sans", system-ui, sans-serif; line-height: 1.5; margin: 0; padding: 24px 16px 48px }
+main { max-width: 1180px; margin: 0 auto; display: grid; gap: 20px }
+h1 { font-family: "Barlow Semi Condensed", sans-serif; font-weight: 700; font-size: 1.9rem; margin: 0; text-transform: uppercase; letter-spacing: .02em }
+h1 em { font-style: normal; color: var(--hot) }
+.lead { color: var(--muted); max-width: 80ch; margin: 6px 0 0 }
+.knobs { position: sticky; top: 0; z-index: 1; background: var(--panel); border-radius: 10px; padding: 10px 14px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px 18px; align-items: center }
+.knobs label { display: grid; font-family: "Barlow Semi Condensed", sans-serif; font-size: .85rem; letter-spacing: .06em; text-transform: uppercase }
+.knobs label span { color: var(--muted) }
+.knobs .check { display: flex; gap: 8px; align-items: center }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px }
+.opt { display: grid; gap: 8px; align-content: start; cursor: pointer; border: 2px solid transparent; border-radius: 14px; padding: 8px }
+.opt.selected { border-color: var(--hot) }
+canvas { width: 100%; aspect-ratio: 1; background: #000; border: 12px solid #000; border-radius: 16px; box-sizing: border-box; image-rendering: pixelated }
+h3 { font-family: "Barlow Semi Condensed", sans-serif; font-size: 1.15rem; margin: 0; text-transform: uppercase; letter-spacing: .04em }
+h3 small { color: var(--muted); font-weight: 500; letter-spacing: 0; text-transform: none; font-size: .9rem }
+.opt p { margin: 0; font-size: .88rem; color: var(--muted) }
+.opt b { color: var(--fg) }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .85rem; color: var(--muted) }
+.legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>JUKEBOX : <em>le disque</em></h1>
+  <p class="lead">La scène retenue pour le source JUKEBOX (spec 2026-12-11) : le disque vu en biais, un sillon par pad, un bloc par frappe, le bras pour tête de lecture, le bac des 14 pochettes derrière. Quatre styles d'exemple ; les grooves ici sont des esquisses, les définitifs sont dans app/jukebox.txt.</p>
+</header>
+
+<div class="knobs">
+  <label>STYLE <select id="style"></select></label>
+  <label>VARIATION <span id="vV"></span><input type="range" id="var" min="0" max="127" value="40"></label>
+  <label>CHAOS <span id="vC"></span><input type="range" id="chaos" min="0" max="127" value="0"></label>
+  <label>FILL <select id="fill"><option value="0">OFF</option><option value="2">2 BARS</option><option value="4" selected>4 BARS</option><option value="8">8 BARS</option></select></label>
+  <label>TEMPO <span id="vT"></span><input type="range" id="tempo" min="80" max="160" value="118"></label>
+</div>
+
+<div class="legend">
+  <span><i style="background:#ff8a3d"></i>kick</span>
+  <span><i style="background:#3ee6ff"></i>snare, clap, rim</span>
+  <span><i style="background:#f2e14c"></i>hats, ride</span>
+  <span><i style="background:#3fe08a"></i>toms, percussions</span>
+  <span><i style="background:#ff4fa8"></i>ce qui joue</span>
+</div>
+
+<div class="grid">
+  <div class="opt" data-choice="jukebox">
+    <canvas id="c0" width="240" height="240"></canvas>
+    <h3>A · JUKEBOX <small>le disque</small></h3>
+    <p>Le groove est un <b>disque vu en biais</b> : chaque pad est un sillon, chaque frappe un bloc posé dessus ; le bras est la tête de lecture. Les 14 styles sont des pochettes rangées derrière ; tourner <b>STYLE</b> fait glisser le bac, et le disque change de couleur d'étiquette. <b>VARIATION</b> remplit les sillons, <b>CHAOS</b> fait sauter des blocs, un <b>FILL</b> pose les blocs du break en orange.</p>
+  </div>
+</div>
+</main>
+
+<script>
+// pads used here: 0 BD, 1 SN, 2 CH, 3 OH, 4 RIM, 5 CLAP, 6 LT, 8 HT, 12 CONGA, 13 COWBELL, 14 SHAKER, 15 RIDE
+const ROLE = p => p === 0 ? 0 : [1, 4, 5].includes(p) ? 1 : [2, 3, 15].includes(p) ? 2 : 3;
+const RC = [[255, 138, 61], [62, 230, 255], [242, 225, 76], [63, 224, 138]];
+const PINK = [255, 79, 168], ORANGE = [255, 138, 61];
+const PNAME = { 0: "BD", 1: "SN", 2: "CH", 3: "OH", 4: "RIM", 5: "CLAP", 6: "LT", 8: "HT", 12: "CONGA", 13: "BELL", 14: "SHAKE", 15: "RIDE" };
+// each style: a simple and a busy groove (16 steps, x a hit, o a soft one), a fill, a place on the globe (lon, lat)
+const S = [
+  { name: "HOUSE", city: "CHICAGO", lon: -88, lat: 42, tag: [255, 138, 61],
+    a: { 0: "x...x...x...x...", 5: "....x.......x...", 2: "..x...x...x...x." },
+    b: { 0: "x...x...x...x...", 5: "....x.......x...", 2: "..x...x...x...x.", 3: "..x.......x.....", 14: "xoxoxoxoxoxoxoxo" },
+    fill: { 0: "x...x...x...x...", 1: "....x...xoxoxxxx", 2: "..x...x...x....." } },
+  { name: "BREAKS", city: "NEW YORK", lon: -74, lat: 41, tag: [62, 230, 255],
+    a: { 0: "x.........x.....", 1: "....x.......x...", 2: "x.x.x.x.x.x.x.x." },
+    b: { 0: "x.x.......xx....", 1: "....x..o.o..x..o", 2: "x.x.x.x.x.x.x.x.", 3: ".......x........" },
+    fill: { 0: "x.x.......x.....", 1: "....x..xxoxxxxxx", 6: "........x.x.x...", 8: "....x.x........." } },
+  { name: "AFRO", city: "LAGOS", lon: 3, lat: 6, tag: [63, 224, 138],
+    a: { 0: "x.....x...x.....", 13: "x.x.xx.x.x.xx.x.", 14: "xoxoxoxoxoxoxoxo" },
+    b: { 0: "x.....x...x.....", 4: "...x..x....x..x.", 13: "x.x.xx.x.x.xx.x.", 12: "..x.x..x..x.x..x", 14: "xoxoxoxoxoxoxoxo" },
+    fill: { 0: "x.....x...x.....", 12: "x.xxx.xxx.xxxxxx", 13: "x.x.xx.x........" } },
+  { name: "DUB", city: "KINGSTON", lon: -77, lat: 18, tag: [242, 225, 76],
+    a: { 0: "........x.......", 4: "........x.......", 2: "x.x.x.x.x.x.x.x." },
+    b: { 0: "........x.......", 4: "........x.......", 2: "x.xxx.x.x.xxx.x.", 3: "......x.......x." },
+    fill: { 0: "........x.......", 1: "..........x.x.xx", 6: "...........x.x..", 4: "....x...x......." } },
+];
+const $ = id => document.getElementById(id);
+S.forEach((s, i) => $("style").add(new Option(s.name, i)));
+function pick(el) { document.querySelectorAll(".opt").forEach(o => o.classList.toggle("selected", o === el));
+  if (window.parent !== window || window.brainstorm) {} if (typeof sendEvent === "function") sendEvent({ type: "click", choice: el.dataset.choice, text: el.querySelector("h3").textContent }); }
+function hash(a, b) { let h = (a * 374761393 + b * 668265263) >>> 0; h = (h ^ (h >> 13)) * 1274126177 >>> 0; return (h ^ (h >> 16)) >>> 0; }
+const K = () => ({ s: S[+$("style").value], v: +$("var").value, c: +$("chaos").value, f: +$("fill").value, t: +$("tempo").value });
+// the 32 steps (two bars) of bar `bar`: per pad, 0 none, 1 soft, 2 hit; blended between the simple and the busy groove
+function groove(k, bar) {
+  const fillBar = k.f && bar % k.f === k.f - 1, out = {};
+  const lev = ch => ch === "x" ? 2 : ch === "o" ? 1 : 0;
+  const pads = new Set([...Object.keys(k.s.a), ...Object.keys(k.s.b), ...(fillBar ? Object.keys(k.s.fill) : [])].map(Number));
+  pads.forEach(p => {
+    const row = [];
+    for (let i = 0; i < 32; i++) {
+      const j = i % 16, second = i >= 16;
+      let l;
+      if (fillBar && second) l = lev((k.s.fill[p] || "................")[j]);
+      else {
+        const la = lev((k.s.a[p] || "................")[j]), lb = lev((k.s.b[p] || "................")[j]);
+        const w = (hash(p * 32 + i, 7) % 127);       // a hit of the busy groove comes in as VARIATION passes its weight
+        l = la ? la : (lb && k.v > w ? lb : 0);
+        if (la && !lb && k.v > 64 + w / 2) l = 0;
+      }
+      if (k.c && !(p === 0 && j % 4 === 0)) {         // CHAOS: hits leave or come, never the kick on the beat
+        const r = hash(p * 97 + i, bar) % 400;
+        if (l && r < k.c) l = 0; else if (!l && r > 400 - k.c / 2) l = 1;
+      }
+      row.push(l);
+    }
+    out[p] = row;
+  });
+  return { rows: out, fillBar };
+}
+const rgb = (c, s = 1) => `rgb(${c.map(x => Math.max(0, Math.min(255, Math.round(x * s)))).join(",")})`;
+function poly(g, q, fill, edge) { g.beginPath(); g.moveTo(q[0][0], q[0][1]); q.slice(1).forEach(p => g.lineTo(p[0], p[1])); g.closePath();
+  if (fill) { g.fillStyle = fill; g.fill(); } if (edge) { g.strokeStyle = edge; g.lineWidth = 1; g.stroke(); } }
+// an isometric block at screen (x, y) on the floor, w wide, h high
+function block(g, x, y, w, h, c, s = 1) {
+  const d = w / 2;
+  poly(g, [[x, y - h], [x + w, y - h + d / 2 * 0 - d / 2], [x + w * 2, y - h], [x + w, y - h + d]].map(p => p), null, null);
+  poly(g, [[x, y - h], [x + w, y - h - d], [x + 2 * w, y - h], [x + w, y - h + d]], rgb(c, s));
+  poly(g, [[x, y - h], [x + w, y - h + d], [x + w, y + d], [x, y]], rgb(c, s * 0.62));
+  poly(g, [[x + w, y - h + d], [x + 2 * w, y - h], [x + 2 * w, y], [x + w, y + d]], rgb(c, s * 0.42));
+}
+function chrome(g, k, step, on, name) {
+  g.fillStyle = "#000"; g.fillRect(0, 0, 240, 26); g.fillRect(0, 196, 240, 44);
+  g.fillStyle = "#ff8a3d"; g.fillRect(4, 4, 18, 18); g.fillStyle = "#000"; g.font = "700 15px 'Barlow Semi Condensed'"; g.fillText("3", 9, 19);
+  g.fillStyle = "#fff"; g.fillText("SEQ", 28, 19); g.fillStyle = "#ff8a3d"; g.fillText("P1", 58, 19);
+  g.fillStyle = "#a29cba"; g.font = "600 12px 'Barlow Semi Condensed'"; g.fillText("1/3", 216, 19);
+  const lab = [["STYLE", k.s.name, "#3ee6ff"], ["VARIATION", String(k.v), "#3fe08a"], ["CHAOS", String(k.c), "#ece9f7"], ["SOURCE", name, "#ff8a3d"]];
+  lab.forEach((l, i) => { g.fillStyle = l[2]; g.font = "600 10px 'Barlow Semi Condensed'"; g.fillText(l[0], 6 + i * 59, 212);
+    g.fillStyle = "#fff"; g.font = "700 13px 'Barlow Semi Condensed'"; g.fillText(l[1], 6 + i * 59, 229);
+    g.fillStyle = l[2]; g.fillRect(6 + i * 59, 233, 50 * (i === 0 ? (+$("style").value + 1) / 14 : i === 3 ? 1 : (+l[1]) / 127), 2); });
+}
+function stars(g, seed, t) { for (let i = 0; i < 40; i++) { const x = hash(i, seed) % 240, y = 26 + hash(i, seed + 1) % 110;
+  g.fillStyle = rgb([120, 110, 200], 0.35 + 0.3 * Math.sin(t * 0.002 + i)); g.fillRect(x, y, 1, 1); } }
+
+// A: JUKEBOX. The record seen at an angle: one groove a pad, the hits as blocks along it, the arm the playhead.
+function jukebox(g, k, bar, step, ph, tm) {
+  const { rows, fillBar } = groove(k, bar), pads = Object.keys(rows).map(Number).sort((a, b) => a - b);
+  stars(g, 3, tm);
+  // the crates behind: 14 sleeves, the style's one raised
+  for (let i = 0; i < 14; i++) { const x = 16 + i * 15, up = i === +$("style").value ? 8 : 0;
+    poly(g, [[x, 62 - up], [x + 12, 58 - up], [x + 12, 80], [x, 84]], rgb(i < 4 ? S[i].tag : [90, 80, 150], i === +$("style").value ? 1 : 0.35)); }
+  const cx = 120, cy = 140, rx = 96, ry = 44;
+  poly(g, Array.from({ length: 24 }, (_, i) => [cx + Math.cos(i / 24 * 6.283) * (rx + 6), cy + 6 + Math.sin(i / 24 * 6.283) * (ry + 4)]), "#1b1636");
+  poly(g, Array.from({ length: 24 }, (_, i) => [cx + Math.cos(i / 24 * 6.283) * rx, cy + Math.sin(i / 24 * 6.283) * ry]), "#0d0b18", "#2c2652");
+  const rot = (step + ph) / 32 * 6.283;
+  pads.forEach((p, n) => {
+    const r = 0.92 - n * (0.55 / Math.max(pads.length, 1));
+    g.strokeStyle = "#241f45"; g.beginPath(); g.ellipse(cx, cy, rx * r, ry * r, 0, 0, 6.283); g.stroke();
+    rows[p].forEach((l, i) => { if (!l) return;
+      const a = i / 32 * 6.283 - rot + Math.PI / 2, x = cx + Math.cos(a) * rx * r, y = cy + Math.sin(a) * ry * r;
+      const now = i === step, c = now ? PINK : fillBar && i >= 16 ? ORANGE : RC[ROLE(p)];
+      block(g, x - 3, y, 3, (l === 2 ? 7 : 3) * (0.7 + 0.3 * (y - cy + ry) / (2 * ry)) + (now ? 4 : 0), c, l === 2 ? 1 : 0.6);
+    });
+  });
+  // the label and the arm
+  poly(g, Array.from({ length: 16 }, (_, i) => [cx + Math.cos(i / 16 * 6.283) * 22, cy + Math.sin(i / 16 * 6.283) * 10]), rgb(k.s.tag, 0.8));
+  g.fillStyle = "#000"; g.font = "700 10px 'Barlow Semi Condensed'"; const w = g.measureText(k.s.name).width; g.fillText(k.s.name, cx - w / 2, cy + 4);
+  poly(g, [[214, 92], [220, 96], [128, cy + ry * 0.85 + 2], [124, cy + ry * 0.85 - 2]], "#8f86e0");
+  poly(g, [[118, cy + ry * 0.85 - 4], [130, cy + ry * 0.85 - 4], [130, cy + ry * 0.85 + 3], [118, cy + ry * 0.85 + 3]], "#d7d2ff");
+  g.fillStyle = fillBar && step >= 16 ? "#ff8a3d" : "#a29cba"; g.font = "700 12px 'Barlow Semi Condensed'";
+  g.fillText(fillBar && step >= 16 ? "FILL" : "BAR " + (bar % 8 + 1), 6, 42);
+}
+
+const CV = [$("c0")].map(c => c.getContext("2d")), FN = [jukebox], NAMES = ["JUKEBOX"];
+let t0 = performance.now();
+function frame(tm) {
+  const k = K(); $("vV").textContent = k.v; $("vC").textContent = k.c; $("vT").textContent = k.t + " BPM";
+  const steps = (tm - t0) / (60000 / k.t / 4), all = Math.floor(steps), step = all % 32, bar = Math.floor(all / 16), ph = steps - all;
+  CV.forEach((g, i) => { g.clearRect(0, 0, 240, 240); g.fillStyle = "#07051a"; g.fillRect(0, 26, 240, 170);
+    FN[i](g, k, Math.floor(all / 32) * 2 + (step >= 16 ? 1 : 0), step, ph, tm); chrome(g, k, step, 0, NAMES[i]); });
+  requestAnimationFrame(frame);
+}
+document.fonts.ready.then(() => requestAnimationFrame(frame));
+</script>
+</body>
+</html>
