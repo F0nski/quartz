@@ -1953,6 +1953,96 @@ static void held_and_recorded_or(void)
     audio_punch(0);
 }
 
+/* the loop buffer's owner: live mix, then a live track (the lowest), the recorded mix, a recorded track (the lowest) */
+static void loop_owner_order(void)
+{
+    const uint16_t none[4] = {0}, lt[4] = {0, 0x20, 0x04, 0x01}, rt[4] = {0, 0x10, 0x10, 0};
+    assert(loop_owner(0x01, 0x02, lt, rt) == -1);
+    assert(loop_owner(0x20, 0x02, lt, rt) == 2);        /* the mix's LOW-PASS takes no buffer; track 1's either */
+    assert(loop_owner(0, 0x02, none, rt) == -1);
+    assert(loop_owner(0, 0, none, rt) == 1);            /* 0x10: TAPE STOP, a buffer punch-in too */
+    const uint16_t rt2[4] = {0, 0x04, 0x01, 0};
+    assert(loop_owner(0, 0, none, rt2) == 1);
+    assert(loop_owner(0, 0x10, none, rt2) == -1);
+    assert(loop_owner(0, 0, none, none) == -1);
+}
+
+/* through 4 steps of track 1: the punch-ins of track t and of the mix, and the buffer's owner, on step 2's blocks */
+static void tpunch_run(int t, uint16_t want, uint16_t mix, int owner)
+{
+    int seen = 0;
+    for (int k = 0; k < 4 * 5516 / 256; k++) {
+        int p = audio_pos(1);
+        block(256);
+        if (p == 2) {
+            assert(QTR[t].punch == want && QM.punch == mix && QM.loop == owner);
+            seen = 1;
+        } else {
+            assert(QTR[t].punch == 0 && QM.loop == -1);
+        }
+    }
+    assert(seen);
+}
+
+/* a step's punch-ins on its track play on that track, not on the mix */
+static void track_punch_replays(void)
+{
+    setup();
+    lock_set(&P.pat[1][0], 2, LK_TPUNCH_LO, 0x20);
+    audio_play(1);
+    tpunch_run(1, 0x20, 0, -1);
+    audio_play(0);
+}
+
+/* two tracks' recorded LOOPs on one step: the lower owns the buffer, the other's LOOP left out, its LOW-PASS kept */
+static void track_loops_one_owner(void)
+{
+    setup();
+    lock_set(&P.pat[1][0], 2, LK_TPUNCH_LO, 0x04);
+    for (int k = 0; k < 16; k++) lock_set(&P.pat[2][0], k, LK_TPUNCH_LO, 0x24);
+    audio_play(1);
+    int seen = 0;
+    for (int k = 0; k < 4 * 5516 / 256; k++) {
+        int p = audio_pos(1);
+        block(256);
+        if (audio_pos(1) < 0 || p < 0)
+            continue;
+        if (p == 2) {
+            assert(QM.loop == 1 && QTR[1].punch == 0x04 && QTR[2].punch == 0x20);
+            seen = 1;
+        } else {
+            assert(QM.loop == 2 && QTR[1].punch == 0 && QTR[2].punch == 0x24);
+        }
+    }
+    assert(seen);
+    audio_play(0);
+    setup();
+    for (int k = 0; k < 16; k++) lock_set(&P.pat[2][0], k, LK_TPUNCH_LO, 0x24);
+    P.mute = 4;                                     /* track 3 muted: its punch-ins neither play nor take the buffer */
+    audio_play(1);
+    for (int k = 0; k < 20; k++) {
+        block(256);
+        assert(QTR[2].punch == 0 && QM.loop == -1);
+    }
+    audio_play(0);
+}
+
+/* the track punch-ins held reach their tracks; the mix's buffer punch-in comes first */
+static void held_track_punch(void)
+{
+    setup();
+    const uint16_t m[4] = {0, 0, 0x04, 0};
+    audio_tpunch(m);
+    block(256);
+    assert(QTR[2].punch == 0x04 && QM.loop == 2 && QM.punch == 0);
+    audio_punch(0x01);
+    block(256);
+    assert(QTR[2].punch == 0 && QM.loop == -1 && QM.punch == 0x01);
+    const uint16_t z[4] = {0};
+    audio_tpunch(z);
+    audio_punch(0);
+}
+
 static void recorded_punch_follows_pattern(void)
 {
     setup();
@@ -2242,6 +2332,10 @@ int main(void)
     held_punch_reaches_qfx();
     recorded_punch_on_its_step();
     muted_track_no_punch();
+    loop_owner_order();
+    track_punch_replays();
+    track_loops_one_owner();
+    held_track_punch();
     held_and_recorded_or();
     recorded_punch_follows_pattern();
     free_phase_when_stopped();

@@ -78,6 +78,7 @@ static uint8_t fxl_mask[Q_TRACKS], fxl_step[Q_TRACKS], fxl_seen[Q_TRACKS];
 static int fxl_pos[Q_TRACKS];
 static int duck_at;                 /* the block's first KIT BD note-on, -1 none */
 static volatile uint16_t punch_held;  /* audio_punch's: the main loop writes, the render reads */
+static volatile uint16_t tpunch_held[Q_TRACKS];   /* audio_tpunch's */
 static volatile uint8_t fill_held;    /* audio_fill's, the same way */
 static volatile int16_t transpose_v;  /* audio_transpose's: d, degrees in bit 8 */
 static uint16_t punch_last;         /* the last block's punch-ins */
@@ -207,6 +208,28 @@ int audio_notes(int track, uint32_t *seen, uint8_t *out, uint32_t *in_ms, int ma
     return n;
 }
 void audio_punch(uint16_t mask) { punch_held = mask; }
+void audio_tpunch(const uint16_t mask[Q_TRACKS])
+{
+    for (int t = 0; t < Q_TRACKS; t++) tpunch_held[t] = mask[t];
+}
+
+#define PUNCH_BUF 0xC01Fu           /* the punch-ins on the loop buffer: LOOP 1/8..1/32, TAPE STOP, STUTTER, STUT GATE */
+
+/* the loop buffer's owner, -1 the mix (or nobody): the keys before the steps, the mix before a track, the lowest track */
+static int loop_owner(uint16_t live_mix, uint16_t rec_mix, const uint16_t *live_t, const uint16_t *rec_t)
+{
+    if (live_mix & PUNCH_BUF)
+        return -1;
+    for (int t = 0; t < Q_TRACKS; t++)
+        if (live_t[t] & PUNCH_BUF)
+            return t;
+    if (rec_mix & PUNCH_BUF)
+        return -1;
+    for (int t = 0; t < Q_TRACKS; t++)
+        if (rec_t[t] & PUNCH_BUF)
+            return t;
+    return -1;
+}
 void audio_fill(int on) { fill_held = (uint8_t)(on != 0); }
 void audio_pad_mute(int track, int mask) { seq.padmute[track] = (uint16_t)mask; }
 int audio_pad_muted(int track) { return seq.padmute[track]; }
@@ -977,27 +1000,39 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             fxl_seen[t] = 1;
         else if (fxl_seen[t])
             fxl_mask[t] = 0;
-    uint16_t punch = punch_held;    /* the keys held, and the steps' punch-ins of the tracks heard */
+    uint16_t live = punch_held, rec = 0, live_t[Q_TRACKS], rec_t[Q_TRACKS];   /* the keys held, and the steps'
+                                                                                  punch-ins of the tracks heard */
     for (int t = 0; t < Q_TRACKS; t++) {
         int k = fxl_pos[t], i;
+        live_t[t] = tpunch_held[t];
+        rec_t[t] = 0;
         if (k < 0 || seq.mute >> t & 1)
             continue;
         const q_pattern *pt = &prj->pat[t][seq_pattern(&seq, t)];
-        if ((i = lock_find(pt, k, LK_PUNCH_LO)) >= 0) punch |= pt->locks[i].value;
-        if ((i = lock_find(pt, k, LK_PUNCH_HI)) >= 0) punch |= (uint16_t)(pt->locks[i].value << 8);
+        if ((i = lock_find(pt, k, LK_PUNCH_LO)) >= 0) rec |= pt->locks[i].value;
+        if ((i = lock_find(pt, k, LK_PUNCH_HI)) >= 0) rec |= (uint16_t)(pt->locks[i].value << 8);
+        if ((i = lock_find(pt, k, LK_TPUNCH_LO)) >= 0) rec_t[t] |= pt->locks[i].value;
+        if ((i = lock_find(pt, k, LK_TPUNCH_HI)) >= 0) rec_t[t] |= (uint16_t)(pt->locks[i].value << 8);
     }
+    const int owner = loop_owner(live, rec, live_t, rec_t);
+    uint16_t punch = live | rec, tpunch[Q_TRACKS];
+    if (owner >= 0)                 /* one loop buffer: the others' LOOPs, TAPE STOPs and STUTTERs left out */
+        punch &= (uint16_t)~PUNCH_BUF;
+    for (int t = 0; t < Q_TRACKS; t++)
+        tpunch[t] = (live_t[t] | rec_t[t]) & (t == owner ? 0xFFFFu : (uint16_t)~PUNCH_BUF);
+    const uint16_t anyp = punch | tpunch[0] | tpunch[1] | tpunch[2] | tpunch[3];
     uint32_t bnum, bden;
     seq_step_ratio(prj->tempo, DIV_4, &bnum, &bden);
     float fpb = (float)bnum / (float)bden, bpos = seq_bar_frames(&seq);
     if (bpos < 0.0f) {              /* stopped or counting in: a bar from the punch-ins' start */
-        if (punch && !punch_last) punch_free = 0.0f;
+        if (anyp && !punch_last) punch_free = 0.0f;
         bpos = punch_free;
         for (punch_free += (float)n; punch_free >= 4.0f * fpb; punch_free -= 4.0f * fpb) {}
     } else {
         for (punch_free = bpos + (float)n; punch_free >= 4.0f * fpb; punch_free -= 4.0f * fpb) {}   /* the next block's
                                        place: a STOP with a punch-in held carries on from there, no phase jump */
     }
-    punch_last = punch;
+    punch_last = anyp;
     duck_at = -1;
     seq_click(&seq, recording && (prj->click & 1));
     seq.fill = fill_held;
@@ -1068,11 +1103,12 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
                              (uint8_t)fx(t, LK_I2, s->i2), (uint8_t)fx(t, LK_I3, s->i3), (uint8_t)fx(t, LK_IMIX, s->imix),
                              (uint8_t)fx(t, LK_DSEND, s->dsend), (uint8_t)fx(t, LK_RSEND, s->rsend),
                              (uint8_t)fx(t, LK_LEVEL, s->level), (uint8_t)(rmodel[t] != M_KIT),
-                             (int8_t)clamp_i((int8_t)fx(t, LK_PAN, (uint8_t)s->pan) + (int)(64.0f * track_lfo(t, LD_PAN)), -64, 63) };
+                             (int8_t)clamp_i((int8_t)fx(t, LK_PAN, (uint8_t)s->pan) + (int)(64.0f * track_lfo(t, LD_PAN)), -64, 63),
+                             tpunch[t] };
     }
     uint32_t num, den;
     seq_step_ratio(prj->tempo, prj->dtime, &num, &den);
-    fm = (qfx_master){ (float)num / (float)den, prj->dfb, prj->rsize, prj->rtone, prj->comp, prj->duck, punch, fpb, bpos, -1 };
+    fm = (qfx_master){ (float)num / (float)den, prj->dfb, prj->rsize, prj->rtone, prj->comp, prj->duck, punch, fpb, bpos, (int8_t)owner };
     uint32_t tfx = plat_ticks24();
     qfx_block(b, tr, &fm, duck_at, l, r, n);
     sumfx += plat_ticks24() - tfx;

@@ -48,6 +48,7 @@ void audio_pad_mute(int track, int mask);                /* a KIT's pads whose s
 int  audio_pad_muted(int track);
 void audio_transpose(int d, int degrees);               /* the synth tracks' steps d semitones (degrees: of the scale) up */
 void audio_punch(uint16_t mask);                        /* the punch-ins held, bit k = white key k + 1: from the next block on */
+void audio_tpunch(const uint16_t mask[Q_TRACKS]);      /* the punch-ins held on each track alone: from the next block on */
 int audio_playing(void);
 /* a LIFE pattern's run as the render left it (a copy read while it may write: one frame off at worst) */
 void audio_life(int track, q_life_run *out);
