@@ -292,7 +292,8 @@ static void store_clamps_v3(void)
     q_pattern *q = &b.pat[0][1];
     q->src = 9; q->grids.voice = 0; q->grids.len = 0; q->marbles.tout = 7; q->marbles.len = 0; q->marbles.mode = 9;
     q->marbles.range = 0; q->marbles.steps = 200;
-    b.pat[0][2].grids.voice = 9; b.pat[0][2].grids.len = 99; b.pat[0][2].marbles.tout = 0; b.pat[0][2].marbles.len = 99;
+    b.pat[0][2].grids.voice = 0xC0;   /* bit 7 unused, bit 6 GHOST's, VOICE 0 */
+    b.pat[0][2].grids.len = 99; b.pat[0][2].marbles.tout = 0; b.pat[0][2].marbles.len = 99;
     b.pat[0][2].marbles.mode = 7; b.pat[0][2].marbles.range = 9; b.pat[0][2].marbles.gate = 9;
     b.pat[0][3].grids.x = 200; b.pat[0][3].grids.dens[1] = 255; b.pat[0][3].grids.pad[2] = 200; b.pat[0][3].marbles.bias = 250;
     b.pat[0][3].marbles.note = 130;
@@ -306,11 +307,12 @@ static void store_clamps_v3(void)
     q = &a.pat[0][1];
     assert(q->src == SRC_N - 1 && q->grids.voice == 1 && q->grids.len == 1 && q->marbles.tout == 3 && q->marbles.len == 1);
     assert(q->marbles.mode == 6 && q->marbles.range == 1 && q->marbles.steps == 127);
-    assert(a.pat[0][2].grids.voice == 3 && a.pat[0][2].grids.len == GRIDS_LEN && a.pat[0][2].marbles.tout == 1 && a.pat[0][2].marbles.len == 16);
+    assert(a.pat[0][2].grids.voice == 0x41 && a.pat[0][2].grids.len == GRIDS_LEN && a.pat[0][2].marbles.tout == 1 && a.pat[0][2].marbles.len == 16);
     assert(a.pat[0][2].marbles.gate == 5);
     assert(a.pat[0][2].marbles.mode == 6 && a.pat[0][2].marbles.range == 4);
     assert(a.pat[0][2].grids.note == 1 && a.pat[0][2].marbles.note == 1);
-    assert(a.pat[0][3].grids.x == 127 && a.pat[0][3].grids.dens[1] == 127 && a.pat[0][3].grids.pad[2] == Q_PADS - 1 && a.pat[0][3].marbles.bias == 127);
+    assert(a.pat[0][3].grids.x == 127 && a.pat[0][3].grids.dens[1] == 127 && a.pat[0][3].grids.pad[2] == 200 &&   /* pad and accent pad: every byte */
+           a.pat[0][3].marbles.bias == 127);
     assert(a.pat[0][3].marbles.note == 127);
     { const q_cipher *c = &a.pat[0][4].cipher;
       assert(c->formula == 31 && c->a == 15 && c->b == 15 && c->c == 15 && c->dens == 127 && c->len == 64);

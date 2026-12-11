@@ -994,6 +994,34 @@ static void scene_launch_step_to_grids(void)
     assert(ons > 4 && ons < 32);
 }
 
+/* ATLAS's ghost notes sound at their own velocity, the part beside them at the step's */
+static void grids_ghost_velocity(void)
+{
+    q_gen g;
+    uint32_t rng = 1;
+    int ghosts = 0;
+    setup();
+    P.sound[0].model = M_KIT;
+    q_pattern *gp = &P.pat[0][0];
+    gp->src = SRC_GRIDS;
+    gp->grids = (q_grids){ 0, 0, 0, { 127, 64, 127 }, 1 | 15 << 2, 60, { 0, 1, 2 }, GRIDS_LEN };
+    run_to((uint64_t)at16(32, 0));
+    gen_reset(&g, &rng);
+    for (int k = 0; k < 32; k++) {
+        q_step st;
+        memset(&st, 0, sizeof st);
+        int acc = gen_step(&g, &P, 0, gp, k, &rng, &st);
+        for (int i = 0; i < 4 && st.note[i]; i++)
+            for (int j = 0; j < NEV; j++)
+                if (EV[j].e.on && EV[j].e.note == st.note[i] && (int64_t)EV[j].at == at16(k, 0)) {
+                    int want = acc >> (4 + i) & 1 ? acc >> 8 : acc >> i & 1 ? 127 : 95;
+                    assert(EV[j].e.vel == want);
+                    ghosts += acc >> (4 + i) & 1;
+                }
+    }
+    assert(ghosts > 0);
+}
+
 static void scene_launch_keeps_offs(void)
 {
     int64_t b = at16(16, 0);
@@ -1767,6 +1795,7 @@ int main(void)
     events_carry_step();
     scene_launch_at_next_bar();
     scene_launch_keeps_offs();
+    grids_ghost_velocity();
     scene_launch_step_to_grids();
     scene_then_project_copy_is_no_request();
     song_advances_and_loops();

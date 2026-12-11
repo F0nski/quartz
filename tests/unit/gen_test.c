@@ -92,6 +92,90 @@ static void dens0_silent(void)
     }
 }
 
+/* the map's level at x = y = 0, as grids_read interpolates it */
+static int corner(int i, int k)
+{
+    int o = i * 32 + k;
+    return mix(mix(node_10[o], node_15[o], 0), mix(node_8[o], node_7[o], 0), 0);
+}
+
+/* ACCENT: a part's accented hits (level > 192) play its accent pad instead of its pad; SAME (0) keeps its pad */
+static void grids_accent_pad(void)
+{
+    q_pattern *pt = setup(M_KIT);
+    pt->grids.dens[0] = pt->grids.dens[1] = 0;
+    pt->grids.pad[2] = 2 | 3 << 4;      /* HH, accented on pad 4 */
+    int soft = 0, loud = 0;
+    for (int k = 0; k < 32; k++) {
+        q_step st; int acc, lvl = corner(2, k);
+        int on = played(pt, k, &st, &acc);
+        assert(!!on == (lvl > 0));
+        if (!on) continue;
+        assert(st.note[0] == KIT_NOTE + (lvl > 192 ? 3 : 2) && st.note[1] == 0);
+        assert(acc == (lvl > 192));
+        lvl > 192 ? loud++ : soft++;
+    }
+    assert(soft && loud);
+}
+
+/* GHOST: the part followed's near-hits, the levels in the GHOST x 8 just under its density's threshold, on its pad, at
+   15..70 by level; none when the part is silent (DENS 0) or GHOST is 0 */
+static void grids_ghost(void)
+{
+    for (int hh = 0; hh < 2; hh++) {
+        q_pattern *pt = setup(M_KIT);
+        int part = 1 + hh, ghosts = 0, hits = 0;
+        pt->grids.dens[0] = pt->grids.dens[1] = pt->grids.dens[2] = 0;
+        pt->grids.dens[part] = 64;      /* threshold 255 - 128 */
+        pt->grids.voice = (uint8_t)(1 | 15 << 2 | hh << 6);
+        for (int k = 0; k < 32; k++) {
+            q_step st; int acc, lvl = corner(part, k);
+            int on = played(pt, k, &st, &acc);
+            if (lvl > 127) {
+                assert(on && st.note[0] == KIT_NOTE + part && !(acc & 0xF0) && st.vel == 95);
+                hits++;
+            } else if (lvl > 127 - 120) {
+                int vel = 15 + 55 * (lvl - 7) / 120;
+                assert(on && st.note[0] == KIT_NOTE + part && st.note[1] == 0);
+                assert(acc == (1 << 4 | vel << 8) && st.vel == vel && vel >= 15 && vel <= 70);
+                ghosts++;
+            } else {
+                assert(!on && acc == 0);
+            }
+        }
+        assert(hits && ghosts);
+        pt->grids.voice = 1 | hh << 6;  /* GHOST 0 */
+        for (int k = 0; k < 32; k++) {
+            q_step st; int acc;
+            played(pt, k, &st, &acc);
+            assert(!(acc & 0xF0));
+        }
+        pt->grids.voice = (uint8_t)(1 | 15 << 2 | hh << 6);
+        pt->grids.dens[part] = 0;
+        for (int k = 0; k < 32; k++) {
+            q_step st; int acc;
+            assert(!played(pt, k, &st, &acc) && acc == 0);
+        }
+    }
+}
+
+/* GHOST beside a part on the same step: its own slot; a part already on its pad: no ghost */
+static void grids_ghost_beside(void)
+{
+    q_pattern *pt = setup(M_KIT);
+    pt->grids.dens[1] = 64;
+    pt->grids.voice = 1 | 15 << 2;
+    for (int k = 0; k < 32; k++) {
+        q_step st; int acc;
+        played(pt, k, &st, &acc);
+        for (int j = 0; j < 4; j++)
+            if (acc >> (4 + j) & 1) {
+                assert(st.note[j] == KIT_NOTE + 1);
+                for (int i = 0; i < j; i++) assert(st.note[i] != KIT_NOTE + 1);
+            }
+    }
+}
+
 /* x = 16: u8 = 32, cell 0, bal = 128; y = 0 */
 static void interpolates(void)
 {
@@ -1859,6 +1943,9 @@ static void chord_names(void)
 
 int main(void)
 {
+    grids_accent_pad();
+    grids_ghost();
+    grids_ghost_beside();
     chord_names();
     keys_chord();
     cipher_matches_search();

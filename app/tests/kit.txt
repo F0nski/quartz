@@ -163,6 +163,29 @@ turn K2 1
 expect gpad 3
 turn K2 -1
 expect gpad 7
+# DENS K4 GHOST, then the ACCENT page (a KIT's 4th): accent pads and the part GHOST follows; VOICE and PAD keep theirs
+turn SELECT 2
+expect page 3
+turn K4 6
+expect gghost 6
+turn SELECT 1
+expect page 4
+turn K3 3
+expect gacc_3 3
+turn K2 4
+expect gacc_2 4
+expect gacc_1 0
+turn K4 1
+expect gfollow 1
+wait 100
+shot atlas_accent.png
+expect gvoice 2
+expect gpad 7
+expect gghost 6
+turn K3 -3
+expect gacc_3 0
+turn SELECT 1
+expect page 1
 turn K2 -1
 # MARBLES on a KIT: 2 pages, T OUT hidden and ignored
 turn K4 1

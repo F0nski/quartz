@@ -137,17 +137,32 @@ static int grids_step(q_gen *g, const q_project *p, int track, const q_pattern *
         for (int i = 0; i < 3; i++)
             g->perturb[i] = (uint8_t)(((gen_rand(rng) & 255) * (grids_u8(gr->chaos) >> 2)) >> 8);
     int kit = p->sound[track].model == M_KIT;
+    int gw = kit ? GRIDS_GHOST(gr) * 8 : 0, gp = 1 + GRIDS_GHOST_HH(gr), gvel = 0;   /* GHOST: its band's width */
     for (int i = 0; i < 3; i++) {
-        int level = grids_read(step, i, grids_u8(gr->x), grids_u8(gr->y)) + g->perturb[i];
+        int level = grids_read(step, i, grids_u8(gr->x), grids_u8(gr->y)) + g->perturb[i], thr = 255 - grids_u8(gr->dens[i]);
         if (level > 255) level = 255;
-        if (level <= 255 - grids_u8(gr->dens[i])) continue;
-        if (!kit && i != gr->voice - 1) continue;
-        int note = kit ? KIT_NOTE + gr->pad[i] : gr->note, j = 0;
+        if (level <= thr) {             /* GHOST: the part's near-hits, just under its density, softer the further under */
+            if (i == gp && gr->dens[i] && level > thr - gw)
+                gvel = 15 + 55 * (level - thr + gw) / gw;
+            continue;
+        }
+        if (!kit && i != GRIDS_VOICE(gr) - 1) continue;
+        int pad = level > 192 && GRIDS_ACC(gr, i) ? GRIDS_ACC(gr, i) : GRIDS_PAD(gr, i);   /* an accent: its own pad */
+        int note = kit ? KIT_NOTE + pad : gr->note, j = 0;
         while (j < n && st->note[j] != note) j++;   /* two parts on one pad: it plays once */
         if (level > 192) acc |= 1 << j;
         if (j == n) st->note[n++] = (uint8_t)note;
     }
     if (n) { st->flags |= SF_ON; st->vel = 95; st->len = 4; st->prob = 20; }
+    if (gvel) {                         /* on the part's pad, unless a part plays it */
+        int note = KIT_NOTE + GRIDS_PAD(gr, gp), j = 0;
+        while (j < n && st->note[j] != note) j++;
+        if (j == n) {
+            st->note[n++] = (uint8_t)note;
+            acc |= 1 << (4 + j) | gvel << 8;
+            if (n == 1) { st->flags |= SF_ON; st->vel = (uint8_t)gvel; st->len = 4; st->prob = 20; }
+        }
+    }
     return acc;
 }
 

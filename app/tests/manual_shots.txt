@@ -360,6 +360,17 @@ spin K3 5
 expect gpad 7
 wait 2500
 shot source-atlas-kit.png
+# ATLAS on a kit: GHOST on DENS, the ACCENT page (HH's accents on the open hat, SN's on the clap)
+turn SELECT 2
+spin K4 8
+expect gghost 8
+turn SELECT 1
+spin K3 3
+spin K2 5
+expect gacc_2 5
+expect gacc_3 3
+wait 2500
+shot source-atlas-accent.png
 
 # The family pages' scenes (synth-*.md): a new project, track 1, a note held on each
 reboot

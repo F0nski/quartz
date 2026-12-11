@@ -653,7 +653,8 @@ static int transposed(const q_seq *s, const q_project *p, int t, int note)
 /* A tie pending from the step before: the first note-on queued is its legato. A slide ties the first note of the
    last repetition. A legato or tied note-on comes no earlier than the last one queued, so they leave the queue in
    the order planned (micro-timing can otherwise put a step's notes before the step before's) and a legato removes
-   the note-off of the note it replaces. acc: the accented note slots (bit i: note[i]), on top of SF_ACCENT's all. */
+   the note-off of the note it replaces. acc: the accented note slots (bit i: note[i]), on top of SF_ACCENT's all; bit
+   4 + i: note[i] a ghost note, at velocity acc >> 8 (ATLAS's GHOST). */
 static void plan_notes(q_seq *s, const q_project *p, int t, const q_step *st, int step, int acc, int gen)
 {
     q_seq_track *tr = &s->t[t];
@@ -661,14 +662,14 @@ static void plan_notes(q_seq *s, const q_project *p, int t, const q_step *st, in
     int r = STEP_RATCHET(st), g = r > 1 && st->len > 8 ? 8 : st->len, hold = 0;
     int64_t f = 200 * st->micro + (tr->k & 1 ? 96 * (p->swing - 50) : 0), from = tie_date(q);
     int strum = STRUM_TICKS[SF_STRUM(st)];     /* the notes one after the other (a STEP's: printed or recorded) */
-    if (st->flags & SF_ACCENT) acc = 15;
+    if (st->flags & SF_ACCENT) acc |= 15;
     for (int j = 0; j < r; j++) {
         for (int i = 0; i < 4; i++) {
             int64_t on = date(&tr->x, f + 4800 * j / r + strum * i), off = date(&tr->x, f + 4800 * j / r + 600 * g / r + strum * i);
             if (on < (int64_t)s->now) on = (int64_t)s->now;     /* dated before this block: at its start */
             if (!st->note[i]) continue;
             int note = transposed(s, p, t, st->note[i]);
-            int vel = acc >> i & 1 ? st->vel + 32 : st->vel;
+            int vel = acc >> (4 + i) & 1 ? acc >> 8 : acc >> i & 1 ? st->vel + 32 : st->vel;
             if (vel > 127) vel = 127;
             int tie = (st->flags & SF_SLIDE) && j == r - 1 && !hold;
             int64_t a = (tr->tie || tie) && on < from ? from : on;
@@ -746,7 +747,7 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
         if (gen && s->print == t + 1 && tr->pat == s->print_pat && (s->printing || tr->k == 0)) {   /* PRINT, from rank 0 */
             q_print *r = &s->pr[s->pr_w % SEQ_PRINT];
             r->st = g;
-            if (acc) r->st.flags |= SF_ACCENT;
+            if (acc & 15) r->st.flags |= SF_ACCENT;   /* (a ghost note printed beside a part: at the step's VEL) */
             r->k = (uint8_t)tr->k;
             r->n = (uint8_t)len;
             __asm__ volatile("" ::: "memory");   /* the step before its index */

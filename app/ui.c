@@ -19,7 +19,7 @@ enum { D_EDIT, D_SEQ, D_GLO, D_HOME, D_ENV, D_LFO, D_ARP, D_FX, ND };
 enum { P_ENGINE, P_SOUND, P_STEPS, P_TEMPO, P_SCALE, P_CPU, P_XY, P_TRACKS, P_SONG, P_GRIDS, P_MAP, P_DENS, P_MARBLES, P_T,
        P_X, P_NOTES, P_LIFE, P_LIFEK, P_SEED, P_EVOL, P_PAD, P_KIT, P_ADSR, P_FILTER, P_LFO, P_ARP, P_INSERT, P_MIX, P_GFX, P_KEYS,
        P_SN1, P_SN2, P_SN3, P_LANES, P_LENS, P_CHORDS, P_PROG, P_TONNETZ, P_WALK, P_PLAY, P_ORBITS, P_MOON, P_MOONK, P_CHORD, P_TZSTEP, P_MIMIC, P_LOOP, P_GRIDSK, P_CIPHER, P_CIPHERK, P_CPARAM, P_CTIME,
-       P_LFO2 };            /* NOTES in SEQ: the cursor's step on K1-K4 */
+       P_LFO2, P_ACCENT };            /* NOTES in SEQ: the cursor's step on K1-K4 */
 /* what PRESET sets on a held step; the black keys pick them by family (FAMILY) */
 /* REC: GRID the white keys are SEQ's steps, NOTES they write at a cursor, LIVE they record while playing, ARM the first
    note starts LIVE */
@@ -52,7 +52,7 @@ static const q_page PAGE[] = {
     {"SONG", {"ENTRY", "SCENE", "REPEAT", "MODE"}, {1, 1, 1, 0}, {Q_SONG, Q_SCENES, 16, 1}},
     {"ATLAS", {"DIV", "VOICE", "NOTE", "SOURCE"}, {0, 1, 1, 0}, {DIV_N - 1, 3, 127, SRC_N - 1}},
     {"MAP", {"X", "Y", "CHAOS", "LEN"}, {0, 0, 0, 1}, {127, 127, 127, GRIDS_LEN}},
-    {"DENS", {"DENS 1", "DENS 2", "DENS 3"}, {0, 0, 0}, {127, 127, 127}},
+    {"DENS", {"DENS 1", "DENS 2", "DENS 3", "GHOST"}, {0, 0, 0, 0}, {127, 127, 127, 15}},   /* GHOST: a KIT's */
     {"FLEET", {"DIV", "T OUT", "LEN", "SOURCE"}, {0, 1, 1, 0}, {DIV_N - 1, 3, 16, SRC_N - 1}},
     {"T", {"MODE", "BIAS", "JITTER", "DEJA VU"}, {0, 0, 0, 0}, {6, 127, 127, 127}},
     {"X", {"SPREAD", "X BIAS", "STEPS", "GATE"}, {0, 0, 0, 0}, {127, 127, 127, 5}},
@@ -94,6 +94,8 @@ static const q_page PAGE[] = {
     {"PARAM", {"A", "B", "C", "DENS"}, {0, 0, 0, 0}, {15, 15, 15, 127}},
     {"TIME", {"LEN", "START", "SPEED", "RANGE"}, {0, 0, 1, 1}, {64, 127, 255, 4}},     /* LEN 0 FREE */
     {"LFO 2", {"SHAPE", "RATE", "DEPTH", "DEST"}, {0, 0, -64, 0}, {4, LRATE_SYNC + 63, 63, LD_INS}},
+    {"ACCENT", {"ACC BD", "ACC SN", "ACC HH", "FOLLOW"}, {0, 0, 0, 0}, {15, 15, 15, 1}},   /* ATLAS on a KIT: the parts' accent
+                                                                     pads (0 SAME), the part GHOST follows (SN, HH) */
 };
 
 /* Plaits' registration order (pq.h) */
@@ -297,12 +299,12 @@ static int pages(int d, uint8_t *out)
         if (t->src == SRC_LIFE && kit())
             out[0] = P_LIFEK;
         if (t->src == SRC_GRIDS && kit())
-            out[0] = P_GRIDSK;
+            out[0] = P_GRIDSK, out[3] = P_ACCENT;
         if (t->src == SRC_CIPHER && kit())
             out[0] = P_CIPHERK;
         if (t->src == SRC_ORBITS && kit())
             out[1] = P_MOONK;
-        return t->src == SRC_TONNETZ ? 4 : t->src == SRC_CHORDS ? 3 : t->src == SRC_ORBITS || t->src == SRC_LANES || t->src == SRC_MIMIC ? 2 : t->src != SRC_MARBLES ? 3 : kit() ? 2 : 4;   /* a KIT has no X section */
+        return t->src == SRC_TONNETZ ? 4 : t->src == SRC_CHORDS ? 3 : t->src == SRC_ORBITS || t->src == SRC_LANES || t->src == SRC_MIMIC ? 2 : t->src == SRC_GRIDS && kit() ? 4 : t->src != SRC_MARBLES ? 3 : kit() ? 2 : 4;   /* a KIT has no X section */
     }
     if (d == D_SEQ && notes_on()) {     /* the cursor's step first, then SEQ's own */
         __builtin_memcpy(out, NOTES_PAGES, 5);
@@ -343,7 +345,8 @@ static int knob_hidden(int pid, int k)
            || (pid == P_SN1 && !k && kit())                                                 /* a KIT's pads stay */
            || (pid == P_ENGINE && k == 3 && own_env(ui.p->sound[ui.track].model))
            || (pid == P_CPARAM && k < 3 && k >= CIPHER_DEF[pat()->cipher.formula].np)   /* a number the formula has not */
-           || (kit() && (pid == P_LANES || pid == P_LENS || pid == P_ORBITS) && k == 1);                       /* a KIT: no base note, no OCT */
+           || (kit() && (pid == P_LANES || pid == P_LENS || pid == P_ORBITS) && k == 1)
+           || (!kit() && pid == P_DENS && k == 3);                                           /* GHOST: a KIT's */                       /* a KIT: no base note, no OCT */
 }
 
 static int knob_get(int pid, int k)
@@ -453,9 +456,14 @@ static int knob_get(int pid, int k)
     case P_EVOL * 4: return t->life.gen;
     case P_EVOL * 4 + 1: return t->life.mut;
     case P_GRIDS * 4 + 1:
-    case P_GRIDSK * 4 + 1: return t->grids.voice;
+    case P_GRIDSK * 4 + 1: return GRIDS_VOICE(&t->grids);
     case P_GRIDS * 4 + 2: return t->grids.note;
-    case P_GRIDSK * 4 + 2: return t->grids.pad[t->grids.voice - 1];
+    case P_GRIDSK * 4 + 2: return GRIDS_PAD(&t->grids, GRIDS_VOICE(&t->grids) - 1);
+    case P_DENS * 4 + 3: return GRIDS_GHOST(&t->grids);
+    case P_ACCENT * 4:
+    case P_ACCENT * 4 + 1:
+    case P_ACCENT * 4 + 2: return GRIDS_ACC(&t->grids, k);
+    case P_ACCENT * 4 + 3: return GRIDS_GHOST_HH(&t->grids);
     case P_MAP * 4: return t->grids.x;
     case P_MAP * 4 + 1: return t->grids.y;
     case P_MAP * 4 + 2: return t->grids.chaos;
@@ -670,9 +678,14 @@ static void knob_set(int pid, int k, int v)
         poly_for_src(v);
         break;
     case P_GRIDS * 4 + 1:
-    case P_GRIDSK * 4 + 1: t->grids.voice = (uint8_t)v; break;
+    case P_GRIDSK * 4 + 1: t->grids.voice = (uint8_t)((t->grids.voice & ~3) | v); break;
     case P_GRIDS * 4 + 2: t->grids.note = (uint8_t)v; break;
-    case P_GRIDSK * 4 + 2: t->grids.pad[t->grids.voice - 1] = (uint8_t)v; break;
+    case P_GRIDSK * 4 + 2: { uint8_t *pd = &t->grids.pad[GRIDS_VOICE(&t->grids) - 1]; *pd = (uint8_t)((*pd & 0xF0) | v); } break;
+    case P_DENS * 4 + 3: t->grids.voice = (uint8_t)((t->grids.voice & ~0x3C) | v << 2); break;
+    case P_ACCENT * 4:
+    case P_ACCENT * 4 + 1:
+    case P_ACCENT * 4 + 2: t->grids.pad[k] = (uint8_t)((t->grids.pad[k] & 15) | v << 4); break;
+    case P_ACCENT * 4 + 3: t->grids.voice = (uint8_t)((t->grids.voice & ~0x40) | v << 6); break;
     case P_MAP * 4: t->grids.x = (uint8_t)v; break;
     case P_MAP * 4 + 1: t->grids.y = (uint8_t)v; break;
     case P_MAP * 4 + 2: t->grids.chaos = (uint8_t)v; break;
@@ -3276,7 +3289,12 @@ static void knob_text(int pid, int k, int v, int model, char *b)
         }
         return;
     }
-    if ((pid == P_MOON || pid == P_MOONK || pid == P_GRIDSK) && k == 2) {   /* the moon's note, or a pad */
+    if (pid == P_ACCENT && (k == 3 || !v)) {   /* the part GHOST follows; an accent on the part's own pad */
+        const char *s = k == 3 ? (v ? "HH" : "SN") : "SAME";
+        while ((*b++ = *s++) != 0) {}
+        return;
+    }
+    if (((pid == P_MOON || pid == P_MOONK || pid == P_GRIDSK) && k == 2) || pid == P_ACCENT) {   /* the moon's note, or a pad */
         static const char *const PADS3[3] = {"BD", "SN", "HH"};
         if (pid != P_MOON) {
             if (v < 3) { const char *s = PADS3[v]; while ((*b++ = *s++) != 0) {} }
@@ -3512,7 +3530,7 @@ static void view_now(q_view *v)
         v->scene.pos = (int8_t)(audio_pattern(ui.track) == ui.p->pattern[ui.track] ? audio_pos(ui.track) : -1);
         if (pid == P_NOTES || pid == P_MARBLES || pid == P_T || pid == P_X)
             v->scene.notes = gen_allowed(ui.p, t);
-        if (pid == P_GRIDS || pid == P_GRIDSK || pid == P_MAP || pid == P_DENS)
+        if (pid == P_GRIDS || pid == P_GRIDSK || pid == P_MAP || pid == P_DENS || pid == P_ACCENT)
             v->scene.anim = 4;
         if (pid == P_LIFE || pid == P_LIFEK || pid == P_SEED || pid == P_EVOL)
             v->scene.anim = 8;                  /* scene_life.c; ui_frame fills its view */
@@ -3968,6 +3986,7 @@ static void draw_scene(const q_view *v, int32_t oy)
     case P_GRIDSK:
     case P_MAP:
     case P_DENS:
+    case P_ACCENT:
     case P_MARBLES:
     case P_T:
     case P_X:
@@ -4165,9 +4184,10 @@ void ui_frame(void)
                     while (audio_notes(ui.track, &ui.notes_seen, notes, in, 16) == 16) {}
                 }
                 n = audio_notes(ui.track, &ui.notes_seen, notes, in, 16);
-                for (k = 0; k < n; k++) {           /* the voice of a note: a KIT's first part on its pad, else VOICE */
-                    for (st = 0; kit() && st < 2 && t->grids.pad[st] != notes[k] - KIT_NOTE; st++) {}
-                    grids_drop(kit() ? st : t->grids.voice - 1, now + in[k]);
+                for (k = 0; k < n; k++) {           /* the voice of a note: a KIT's first part on its pad or accent pad, else VOICE */
+                    for (st = 0; kit() && st < 2 && GRIDS_PAD(&t->grids, st) != notes[k] - KIT_NOTE &&
+                                 (!GRIDS_ACC(&t->grids, st) || GRIDS_ACC(&t->grids, st) != notes[k] - KIT_NOTE); st++) {}
+                    grids_drop(kit() ? st : GRIDS_VOICE(&t->grids) - 1, now + in[k]);
                 }
                 for (k = 0; k < 3; k++) {
                     for (st = 0; st < 32; st++)
@@ -4175,8 +4195,11 @@ void ui_frame(void)
                     gv.dens[k] = t->grids.dens[k];
                 }
                 gv.pos = v.scene.pos;
-                gv.voice = (int8_t)(kit() ? 0 : t->grids.voice);
+                gv.voice = (int8_t)(kit() ? 0 : GRIDS_VOICE(&t->grids));
                 gv.x = t->grids.x, gv.y = t->grids.y, gv.chaos = t->grids.chaos, gv.len = t->grids.len;
+                for (k = 0; k < 3; k++)
+                    gv.acc[k] = (uint8_t)(kit() ? GRIDS_ACC(&t->grids, k) : 0);
+                gv.ghost = (uint8_t)(kit() ? GRIDS_GHOST(&t->grids) : 0), gv.gpart = (uint8_t)(1 + GRIDS_GHOST_HH(&t->grids));
                 if (v.scene.pos >= 0) {
                     __builtin_memcpy(gv.top_l, "STEP ", 5);
                     gv.top_l[5] = (char)('0' + (v.scene.pos + 1) / 10);
@@ -4186,11 +4209,23 @@ void ui_frame(void)
                     gv.top_l[0] = '1', gv.top_l[1] = '-';   /* the steps that loop */
                     int_text(t->grids.len, gv.top_l + 2);
                 }
-                {                                   /* VOICE, and the note a synth track plays or a KIT's pad */
+                if (page_id() == P_ACCENT) {        /* the parts' accent pads, BD's first: "- P4 P5" */
+                    char *b = gv.top_r;
+                    for (k = 0; k < 3; k++) {
+                        if (k)
+                            *b++ = ' ';
+                        if (GRIDS_ACC(&t->grids, k))
+                            knob_text(P_ACCENT, k, GRIDS_ACC(&t->grids, k), M_KIT, b);
+                        else
+                            b[0] = '-', b[1] = 0;
+                        while (*b)
+                            b++;
+                    }
+                } else {                            /* VOICE, and the note a synth track plays or a KIT's pad */
                     static const char *const VN[3] = {"BD ", "SN ", "HH "};
-                    __builtin_memcpy(gv.top_r, VN[t->grids.voice - 1], 3);
+                    __builtin_memcpy(gv.top_r, VN[GRIDS_VOICE(&t->grids) - 1], 3);
                     if (kit())
-                        knob_text(P_GRIDSK, 2, t->grids.pad[t->grids.voice - 1], M_KIT, gv.top_r + 3);
+                        knob_text(P_GRIDSK, 2, GRIDS_PAD(&t->grids, GRIDS_VOICE(&t->grids) - 1), M_KIT, gv.top_r + 3);
                     else
                         note_name(t->grids.note, gv.top_r + 3);
                 }
@@ -4782,9 +4817,12 @@ int ui_expect(const char *what, int *got)
     else if (!strcmp(what, "mdejavu")) *got = t->marbles.dejavu;
     else if (!strcmp(what, "mmode")) *got = t->marbles.mode;
     else if (!strcmp(what, "mtout")) *got = t->marbles.tout;
-    else if (!strcmp(what, "gvoice")) *got = t->grids.voice;
+    else if (!strcmp(what, "gvoice")) *got = GRIDS_VOICE(&t->grids);
     else if (!strcmp(what, "gnote")) *got = t->grids.note;
-    else if (!strcmp(what, "gpad")) *got = t->grids.pad[t->grids.voice - 1] + 1;
+    else if (!strcmp(what, "gpad")) *got = GRIDS_PAD(&t->grids, GRIDS_VOICE(&t->grids) - 1) + 1;
+    else if (!strncmp(what, "gacc_", 5) && m >= 1 && m <= 3) *got = GRIDS_ACC(&t->grids, m - 1);   /* 0 SAME, else the pad - 1 */
+    else if (!strcmp(what, "gghost")) *got = GRIDS_GHOST(&t->grids);
+    else if (!strcmp(what, "gfollow")) *got = GRIDS_GHOST_HH(&t->grids);
     else if (!strcmp(what, "cyformula")) *got = t->cipher.formula;
     else if (!strcmp(what, "cya")) *got = t->cipher.a;
     else if (!strcmp(what, "cyb")) *got = t->cipher.b;

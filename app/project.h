@@ -47,6 +47,13 @@ enum { SRC_STEP, SRC_GRIDS, SRC_MARBLES, SRC_LIFE, SRC_LANES, SRC_CHORDS, SRC_TO
    first len steps loop) */
 typedef struct { uint8_t x, y, chaos, dens[3], voice, note, pad[3], len; } q_grids;
 #define GRIDS_LEN 32                /* the drum map's steps: len's top and default */
+/* packed in bits a new pattern leaves at 0: voice bits 0-1 VOICE 1..3, bits 2-5 GHOST 0..15, bit 6 the part GHOST follows
+   (0 SN, 1 HH); pad[i] bits 0-3 the part's pad, bits 4-7 its accent pad (0 SAME) */
+#define GRIDS_VOICE(g) ((g)->voice & 3)
+#define GRIDS_GHOST(g) ((g)->voice >> 2 & 15)
+#define GRIDS_GHOST_HH(g) ((g)->voice >> 6 & 1)
+#define GRIDS_PAD(g, i) ((g)->pad[i] & 15)
+#define GRIDS_ACC(g, i) ((g)->pad[i] >> 4)
 /* 0..127 except tout 1..3, len 1..16, note 1..127, mode 0..6, range 1..4, gate 0..5 (1/8 to 4 steps: 1 << gate eighths);
  * notes: pitch classes allowed (bit n = C + n), 0 = the project's scale */
 typedef struct { uint8_t tout, len, mode, bias, jitter, dejavu, spread, xbias, steps, note, range; uint8_t notes[2]; uint8_t gate; } q_marbles;

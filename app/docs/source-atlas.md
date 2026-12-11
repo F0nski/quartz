@@ -12,7 +12,8 @@ with its density. It is the quickest way to a groove that keeps moving, on a KIT
 | --- | --- | --- | --- | --- |
 | ATLAS | DIV | VOICE, 1–3 | NOTE (a kit: PAD) | SOURCE |
 | MAP | X, 0–127 | Y, 0–127 | CHAOS, 0–127 | LEN, 1–32 |
-| DENS | DENS 1 | DENS 2 | DENS 3 | — |
+| DENS | DENS 1 | DENS 2 | DENS 3 | GHOST, 0–15 (a kit) |
+| ACCENT (a kit) | ACC BD | ACC SN | ACC HH | FOLLOW, SN or HH |
 
 The numbers below were counted in the simulator on a KIT, at 120 BPM with DIV 1/16, over two loops.
 
@@ -24,7 +25,7 @@ The numbers below were counted in the simulator on a KIT, at 120 BPM with DIV 1/
 | LEN, the steps that loop | 1: the first step over and over | 16: a bar of 4/4 at DIV 1/16 | 32: the whole rhythm, two bars (the default) |
 
 - On a synth track, only the part VOICE plays, at the note NOTE.
-- Accented hits play at full velocity.
+- Accented hits play at full velocity. On a kit, they may play another pad (ACCENT, below).
 
 ## The scene
 
@@ -41,6 +42,21 @@ The three parts play, each on its own pad: VOICE picks a part and PAD the pad it
 
 ![ATLAS on a kit: VOICE 2, the snare part, plays pad 7](img/source-atlas-kit.png "ATLAS on a kit")
 
+### Accents and ghost notes
+
+The map has only three parts; on a kit, two settings draw more pads out of it.
+
+- **ACC BD, ACC SN, ACC HH**: a part's accented hits play this pad instead of its own (`SAME`: its own pad, the
+  default). HH's accents on the open hat (P4 in a new kit) open the hats on the strong beats; SN's on the clap (P6)
+  put a clap on the loud snares. An accented hit still plays at full velocity. On this page the corner reads the three
+  accent pads, BD's first (`-` for SAME), and the accented blocks get a white top.
+- **GHOST** (DENS page, K4) and **FOLLOW**: the part FOLLOW names (the snare or the hi-hat) also plays its near-hits,
+  the steps that would sound with a little more density, softly on its own pad: the closer to its density, the louder
+  (velocity 15 to 70). GHOST sets how far under the density they reach; 0 plays none, and a part at DENS 0 has none.
+  They come and go with X, Y and CHAOS like the hits, and show as thin slabs under the stacks.
+
+![ATLAS's ACCENT page: SN's accents on the clap, HH's on the open hat, ghost notes on the snare](img/source-atlas-accent.png "ACCENT")
+
 ## PRESET
 
 PRESET steps through the 25 rhythms of the map, setting X and Y on them: the fastest way to audition the map, before
@@ -54,6 +70,8 @@ fine-tuning between two rhythms with X and Y.
 | A busy, living groove | DENS 1–3 at 100, CHAOS 60: about 9 hits a second, never quite the same loop |
 | An odd meter | LEN 20 for 5/4 at DIV 1/16, LEN 14 for 7/8: the map's first steps, cut where the bar ends |
 | Shaker instead of hats | On a kit, VOICE 3, PAD P15 (the shaker in a new kit) |
+| Open hats on the accents | On a kit, ACCENT page, ACC HH P4 |
+| Ghost notes on the snare | On a kit, DENS page, GHOST 8; ACCENT page, FOLLOW SN |
 | A slow half-time beat | DIV 1/8: the same map, twice as slow |
 
 **Inspired by** [Grids](https://pichenettes.github.io/mutable-instruments-documentation/modules/grids/manual/) by

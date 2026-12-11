@@ -63,7 +63,8 @@ int gen_chord_quality(const uint8_t *notes, int n, int root);
 void gen_reset(q_gen *g, uint32_t *rng);   /* rng fills the deja vu loops */
 void gen_marbles_draw(q_gen *g, uint32_t *rng);   /* MARBLES: its deja vu loops drawn again (PRESET) */
 /* The rank k of the pattern (0..loop - 1): fills *st (SF_ON when something plays, note[], vel, len 4, micro, ratchet)
-   and returns the accented note slots (bit i: note[i]). rng: the sequencer's xorshift state. */
+   and returns the accented note slots (bit i: note[i]), and ATLAS's ghost note (bit 4 + i, its velocity from bit 8).
+   rng: the sequencer's xorshift state. */
 int gen_step(q_gen *g, const q_project *p, int track, const q_pattern *pt, int k, uint32_t *rng, q_step *st);
 int gen_loop(const q_pattern *pt);       /* GRIDS 32, MARBLES marbles.len, the others 16; STEP: not called */
 /* the rows the column col plays, lowest first, at most POLY (3 on a KIT); BANDS: one row per band, its lowest living

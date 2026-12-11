@@ -178,6 +178,12 @@ DENS	density
 DENS 1	density 1
 DENS 2	density 2
 DENS 3	density 3
+ACC BD	accent bass drum
+ACC SN	accent snare
+ACC HH	accent hi-hat
+FOLLOW	follow
+GHOST	ghost
+SAME	same
 T OUT	T output
 T	T section
 BIAS	bias

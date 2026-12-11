@@ -332,6 +332,12 @@ void grids_drop(int voice, uint32_t land_ms)
 }
 
 static int g_on(const q_gview *v, int voice, int step) { return v->level[voice][step] > 255 - v->dens[voice] * 255 / 127; }
+/* GHOST's near-hit: a level in the GHOST x 8 just under the part's threshold (gen.c grids_step, without CHAOS) */
+static int g_ghost(const q_gview *v, int voice, int step)
+{
+    int thr = 255 - v->dens[voice] * 255 / 127;
+    return v->ghost && voice == v->gpart && v->dens[voice] && v->level[voice][step] <= thr && v->level[voice][step] > thr - v->ghost * 8;
+}
 
 void grids_frame(const q_gview *v, uint32_t ms)
 {
@@ -408,9 +414,15 @@ void grids_band(int32_t oy)
                     float h = 4.0f + (float)v->level[k][i] / 255.0f * 9.0f, sx = A * 0.36f, sy = B * 0.36f, y = c.y - z - lift;
                     quad((pl_pt){c.x - sx, y}, (pl_pt){c.x, y + sy}, (pl_pt){c.x, y + sy - h}, (pl_pt){c.x - sx, y - h}, oy, t1);
                     quad((pl_pt){c.x, y + sy}, (pl_pt){c.x + sx, y}, (pl_pt){c.x + sx, y - h}, (pl_pt){c.x, y + sy - h}, oy, t2);
-                    quad((pl_pt){c.x, y - sy - h}, (pl_pt){c.x + sx, y - h}, (pl_pt){c.x, y + sy - h}, (pl_pt){c.x - sx, y - h}, oy, t0);
+                    quad((pl_pt){c.x, y - sy - h}, (pl_pt){c.x + sx, y - h}, (pl_pt){c.x, y + sy - h}, (pl_pt){c.x - sx, y - h}, oy,
+                         !hot && v->acc[k] && v->level[k][i] > 192 ? PL_TEXT : t0);   /* an accent on its accent pad: a white top */
                     outline((pl_pt){c.x, y - sy - h}, (pl_pt){c.x + sx, y - h}, (pl_pt){c.x, y + sy - h}, (pl_pt){c.x - sx, y - h}, oy, t2);
                     z += h;
+                } else if (g_ghost(v, k, i)) {   /* a ghost note: a thin slab, dim */
+                    float y = c.y - z, sx = A * 0.36f, sy = B * 0.36f;
+                    quad((pl_pt){c.x, y - sy - 2}, (pl_pt){c.x + sx, y - 2}, (pl_pt){c.x, y + sy - 2}, (pl_pt){c.x - sx, y - 2}, oy, T[2]);
+                    outline((pl_pt){c.x, y - sy - 2}, (pl_pt){c.x + sx, y - 2}, (pl_pt){c.x, y + sy - 2}, (pl_pt){c.x - sx, y - 2}, oy, T[1]);
+                    z += 2.0f;
                 } else if (gr.extra[i] >> k & 1u) {   /* played by CHAOS: an outline */
                     float y = c.y - z;
                     outline((pl_pt){c.x - 6, y - 2}, (pl_pt){c.x, y - 5}, (pl_pt){c.x + 6, y - 2}, (pl_pt){c.x, y + 1}, oy, T[0]);
