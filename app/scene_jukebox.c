@@ -26,7 +26,9 @@ static const uint16_t JKV_TAG[JUKE_STYLES] = {
     RGB(0x3f, 0xe0, 0x8a), RGB(0xff, 0x6b, 0x5a), RGB(0x6b, 0xd6, 0x5e), RGB(0x5c, 0x8c, 0xff), RGB(0xff, 0xb0, 0x40),
     RGB(0xff, 0x7a, 0xe0), RGB(0xe0, 0xa0, 0x50), RGB(0xd0, 0x50, 0x50), RGB(0x40, 0xd0, 0xd0)};
 
-typedef struct { float x, y, h; uint8_t lv, tone; } jkv_block;   /* tone: 0-3 a role, 4 now, 5 fill, 6 dimmed */
+/* a block, small (256 of them): x, y in quarters of a pixel, h in eighths; lt: the level (bits 0-1), the tone (2-4:
+   0-3 a role, 4 now, 5 fill, 6 dimmed) */
+typedef struct { int16_t x4, y4; uint8_t h8, lt; } jkv_block;
 static struct {
     jkv_block b[JKV_MAX];
     int nb, npad, cur, bar, fillbar;
@@ -75,20 +77,22 @@ void jukebox_frame(const q_jukeview *v, uint32_t ms)
             if (!lv[p][s]) continue;
             float a = (float)s / JUKE_STEPS * 6.2831853f - rot + 1.5707963f;
             jkv_block *b = &jkv.b[jkv.nb++];
+            float x, y, h;
             int moved = j->chaos && lv[p][s] != (fillhalf >= 0 && s / 16 == fillhalf ? gen_juke_fill_level(&calm, p, s, v->seed)
                                                                                      : gen_juke_level(&calm, p, s, v->seed));
             float jit = shake * fm_sinf((float)ms * 0.031f + (float)(p * 32 + s) * 1.7f) * (moved ? 2.5f : 1.0f);
-            b->x = JKV_CX + fm_cosf(a) * JKV_RX * r + jit, b->y = JKV_CY + fm_sinf(a) * JKV_RY * r;
-            b->lv = lv[p][s];
-            b->h = (b->lv == 3 ? 12.0f : b->lv == 2 ? 8.0f : 3.0f) * (0.7f + 0.3f * (b->y - JKV_CY + JKV_RY) / (2.0f * JKV_RY));
-            b->tone = (uint8_t)(s == jkv.cur && v->playing ? 4 : fillhalf >= 0 && s / 16 == fillhalf ? 5 : dim ? 6 : JUKE_PART[p]);
-            if (b->tone == 4) b->h += 4.0f;
+            x = JKV_CX + fm_cosf(a) * JKV_RX * r + jit, y = JKV_CY + fm_sinf(a) * JKV_RY * r;
+            h = (lv[p][s] == 3 ? 12.0f : lv[p][s] == 2 ? 8.0f : 3.0f) * (0.7f + 0.3f * (y - JKV_CY + JKV_RY) / (2.0f * JKV_RY));
+            int tone = s == jkv.cur && v->playing ? 4 : fillhalf >= 0 && s / 16 == fillhalf ? 5 : dim ? 6 : JUKE_PART[p];
+            if (tone == 4) h += 4.0f;
+            b->x4 = (int16_t)(x * 4.0f), b->y4 = (int16_t)(y * 4.0f), b->h8 = (uint8_t)(h * 8.0f);
+            b->lt = (uint8_t)(lv[p][s] | tone << 2);
         }
     }
     for (i = 1; i < jkv.nb; i++) {              /* far (high on the screen) first */
         jkv_block t = jkv.b[i];
         int k = i;
-        while (k && jkv.b[k - 1].y > t.y) jkv.b[k] = jkv.b[k - 1], k--;
+        while (k && jkv.b[k - 1].y4 > t.y4) jkv.b[k] = jkv.b[k - 1], k--;
         jkv.b[k] = t;
     }
 }
@@ -130,13 +134,14 @@ void jukebox_band(const q_jukeview *v, int32_t oy)
         jkv_ellipse(JKV_RX * jkv.r[i], JKV_RY * jkv.r[i], 0.0f, oy, 0, JKV_GROOVE);
     for (i = 0; i < jkv.nb; i++) {              /* the blocks: an isometric column, its top lit */
         const jkv_block *k = &jkv.b[i];
-        const uint16_t *t = k->tone == 0 ? ORANGE : k->tone == 1 ? JKV_CYAN : k->tone == 2 ? JKV_YEL : k->tone == 3 ? KGREEN
-                          : k->tone == 4 ? PINK3 : k->tone == 5 ? ORANGE : JKV_DIMS;
-        float x = k->x, y = k->y + o, w = 3.5f, d = 1.8f, h = k->h;
-        if (k->tone == 5) t = k->lv == 1 ? JKV_DIMS : ORANGE;   /* the fill: orange, its ghosts dim */
+        int tone = k->lt >> 2, lv = k->lt & 3;
+        const uint16_t *t = tone == 0 ? ORANGE : tone == 1 ? JKV_CYAN : tone == 2 ? JKV_YEL : tone == 3 ? KGREEN
+                          : tone == 4 ? PINK3 : tone == 5 ? ORANGE : JKV_DIMS;
+        float x = (float)k->x4 * 0.25f, y = (float)k->y4 * 0.25f + o, w = 3.5f, d = 1.8f, h = (float)k->h8 * 0.125f;
+        if (tone == 5) t = lv == 1 ? JKV_DIMS : ORANGE;   /* the fill: orange, its ghosts dim */
         jkv_quad(x - w, y - h, x, y - h + d, x, y + d, x - w, y, t[1]);
         jkv_quad(x, y - h + d, x + w, y - h, x + w, y, x, y + d, t[2]);
-        jkv_quad(x - w, y - h, x, y - h - d, x + w, y - h, x, y - h + d, k->lv == 3 ? MB_WHITE[0] : t[0]);
+        jkv_quad(x - w, y - h, x, y - h - d, x + w, y - h, x, y - h + d, lv == 3 ? MB_WHITE[0] : t[0]);
     }
     /* the label, in the style's colour: its name (a synth: and the NOTE played); the arm on the step in front */
     jkv_ellipse(32.0f, 13.0f, 0.0f, oy, JKV_TAG[j->style], 0);
