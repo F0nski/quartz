@@ -1,0 +1,70 @@
+# TRACK: FX held + black key 3 sends the punch-ins to the track selected; each stays on the track it started on,
+# LATCH keeps it there; recorded in LIVE as the track's punch-ins
+wait 600
+press FX
+tapkey b2
+expect ptrack 1
+expect msg_copy 34
+release FX
+wait 1600
+press FX
+wait 600
+key w5 down
+expect tpunch 32
+expect punch 0
+wait 300
+shot track_punch_map.png
+turn ALGO 1
+key w6 down
+expect tpunch 64
+key w5 up
+turn ALGO -1
+expect tpunch 0
+turn ALGO 1
+expect tpunch 64
+key w6 up
+expect tpunch 0
+# LATCH on track 2, then MIX: the latched one stays on track 2
+key w5 down
+tapkey b1
+key w5 up
+tapkey b2
+expect ptrack 0
+expect msg_copy 33
+key w4 down
+expect punch 16
+key w4 up
+expect punch 0
+release FX
+expect tpunch 32
+expect tlatch 32
+turn ALGO -1
+expect tpunch 0
+turn ALGO 1
+tap FX
+expect tlatch 0
+expect tpunch 0
+# overdub in TRACK: tempo 60, a step is 250 ms; white 6 in step 5 only, on track 2's pattern
+press FX
+tapkey b2
+release FX
+expect ptrack 1
+tap GLO
+turn K1 -100
+turn K1 20
+expect tempo 60
+tap EDIT
+tap REC
+tap PLAY
+expect overdub 1
+wait 1100
+press FX
+key w5 down
+wait 50
+key w5 up
+release FX
+wait 20
+expect lock_40_5 32
+expect lock_38_5 -1
+expect locks 1
+tap PLAY

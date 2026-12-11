@@ -36,6 +36,7 @@ Black keys are numbered 1–11 and white keys 1–16 from the left; `#3` is blac
 | white 1–16 | The 16 punch-ins, while held: LOOP 1/8, 1/12, 1/16, 1/32, TAPE STOP, LOW-PASS, HIGH-PASS, SWEEP, BITCRUSH, DOWNSAMPLE, GATE 1/16, AUTO-PAN, DELAY THROW, FREEZE, STUTTER, STUT GATE. | [Punch-ins](index.html#punch-ins) |
 | #1 | FILL, while held: the steps with COND FILL play, those with !FILL don't. | [Punch-ins](index.html#punch-ins) |
 | #2 | LATCH the punch-ins held and those pressed after; a latched key again lets it go. | [Punch-ins](index.html#punch-ins) |
+| #3 | TRACK: the punch-ins pressed next go to the track selected only; again, back to the whole mix. | [Punch-ins](index.html#punch-ins) |
 | FX, tapped | Lets every latched punch-in go. | [Punch-ins](index.html#punch-ins) |
 
 ### SAVE

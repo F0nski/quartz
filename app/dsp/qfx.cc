@@ -73,6 +73,16 @@ struct Reader {
   float lag;    // TAPE STOP: how far behind the live signal it reads
 };
 
+// a target's punch-ins (the mix's, or a track's: mono, channel 0 only)
+struct Punch {
+  uint16_t held;        // bit k = white key k + 1, as in the last block
+  bool quiet;           // a track's: its last block was silent (the next silent one skips its punch-ins)
+  float w[16];          // each punch-in's fade gain at the end of the last block
+  float since[16];      // frames since each punch-in was pressed, at the block's start
+  stmlib::Svf flt[3][2];             // LOW-PASS, HIGH-PASS, SWEEP; per channel
+  plaits::SampleRateReducer srr[2];  // DOWNSAMPLE
+};
+
 struct Master {
   clouds::Reverb reverb;
   bool primed;      // a block was rendered since qfx_init: the ramps have a start
@@ -89,12 +99,10 @@ struct Master {
   unsigned rn;      // frames in rio
   uint8_t rsize, rtone;   // the reverb's settings for its next run
   bool frozen;      // REVERB FREEZE: the reverb's next run holds its tail
-  // the punch-ins: bit k of held = white key k + 1, as in the last block
-  uint16_t held;
-  float w[16];          // each punch-in's fade gain at the end of the last block
-  float since[16];      // frames since each punch-in was pressed, at the block's start
-  stmlib::Svf flt[3][2];             // LOW-PASS, HIGH-PASS, SWEEP; per channel
-  plaits::SampleRateReducer srr[2];  // DOWNSAMPLE
+  Punch pmix, trk[QFX_TRACKS];   // the punch-ins on the mix, on each track
+  bool tthrow;          // a track's DELAY THROW held: the delay's feedback up, as the mix's
+  int owner;            // the loop buffer's target in the last block: -1 the mix, 0..3 a track
+  const Punch* lp;      // its punch-ins, while the loop buffer runs
   uint32_t now;         // frames since qfx_init at the block's start: the loop buffer's clock
   uint32_t wfrom;       // the first frame written since the writer last stopped: older frames are stale
   bool wstop;           // the writer stopped (a slice's start would be overwritten)
@@ -302,14 +310,33 @@ bool silent(const float* x, unsigned n) {
 }
 
 // track t's insert, LEVEL, sends and PAN, added to l, r, dsum and fx's reverb send
-void track(int t, const qfx_track& tr, float* x, float* l, float* r, unsigned n) {
+float wrap(float x, float q);
+void punches(Punch& P, uint16_t punch, bool loop, const qfx_master& m, float* l, float* r, unsigned n);
+void press(Punch& P, uint16_t punch);
+void advance(Punch& P, uint16_t punch, unsigned n);
+bool fading(const Punch& P);
+
+// track t into l and r, its sends into dsum and fx; its punch-ins after its insert (FREEZE left to the mix's),
+// the loop buffer's when it owns it
+void track(int t, const qfx_track& tr, const qfx_master& m, bool owns, float* x, float* l, float* r, unsigned n) {
   Mix& p = master->mix[t];
+  Punch& P = master->trk[t];
+  const uint16_t punch = tr.punch & ~(1u << P_FREEZE);
   const Mix c = targets(tr);
-  if (tr.type == IT_OFF && silent(x, n)) {   // nothing to add: most tracks, most of the time
+  press(P, punch);
+  // nothing to add: most tracks, most of the time. Punch-ins on silence are skipped after one block, the filters'
+  // ring: their cost on every track at once is over the budget (docs/cpu.md)
+  const bool quiet = tr.type == IT_OFF && !owns && silent(x, n);
+  if (quiet && ((!punch && !fading(P)) || P.quiet)) {
     qfx_insert(t, IT_OFF, 0, 0, 0, 0, x, n);
     p = c;
+    master->tthrow |= punch >> P_THROW & 1;   // a THROW held keeps the echoes going
+    for (int k = 0; k < 16; ++k)              // those let go: nothing to fade out on silence
+      if (!(punch >> k & 1)) P.w[k] = 0.0f;
+    advance(P, punch, n);
     return;
   }
+  P.quiet = quiet;
   const float k = 1.0f / n;
   if (tr.type == IT_OFF || (tr.mix == 0 && p.m == 0.0f)) {
     qfx_insert(t, tr.type, tr.p1, tr.p2, tr.p3, 0, x, n);
@@ -318,15 +345,31 @@ void track(int t, const qfx_track& tr, float* x, float* l, float* r, unsigned n)
     qfx_insert(t, tr.type, tr.p1, tr.p2, tr.p3, 127, x, n);
     for (unsigned i = 0; i < n; ++i) x[i] = dry[i] + (x[i] - dry[i]) * (p.m + (c.m - p.m) * k * (i + 1));
   }
+  if (punch || owns || fading(P)) punches(P, punch, owns, m, x, nullptr, n);
+  // DELAY THROW: the track into the delay; AUTO-PAN: its balance, a cycle per beat. Both faded over a block
+  const float tw0 = P.w[P_THROW], tw1 = punch >> P_THROW & 1 ? 1.0f : 0.0f;
+  const float aw0 = P.w[P_PAN], aw1 = punch >> P_PAN & 1 ? 1.0f : 0.0f;
+  const bool thr = tw0 != 0.0f || tw1 != 0.0f, pan = aw0 != 0.0f || aw1 != 0.0f;
   for (unsigned i = 0; i < n; ++i) {
     const float u = k * (i + 1);
     float y = x[i] * (p.g + (c.g - p.g) * u);
+    float gl = p.pl + (c.pl - p.pl) * u, gr = p.pr + (c.pr - p.pr) * u;
     dsum[i] += y * (p.ds + (c.ds - p.ds) * u);
+    if (thr) dsum[i] += y * (tw0 + (tw1 - tw0) * u) * 0.5f * (gl + gr);
     fx[i].l += y * (p.rs + (c.rs - p.rs) * u);
     if (tr.duck) y *= dg[i];
-    l[i] += y * (p.pl + (c.pl - p.pl) * u);
-    r[i] += y * (p.pr + (c.pr - p.pr) * u);
+    if (pan) {
+      const float w = aw0 + (aw1 - aw0) * u, s = plaits::Sine(wrap(m.bpos + i, m.fpb) / m.fpb);
+      gl *= s > 0.0f ? 1.0f - w * s : 1.0f;
+      gr *= s < 0.0f ? 1.0f + w * s : 1.0f;
+    }
+    l[i] += y * gl;
+    r[i] += y * gr;
   }
+  P.w[P_THROW] = tw1;
+  P.w[P_PAN] = aw1;
+  master->tthrow |= tw1 != 0.0f;
+  advance(P, punch, n);
   p = c;
 }
 
@@ -352,7 +395,7 @@ void delay(const qfx_master& m, unsigned n) {
   Master& M = *master;
   const float d = qfx_delay_fit(m.dly) * 0.5f;
   float fb = 0.95f * m.dfb / 127.0f;
-  if (m.punch >> P_THROW & 1) fb = fm_maxf(fb, 0.6f);   // DELAY THROW
+  if (m.punch >> P_THROW & 1 || master->tthrow) fb = fm_maxf(fb, 0.6f);   // DELAY THROW
   const float a = lp_coef(4000.0f * 2.0f);   // 4 kHz at half rate
   const unsigned h = n / 2;
   for (unsigned k = 0; k < h; ++k) {
@@ -428,33 +471,33 @@ float chop(float x, float q) {
   return x < h ? fm_minf(1.0f, x / ramp) : fm_maxf(0.0f, 1.0f - (x - h) / ramp);
 }
 
-// the effect of punch-in k on l and r (wet only)
-void punch_fx(int k, const qfx_master& m, float* l, float* r, unsigned n) {
-  Master& M = *master;
+// the effect of punch-in k on l and r (wet only); r null: mono, l only
+void punch_fx(Punch& P, int k, const qfx_master& m, float* l, float* r, unsigned n) {
+  const int nc = r ? 2 : 1;
   switch (k) {
     case P_GATE: {   // a 1/16 on, a 1/16 off
       const float q = 0.5f * m.fpb;
       for (unsigned i = 0; i < n; ++i) {
         const float g = chop(wrap(m.bpos + i, q), q);
         l[i] *= g;
-        r[i] *= g;
+        if (r) r[i] *= g;
       }
       break;
     }
     case P_CRUSH:
       for (unsigned i = 0; i < n; ++i) {
         l[i] = fm_floorf(l[i] * 32.0f + 0.5f) * (1.0f / 32.0f);
-        r[i] = fm_floorf(r[i] * 32.0f + 0.5f) * (1.0f / 32.0f);
+        if (r) r[i] = fm_floorf(r[i] * 32.0f + 0.5f) * (1.0f / 32.0f);
       }
       break;
     case P_DOWN:
-      M.srr[0].Process<false>(4000.0f / kSr, l, n);
-      M.srr[1].Process<false>(4000.0f / kSr, r, n);
+      P.srr[0].Process<false>(4000.0f / kSr, l, n);
+      if (r) P.srr[1].Process<false>(4000.0f / kSr, r, n);
       break;
     case P_LP:
     case P_HP: {
-      stmlib::Svf* f = M.flt[k - P_LP];
-      for (int c = 0; c < 2; ++c) {
+      stmlib::Svf* f = P.flt[k - P_LP];
+      for (int c = 0; c < nc; ++c) {
         f[c].set_f_q<stmlib::FREQUENCY_FAST>((k == P_LP ? 400.0f : 1500.0f) / kSr, k == P_LP ? 1.2f : 0.8f);
         float* x = c ? r : l;
         for (unsigned i = 0; i < n; ++i)
@@ -464,16 +507,16 @@ void punch_fx(int k, const qfx_master& m, float* l, float* r, unsigned n) {
       break;
     }
     case P_SWEEP: {   // 8 kHz down to 200 Hz and back, a bar from the press, exponential
-      stmlib::Svf* f = M.flt[2];
+      stmlib::Svf* f = P.flt[2];
       for (unsigned i = 0; i < n; ++i) {
-        if ((i & 15) == 0) {
-          const float u = wrap(M.since[P_SWEEP] + i, 4.0f * m.fpb) / (4.0f * m.fpb);
+        if ((i & 63) == 0) {   // the cutoff every 64 frames: a bar's sweep, 1.5 ms steps
+          const float u = wrap(P.since[P_SWEEP] + i, 4.0f * m.fpb) / (4.0f * m.fpb);
           const float hz = 200.0f * fm_exp2f(5.321928f * fm_fabsf(2.0f * u - 1.0f));   // 40 = 2^5.32
           f[0].set_f_q<stmlib::FREQUENCY_FAST>(hz / kSr, 6.0f);
           f[1].set_f_q<stmlib::FREQUENCY_FAST>(hz / kSr, 6.0f);
         }
         l[i] = f[0].Process<stmlib::FILTER_MODE_LOW_PASS>(l[i]);
-        r[i] = f[1].Process<stmlib::FILTER_MODE_LOW_PASS>(r[i]);
+        if (r) r[i] = f[1].Process<stmlib::FILTER_MODE_LOW_PASS>(r[i]);
       }
       break;
     }
@@ -512,7 +555,7 @@ float slice_len(int kind, float fpb) {
   static const float kLoop[4] = {0.5f, 1.0f / 3.0f, 0.25f, 0.125f};   // 1/8, 1/12, 1/16, 1/32, in beats
   if (kind < 4) return fit(kLoop[kind] * fpb);
   if (kind == P_SGATE) return fit(fpb / 16.0f);
-  const int beats = static_cast<int>(master->since[P_STUT] / fpb);   // STUTTER: 1/8, 1/16, 1/32, then 1/64
+  const int beats = static_cast<int>(master->lp->since[P_STUT] / fpb);   // STUTTER: 1/8, 1/16, 1/32, then 1/64
   return fit(0.5f * fpb / static_cast<float>(1 << (beats < 3 ? beats : 3)));
 }
 
@@ -541,7 +584,7 @@ void read(Reader& r, unsigned i, const float* l, const float* rr, float* a, floa
     *a = l[i];
     *b = rr[i];
   } else if (r.kind == P_TAPE) {   // 1 to 0 in a beat (0.7 s at most), silence then
-    const float span = fm_minf(r.fpb, 0.7f * kSr), s = master->since[P_TAPE] + i;
+    const float span = fm_minf(r.fpb, 0.7f * kSr), s = master->lp->since[P_TAPE] + i;
     if (s >= span) {
       *a = *b = 0.0f;
       return;
@@ -569,12 +612,14 @@ void read(Reader& r, unsigned i, const float* l, const float* rr, float* a, floa
   }
 }
 
-// LOOP, TAPE STOP and the STUTTERs on l and r: the mix is written into the buffer, then read back
-void loop_buffer(const qfx_master& m, float* l, float* r, unsigned n) {
+// LOOP, TAPE STOP and the STUTTERs of P's mask punch on l and r (the same array for a mono track): the target is
+// written into the buffer, then read back
+void loop_buffer(const Punch& P, uint16_t punch, const qfx_master& m, float* l, float* r, unsigned n) {
   Master& M = *master;
+  M.lp = &P;
   Reader old = M.rd;
   Reader& rd = M.rd;
-  const int kind = reader_kind(m.punch);
+  const int kind = reader_kind(punch);
   if (kind != old.kind) {
     rd.kind = kind;
     if (kind == P_TAPE) {
@@ -629,28 +674,52 @@ void loop_buffer(const qfx_master& m, float* l, float* r, unsigned n) {
   M.now += n;
 }
 
-// the punch-ins on the mix, in their order; each fades in and out over a block
-void punches(const qfx_master& m, float* l, float* r, unsigned n) {
+// the punch-ins of mask punch on l and r (r null: a track, mono; AUTO-PAN is then its pan's), in their order, the
+// loop buffer first when it is P's; each fades in and out over a block. dry holds the dry l, dsum the dry r: the
+// mix's runs once the delay's sends are in
+void punches(Punch& P, uint16_t punch, bool loop, const qfx_master& m, float* l, float* r, unsigned n) {
   static const int kOrder[] = {P_GATE, P_CRUSH, P_DOWN, P_LP, P_HP, P_SWEEP, P_PAN};
-  Master& M = *master;
-  loop_buffer(m, l, r, n);
+  if (loop) loop_buffer(P, punch, m, l, r ? r : l, n);
   for (int k : kOrder) {
-    const float w0 = M.w[k], w1 = m.punch >> k & 1 ? 1.0f : 0.0f;
+    if (k == P_PAN && !r) continue;
+    const float w0 = P.w[k], w1 = punch >> k & 1 ? 1.0f : 0.0f;
     if (w0 == 0.0f && w1 == 0.0f) continue;
     if (w0 == 0.0f) {   // pressed: from a clean state
-      if (k >= P_LP && k <= P_SWEEP) M.flt[k - P_LP][0].Init(), M.flt[k - P_LP][1].Init();
-      if (k == P_DOWN) M.srr[0].Init(), M.srr[1].Init();
+      if (k >= P_LP && k <= P_SWEEP) P.flt[k - P_LP][0].Init(), P.flt[k - P_LP][1].Init();
+      if (k == P_DOWN) P.srr[0].Init(), P.srr[1].Init();
+    }
+    if (w0 == 1.0f && w1 == 1.0f) {   // held: wet only, no fade to compute
+      punch_fx(P, k, m, l, r, n);
+      continue;
     }
     memcpy(dry, l, n * sizeof(float));
-    memcpy(dsum, r, n * sizeof(float));
-    punch_fx(k, m, l, r, n);
+    if (r) memcpy(dsum, r, n * sizeof(float));
+    punch_fx(P, k, m, l, r, n);
     for (unsigned i = 0; i < n; ++i) {
       const float w = w0 + (w1 - w0) * (i + 1) / n;
       l[i] = dry[i] + w * (l[i] - dry[i]);
-      r[i] = dsum[i] + w * (r[i] - dsum[i]);
+      if (r) r[i] = dsum[i] + w * (r[i] - dsum[i]);
     }
-    M.w[k] = w1;
+    P.w[k] = w1;
   }
+}
+
+// a block's start: the punch-ins just pressed start their clocks
+void press(Punch& P, uint16_t punch) {
+  for (int k = 0; k < 16; ++k)
+    if (punch >> k & 1 && !(P.held >> k & 1)) P.since[k] = 0.0f;
+}
+
+// a block's end
+void advance(Punch& P, uint16_t punch, unsigned n) {
+  for (int k = 0; k < 16; ++k) P.since[k] += n;
+  P.held = punch;
+}
+
+bool fading(const Punch& P) {
+  for (int k = 0; k < 16; ++k)
+    if (P.w[k] != 0.0f) return true;
+  return false;
 }
 
 }  // namespace
@@ -673,9 +742,14 @@ extern "C" void qfx_init(void) {
   master->reverb.set_amount(1.0f);
   master->reverb.set_input_gain(0.2f);
   master->reverb.set_diffusion(0.625f);
-  for (int k = 0; k < 3; ++k) master->flt[k][0].Init(), master->flt[k][1].Init();
-  master->srr[0].Init();
-  master->srr[1].Init();
+  for (int t = -1; t < QFX_TRACKS; ++t) {
+    Punch& P = t < 0 ? master->pmix : master->trk[t];
+    for (int k = 0; k < 3; ++k) P.flt[k][0].Init(), P.flt[k][1].Init();
+    P.srr[0].Init();
+    P.srr[1].Init();
+  }
+  master->owner = -1;
+  master->lp = &master->pmix;
 }
 
 extern "C" float qfx_delay_fit(float frames) {
@@ -709,19 +783,31 @@ extern "C" void qfx_block(float* const bus[QFX_TRACKS], const qfx_track tr[QFX_T
     l[i] = r[i] = dsum[i] = 0.0f;
     fx[i].l = 0.0f;
   }
-  duck(m->duck, duck_at, n);
-  for (int t = 0; t < QFX_TRACKS; ++t) track(t, tr[t], bus[t], l, r, n);
-  for (int k = 0; k < 16; ++k)
-    if (m->punch >> k & 1 && !(M.held >> k & 1)) M.since[k] = 0.0f;
+  qfx_master mm = *m;   // a track's FREEZE is the mix's: there is one reverb
+  for (int t = 0; t < QFX_TRACKS; ++t) mm.punch |= tr[t].punch & 1u << P_FREEZE;
+  // the loop buffer's owner; one let go of its LOOP keeps it for its fade out
+  const uint16_t kBuf = 0x000F | 1u << P_TAPE | 1u << P_STUT | 1u << P_SGATE;
+  int own = mm.loop;
+  if (own < 0 && !(mm.punch & kBuf) && M.rd.kind >= 0) own = M.owner;
+  if (own != M.owner) {   // another target's signal: the buffer's past is not its own, the reader starts over
+    M.rd.kind = -1;
+    M.wstop = false;
+    M.wfrom = M.now;
+    M.owner = own;
+  }
+  duck(mm.duck, duck_at, n);
+  M.tthrow = false;
+  for (int t = 0; t < QFX_TRACKS; ++t) track(t, tr[t], mm, t == own, bus[t], l, r, n);
+  press(M.pmix, mm.punch);
   {   // DELAY THROW: the tracks' mix into the delay, faded
-    const float w0 = M.w[P_THROW], w1 = m->punch >> P_THROW & 1 ? 1.0f : 0.0f;
+    const float w0 = M.pmix.w[P_THROW], w1 = mm.punch >> P_THROW & 1 ? 1.0f : 0.0f;
     if (w0 != 0.0f || w1 != 0.0f)
       for (unsigned i = 0; i < n; ++i) dsum[i] += (w0 + (w1 - w0) * (i + 1) / n) * 0.5f * (l[i] + r[i]);
-    M.w[P_THROW] = w1;
+    M.pmix.w[P_THROW] = w1;
   }
-  M.frozen = m->punch >> P_FREEZE & 1;
+  M.frozen = mm.punch >> P_FREEZE & 1;
   if (M.frozen) {   // REVERB FREEZE: the mix in for a 1/16 after the press, then nothing in
-    const float open = 0.25f * m->fpb - M.since[P_FREEZE];
+    const float open = 0.25f * mm.fpb - M.pmix.since[P_FREEZE];
     for (unsigned i = 0; i < n; ++i) fx[i].l = i < open ? fx[i].l + 0.5f * (l[i] + r[i]) : 0.0f;
   }
 
@@ -733,16 +819,15 @@ extern "C" void qfx_block(float* const bus[QFX_TRACKS], const qfx_track tr[QFX_T
   M.rn = n;
   M.rsize = m->rsize;
   M.rtone = m->rtone;
-  delay(*m, n);
+  delay(mm, n);
   for (unsigned i = 0; i < n; ++i) {
     l[i] += fx[i].l * dg[i];
     r[i] += fx[i].r * dg[i];
   }
-  punches(*m, l, r, n);
-  for (int k = 0; k < 16; ++k) M.since[k] += n;
-  M.held = m->punch;
+  punches(M.pmix, mm.punch, own < 0, mm, l, r, n);
+  advance(M.pmix, mm.punch, n);
 
-  if (m->comp) compress(m->comp, l, r, n);
+  if (mm.comp) compress(mm.comp, l, r, n);
   else M.comp = 1.0f;
   limit(l, r, n);
 }

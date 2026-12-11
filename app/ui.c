@@ -157,6 +157,9 @@ static const char *const AMODE_NAME[6] = {"OFF", "UP", "DOWN", "UP-DN", "RAND", 
 static const char *const FILL_NAME[5] = {"OFF", "2", "4", "8", "16"};          /* JUKEBOX's FILL: every N bars */
 static const char *const PART_NAME[4] = {"KICK", "SNARE", "HAT", "PERC"};      /* JUKEBOX's PART */
 static const char *const FOLLOW_NAME[Q_TRACKS + 1] = {"OFF", "T1", "T2", "T3", "T4"};
+static const char *const PUNCH_TO[Q_TRACKS + 1] = {"FILL; LATCH; TO THE MIX", "FILL; LATCH; TO TRACK T1",   /* FX's map:
+    black keys 1-3, where the punch-ins go */
+    "FILL; LATCH; TO TRACK T2", "FILL; LATCH; TO TRACK T3", "FILL; LATCH; TO TRACK T4"};
 static const char *const SRC_NAME[SRC_N] = {"STEP", "ATLAS", "FLEET", "COLONY", "LOOM", "CADENCE", "LATTICE", "MOONS", "IMPROV", "CIPHER", "JUKEBOX"};
 /* Marbles' T models, its TGeneratorModel order (gen.c) */
 static const char *const T_MODE_NAME[7] = {"C.BERN", "CLUSTERS", "DRUMS", "I.BERN", "DIVIDER", "3 STATES", "MARKOV"};
@@ -189,7 +192,7 @@ typedef struct { q_step st; uint8_t nlocks; q_lock lk[16]; } q_clip;   /* a step
 
 /* what is on the screen, part by part: a part is drawn again when its view changes */
 typedef struct {
-    struct { int8_t track, domain, page, n, msg, pat, playing, scene, pad, ltrig, itype, punch, badge, bnum, model, dirty, trans, croot, cqual, cbass, follow; uint8_t bpm, hits, len, preset; } head;   /* badge: REC's
+    struct { int8_t track, domain, page, n, msg, pat, playing, scene, pad, ltrig, itype, punch, badge, bnum, model, dirty, trans, croot, cqual, cbass, follow, ptrack; uint8_t bpm, hits, len, preset; } head;   /* badge: REC's
                                                                                    state, 1 GRID .. 4 ARM (0 none or ARM's blink off); bnum: NOTES' step */   /* pat: P1..P8 asked; playing: the one playing when it differs, else 0;
                                                                                    pad: a KIT's in EDIT 1..16, else 0;
                                                                                    ltrig: LFO's FREE 1 / TRIG 2, else 0; itype: the insert's, in the page name */
@@ -235,6 +238,9 @@ static struct {
     uint16_t latch;                            /* FX held, black key 2: the punch-ins kept after their keys and FX, until a
                                                   tap on FX */
     uint8_t latching;                          /* black key 2 pressed in this FX hold: the punch-ins pressed after it latch too */
+    uint8_t ptrack, msg_ptrack;                /* FX held, black key 3: the punch-ins pressed go to the track selected (TRACK);
+                                                  msg_ptrack: the last one's track + 1, 0 the mix */
+    uint16_t tpunch[Q_TRACKS], tlatch[Q_TRACKS];   /* the punch-ins held and latched on each track alone */
     uint8_t take;                              /* a LIVE or NOTES take begun, nothing written yet: UNDO's copy is due (take_keep) */
     uint8_t padmutes;                          /* HOME held + OCT+ on a KIT: HOME's white keys mute pads, till HOME held + OCT- */
     uint8_t last_note[Q_TRACKS];               /* a step switched on by hand takes it */
@@ -1212,7 +1218,8 @@ static void pattern_set(int n)
 enum { COPY_PAT = 1, COPY_AGAIN, COPY_PAT_PASTED, COPY_SND, COPY_SND_PASTED, COPY_NONE, COPY_UNDONE, COPY_REDONE,
        COPY_NO_UNDO, COPY_AGAIN_LOAD, COPY_UNSAVED_LOAD, COPY_AGAIN_PRINT, COPY_PRINTING, COPY_PRINTED, COPY_PLAY_PRINT,
        COPY_DOUBLED, COPY_TOO_LONG, COPY_NUDGE_L, COPY_NUDGE_R, COPY_LATCHED, COPY_UNLATCHED, COPY_AGAIN_INIT, COPY_INIT,
-       COPY_SPLIT_ON, COPY_SPLIT_OFF, COPY_KIT_CHORDS, COPY_VARIED, COPY_PRESET, COPY_PROJECT, COPY_N = COPY_PROJECT + Q_PROJECTS };   /* (the header's messages for
+       COPY_SPLIT_ON, COPY_SPLIT_OFF, COPY_KIT_CHORDS, COPY_VARIED, COPY_PRESET, COPY_PROJECT, COPY_PMIX = COPY_PROJECT + Q_PROJECTS, COPY_PTRACK,
+       COPY_N = COPY_PTRACK + Q_TRACKS };   /* (the header's messages for
                                                        the copies, UNDO and the projects: COPY_PROJECT + n, project n) */
 static const char *const COPY_NAME[COPY_N - 1] = {"PATTERN COPIED", "AGAIN: PASTE", "PATTERN PASTED", "SOUND COPIED",
                                                    "SOUND PASTED", "NOTHING COPIED", "UNDONE", "REDONE",
@@ -1222,7 +1229,8 @@ static const char *const COPY_NAME[COPY_N - 1] = {"PATTERN COPIED", "AGAIN: PAST
                                                    "LATCH OFF", "AGAIN: INIT", "SOUND INIT", "SPLIT ON", "SPLIT OFF",
                                                    "NO CHORDS ON A KIT", "VARIED", 0 /* the preset's name */, "PROJECT 1",
                                                    "PROJECT 2",
-                                                   "PROJECT 3", "PROJECT 4"};   /* COPY_* - 1 */
+                                                   "PROJECT 3", "PROJECT 4", "MIX", "TRACK T1", "TRACK T2", "TRACK T3",
+                                                   "TRACK T4"};   /* COPY_* - 1 */
 static struct { q_pattern pat; q_sound snd; q_pad pads[Q_PADS]; uint8_t has_pat, has_snd; } clip;   /* (.bss: the pool
                                                                          keeps its 4 KB spare, fm1.toml pool_spare) */
 
@@ -1906,18 +1914,19 @@ static const char *const PUNCH_NAME[16] = {"LOOP 1/8", "LOOP 1/12", "LOOP 1/16",
 static void punch_rec(void)
 {
     q_pattern *t = pat();
-    int pos = audio_pos(ui.track), h, i, v;
-    if (!ui.punch || ui.rec != R_LIVE || !audio_playing() || pos < 0 || t->src != SRC_STEP ||
+    int pos = audio_pos(ui.track), h, i, v, p;
+    if (!(ui.punch | ui.tpunch[ui.track]) || ui.rec != R_LIVE || !audio_playing() || pos < 0 || t->src != SRC_STEP ||
         audio_pattern(ui.track) != ui.p->pattern[ui.track])
         return;
-    for (h = 0; h < 2; h++) {
-        int bits = ui.punch >> 8 * h & 0xFF;
-        i = lock_find(t, pos, LK_PUNCH_LO + h);
+    for (h = 0; h < 4; h++) {           /* the mix's, then the track's: each mask's two halves */
+        int bits = (h < 2 ? ui.punch : ui.tpunch[ui.track]) >> 8 * (h & 1) & 0xFF;
+        p = LK_PUNCH_LO + h;
+        i = lock_find(t, pos, p);
         v = (i >= 0 ? t->locks[i].value : 0) | bits;
         if (!bits || (i >= 0 && v == t->locks[i].value))
             continue;
         take_keep(ui.track, ui.p->pattern[ui.track]);
-        if (lock_set(t, pos, LK_PUNCH_LO + h, v))
+        if (lock_set(t, pos, p, v))
             ui.locks_until = plat_ms() + MSG_MS;
         else
             ui.dirty = 1;
@@ -2437,6 +2446,12 @@ static void transpose_key(int k)
 /* the punch-ins LATCH keeps: not those that end in silence or a wash (TAPE STOP, DELAY THROW, FREEZE) */
 #define PUNCH_LATCHES ((uint16_t)~(1u << 4 | 1u << 12 | 1u << 13))
 
+static void punch_send(void)
+{
+    audio_punch(ui.punch);
+    audio_tpunch(ui.tpunch);
+}
+
 static void key_down(int k)
 {
     q_pattern *t = pat();
@@ -2463,24 +2478,33 @@ static void key_down(int k)
         home_key(w);
         return;
     }
-    if (ui.fxdown) {                    /* FX held: the white keys are the punch-ins, black key 1 FILL, black key 2 LATCH */
+    if (ui.fxdown) {                    /* FX held: the white keys are the punch-ins, black key 1 FILL, black key 2 LATCH,
+                                           black key 3 the mix or the track selected */
+        uint16_t *pu = ui.ptrack ? &ui.tpunch[ui.track] : &ui.punch, *la = ui.ptrack ? &ui.tlatch[ui.track] : &ui.latch;
         if (k == BLACK[0])
             audio_fill(ui.fill = 1);
         if (k == BLACK[1]) {            /* the ones held, and the ones pressed after while FX stays held */
             ui.latching = 1;
             ui.latch |= ui.punch & PUNCH_LATCHES;
+            for (i = 0; i < Q_TRACKS; i++)
+                ui.tlatch[i] |= ui.tpunch[i] & PUNCH_LATCHES;
             copy_msg(COPY_LATCHED, MSG_MS);
         }
-        if (w < 16 && ui.latch >> w & 1) {   /* a latched one pressed again: let go with its key */
-            ui.latch &= (uint16_t)~(1u << w);
+        if (k == BLACK[2]) {            /* the ones held stay where they are: the next ones go there */
+            ui.ptrack ^= 1;
+            copy_msg(ui.ptrack ? COPY_PTRACK + ui.track : COPY_PMIX, MSG_MS);
+        }
+        if (w < 16 && *la >> w & 1) {   /* a latched one pressed again: let go with its key */
+            *la &= (uint16_t)~(1u << w);
             copy_msg(COPY_UNLATCHED, MSG_MS);
         } else if (w < 16 && ui.latching) {
-            ui.latch |= (uint16_t)(1u << w) & PUNCH_LATCHES;
+            *la |= (uint16_t)(1u << w) & PUNCH_LATCHES;
         }
         if (w < 16) {
-            ui.punch |= (uint16_t)(1u << w);
-            audio_punch(ui.punch);
+            *pu |= (uint16_t)(1u << w);
+            punch_send();
             ui.msg_punch = w + 1;
+            ui.msg_ptrack = (uint8_t)(ui.ptrack ? ui.track + 1 : 0);
             ui.punch_until = plat_ms() + MSG_MS;
         }
         return;
@@ -2785,9 +2809,17 @@ static void key_up(int k)
     if (w < 5 && keys_split() && !notes_on() && !ui.held)   /* a modifier let go: the chords played live change back */
         chord_glide();
     for (w = 0; w < 16 && WHITE[w] != k; w++) {}
-    if (w < 16 && ui.punch >> w & 1 && !(ui.latch >> w & 1)) {
-        ui.punch &= (uint16_t)~(1u << w);
-        audio_punch(ui.punch);
+    if (w < 16) {                       /* that punch-in let go wherever it was pressed, but where it is latched */
+        uint16_t was = ui.punch;
+        ui.punch &= (uint16_t)~(1u << w) | ui.latch;
+        int moved = ui.punch != was;
+        for (int t = 0; t < Q_TRACKS; t++) {
+            was = ui.tpunch[t];
+            ui.tpunch[t] &= (uint16_t)~(1u << w) | ui.tlatch[t];
+            moved |= ui.tpunch[t] != was;
+        }
+        if (moved)
+            punch_send();
     }
     if (k == BLACK[0] && ui.fill)
         audio_fill(ui.fill = 0);
@@ -2877,15 +2909,19 @@ void ui_input(void)
         sel_clear();
     ui.arpdown = btn >> B_ARP & 1u;
     ui.fxdown = btn >> B_FX & 1u;
-    if ((ui.btn & ~btn) >> B_FX & 1u && short_press(B_FX) && ui.latch) {   /* a tap on FX: the latch off */
+    if ((ui.btn & ~btn) >> B_FX & 1u && short_press(B_FX) &&
+        (ui.latch | ui.tlatch[0] | ui.tlatch[1] | ui.tlatch[2] | ui.tlatch[3])) {   /* a tap on FX: the latch off */
         ui.latch = 0;
+        __builtin_memset(ui.tlatch, 0, sizeof ui.tlatch);
         copy_msg(COPY_UNLATCHED, MSG_MS);
     }
     if (!ui.fxdown)
         ui.latching = 0;
-    if (!ui.fxdown && ui.punch != ui.latch) {   /* FX let go: every punch-in with it, but the latched ones */
+    if (!ui.fxdown && (ui.punch != ui.latch || __builtin_memcmp(ui.tpunch, ui.tlatch, sizeof ui.tpunch))) {   /* FX let go:
+                                           every punch-in with it, but the latched ones */
         ui.punch = ui.latch;
-        audio_punch(ui.punch);
+        __builtin_memcpy(ui.tpunch, ui.tlatch, sizeof ui.tpunch);
+        punch_send();
     }
     if (!ui.fxdown && ui.fill)          /* and FILL */
         audio_fill(ui.fill = 0);
@@ -3137,8 +3173,8 @@ static uint32_t layer_keys(int b)
     case B_SEQ:
         for (i = 0; i < (b == B_FX ? 16 : 8); i++)
             keys |= 1u << WHITE[i];
-        if (b == B_FX)                  /* FX: and FILL, LATCH */
-            keys |= 1u << BLACK[0] | 1u << BLACK[1];
+        if (b == B_FX)                  /* FX: and FILL, LATCH, TRACK */
+            keys |= 1u << BLACK[0] | 1u << BLACK[1] | 1u << BLACK[2];
         if (b == B_SEQ)                 /* SEQ: and the copies, PRINT on a generator */
             keys |= 1u << BLACK[0] | 1u << BLACK[1] | 1u << BLACK[2] | 1u << BLACK[3] | (uint32_t)(pat()->src != SRC_STEP) << BLACK[4]
                     | (uint32_t)(pat()->src == SRC_STEP) << BLACK[5] | 1u << BLACK[7];
@@ -3638,6 +3674,7 @@ static void view_now(q_view *v)
     v->head.follow = (int8_t)(kit() ? 0 : t->follow);
     v->head.scene = (int8_t)ui.msg_scene;
     v->head.punch = (int8_t)(plat_ms() < ui.punch_until ? ui.msg_punch : 0);
+    v->head.ptrack = (int8_t)(v->head.punch ? ui.msg_ptrack : 0);
     v->head.badge = (int8_t)badge();
     v->head.bnum = (int8_t)(v->head.badge == 2 ? ui.cursor : 0);
     if (audio_playing() && audio_pattern(ui.track) != ui.p->pattern[ui.track])
@@ -3770,7 +3807,8 @@ static void view_now(q_view *v)
     if (ui.layer) {                     /* a layer's map instead of the scene */
         __builtin_memset(&v->scene, 0, sizeof v->scene);
         v->scene.layer = (int8_t)ui.layer;
-        v->scene.lmode = (int8_t)(ui.layer - 1 == B_REC ? ui.rec == R_LIVE : notes_on());
+        v->scene.lmode = (int8_t)(ui.layer - 1 == B_REC ? ui.rec == R_LIVE
+                                  : ui.layer - 1 == B_FX ? (ui.ptrack ? ui.track + 1 : 0) : notes_on());
         v->scene.lkeys = layer_keys(ui.layer - 1);
         v->scene.hot = ui.keys;
         v->scene.model = ui.p->sound[ui.track].model;   /* EDIT's: the presets of the track's model */
@@ -3907,8 +3945,15 @@ static void draw_head(const q_view *v)
             x = cv_text(x, 7, &FONT_B, "/", KCOL[3]);
             cv_text(x, 7, &FONT_B, TONIC_NAME[v->head.cbass - 1], KCOL[3]);
         }
-    } else if (v->head.punch)
-        cv_text(x + 10, 7, &FONT_B, PUNCH_NAME[v->head.punch - 1], C_AMB);
+    } else if (v->head.punch) {
+        x = cv_text(x + 10, 7, &FONT_B, PUNCH_NAME[v->head.punch - 1], C_AMB);
+        if (v->head.ptrack) {           /* on a track: an arrow, the track */
+            cv_line(x + 5, 14, x + 13, 14, C_AMB);
+            cv_line(x + 10, 11, x + 13, 14, C_AMB);
+            cv_line(x + 10, 17, x + 13, 14, C_AMB);
+            cv_text(x + 18, 7, &FONT_B, FOLLOW_NAME[v->head.ptrack], C_AMB);
+        }
+    }
     else if (v->head.domain == D_HOME && v->head.scene) {       /* the scene asked, until it starts */
         t[0] = (char)('0' + v->head.scene), t[1] = 0;
         x = cv_text(x + 10, 7, &FONT_B, "SCENE", C_AMB);
@@ -4067,8 +4112,8 @@ static void draw_layer(const q_view *v, int32_t oy)
             int_text(i + 1, tb[i]);
             tags[n] = tb[i], names[n++] = PUNCH_NAME[i];
         }
-        combo[0][0] = "#1  #2", combo[0][1] = "FILL, WHILE HELD; LATCH (TAP FX: OFF)";   /* (one line fits: FX let go
-                                                                                         stops all, the manual says) */
+        combo[0][0] = "#1 #2 #3";       /* (one line fits: FX let go stops all, a tap on FX the latch, the manual says) */
+        combo[0][1] = PUNCH_TO[v->scene.lmode];
         break;
     case B_SAVE:
     case B_SEQ:
@@ -4304,7 +4349,7 @@ void ui_init(q_project *p)
         for (k = 0; k < NKEYS; k++)
             key_up(k);
     __builtin_memset(&ui, 0, sizeof ui);
-    audio_punch(0);                     /* the render's latch, transposition and pad mutes go with ui's */
+    punch_send();                       /* the render's latch, transposition and pad mutes go with ui's */
     audio_transpose(0, 0);
     for (k = 0; k < Q_TRACKS; k++)
         audio_pad_mute(k, 0);
@@ -4904,7 +4949,7 @@ int ui_expect(const char *what, int *got)
         }
         }
     } else if (!strncmp(what, "lock_", 5)) {     /* lock_P_N: LK_* P's lock on step N, -1 none */
-        int i = n >= 0 && n <= LK_PUNCH_HI && m >= 1 && m <= Q_STEPS ? lock_find(t, m - 1, n) : -1;
+        int i = n >= 0 && n <= LK_TPUNCH_HI && m >= 1 && m <= Q_STEPS ? lock_find(t, m - 1, n) : -1;
         *got = i < 0 ? -1 : (int8_t)t->locks[i].value;
     } else if (!strncmp(what, "scene_used_", 11)) *got = m >= 1 && m <= Q_SCENES ? ui.p->scene[m - 1].used : 0;
     else if (!strncmp(what, "song_scene_", 11)) *got = m >= 1 && m <= Q_SONG ? ui.p->song[m - 1].scene + 1 : 0;
@@ -5054,6 +5099,9 @@ int ui_expect(const char *what, int *got)
     else if (!strcmp(what, "euclid")) *got = ui.euclid;
     else if (!strcmp(what, "solo")) *got = ui.solo;
     else if (!strcmp(what, "latch")) *got = ui.latch;
+    else if (!strcmp(what, "ptrack")) *got = ui.ptrack;
+    else if (!strcmp(what, "tpunch")) *got = ui.tpunch[ui.track];
+    else if (!strcmp(what, "tlatch")) *got = ui.tlatch[ui.track];
     else if (!strcmp(what, "transpose")) *got = ui.transpose;
     else if (!strcmp(what, "msg_copy")) *got = plat_ms() < ui.copy_until ? ui.copy_kind : 0;
     else if (!strcmp(what, "project")) *got = store_project + 1;

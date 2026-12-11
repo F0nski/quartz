@@ -537,10 +537,32 @@ on after you let go of their keys and of FX, so that both hands are free (`LATCH
 latched: they would leave the mix silent or drowned. While recording LIVE, the latched ones are written on every step
 crossed.
 
+Black key 3, with FX held, switches the punch-ins between the whole mix and the track selected (`TRACK T2`, then `MIX`
+to come back). It stays until you press it again; QUARTZ starts on the mix. On a track, the punch-ins act on its
+sound alone, after its INSERT and before its LEVEL, PAN and sends: the delay and the reverb get it broken, and the
+other tracks play on. A fill on the drums, a SWEEP on the bass alone. The header names the punch-in with an arrow
+to its track (`SWEEP → T2`), and the map says where the next ones go (`TO TRACK T2`).
+
+- A punch-in stays on the track it started on: turn ALGO to another track with FX still held, and the keys you
+  press then go to that one, while those still held stay where they were. LATCH keeps each on its track.
+- DELAY THROW sends that track alone into the delay. AUTO-PAN swings that track from left to right. FREEZE stays
+  on the whole reverb, as on the mix: there is one reverb.
+- Several tracks can play their punch-ins together, each with its own filter: from the steps recorded, or held
+  then latched one track after the other.
+- LOOP, TAPE STOP, STUTTER and STUT GATE share one buffer: one target at a time. The keys held come before the steps
+  recorded, the mix before a track, and the lowest track before the others; the others play without their LOOP
+  meanwhile.
+- While recording LIVE, the punch-ins held on the track selected are written on its steps as its own: they play
+  back on that track only, with its pattern. Those of the mix still play on the mix. CLEAR LOCKS (REC held, black
+  key 2) removes them with the pattern's other locks.
+
+![FX held on TRACK T1 with LOW-PASS pressed: the header reads LOW-PASS → T1, the map TO TRACK T1](img/punch-track.png "FX held: the punch-ins on track 1")
+
 ![FX held with key 8 pressed: the 16 punch-ins named, SWEEP in pink](img/shape-punch.png "FX held: the punch-ins")
 
 **Inspired by** the [OP-Z's punch-in effects](https://teenage.engineering/guides/op-z/punch-in-effects): a held key
-for a momentary effect on the mix, recorded with the pattern. QUARTZ's are its own set of sixteen. The reverb is
+for a momentary effect on the mix, recorded with the pattern, and the low octave's on the track selected only.
+QUARTZ's are its own set of sixteen. The reverb is
 [Clouds'](https://pichenettes.github.io/mutable-instruments-documentation/modules/clouds/manual/) by Mutable
 Instruments.
 

@@ -244,7 +244,7 @@ static void store_clamps_fields(void)
     assert(store_load(&a) == 0);
     assert(a.tempo == 40 && a.sound[1].poly == 1 && a.sound[2].model == M_KIT);
     assert(a.pat[3][0].div == DIV_N - 1 && a.pat[3][0].len == 1);
-    assert(a.pat[1][2].nlocks == Q_LOCKS && a.pat[1][2].locks[3].step < Q_STEPS && a.pat[1][2].locks[3].param <= LK_PUNCH_HI);
+    assert(a.pat[1][2].nlocks == Q_LOCKS && a.pat[1][2].locks[3].step < Q_STEPS && a.pat[1][2].locks[3].param <= LK_TPUNCH_HI);
     {
         const q_lock *l = a.pat[1][2].locks;
         assert(l[4].value == 75 && l[5].value == DIV_N - 1 && l[6].value == 1 && (int8_t)l[7].value == -64);
@@ -460,6 +460,23 @@ static void store_keeps_punch_locks(void)
     memset(&b, 0xAA, sizeof b);
     assert(store_load(&b) == 0);
     assert(!memcmp(&a, &b, sizeof a));
+}
+
+/* the punch-ins of a step on its track, LK_TPUNCH_*: kept on load; a param past them clamped to the last */
+static void track_punch_lock_kept(void)
+{
+    static q_project a, b;
+    project_defaults(&a);
+    store_save(&a);
+    b = a;
+    lock_set(&b.pat[1][0], 4, LK_TPUNCH_HI, 0x81);
+    lock_set(&b.pat[1][0], 5, LK_TPUNCH_LO, 0x20);
+    b.pat[1][0].locks[1].param = 200;
+    write_raw(&b);
+    memset(&a, 0xAA, sizeof a);
+    assert(store_load(&a) == 0);
+    assert(a.pat[1][0].locks[0].param == LK_TPUNCH_HI && a.pat[1][0].locks[0].value == 0x81);
+    assert(a.pat[1][0].locks[1].param == LK_TPUNCH_HI && a.pat[1][0].locks[1].value == 0x20);
 }
 
 /* LIFE's settings out of range in flash: brought back (poly 9 would overrun gen_life_rows' rows[4]) */
@@ -706,6 +723,7 @@ int main(void)
     store_migrates_19();
     store_migrates_20();
     follow_clamped_on_load();
+    track_punch_lock_kept();
     roundtrip();
     roundtrip_full_project();
     store_mixed_generations();

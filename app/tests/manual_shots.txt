@@ -186,6 +186,18 @@ wait 300
 shot shape-punch.png
 key w7 up
 release FX
+press FX
+tapkey b2
+release FX
+wait 1600
+press FX
+wait 600
+key w5 down
+wait 300
+shot punch-track.png
+key w5 up
+tapkey b2
+release FX
 
 # 8. Sequencer: a new project, track 1, a few steps on the grid
 reboot

@@ -29,7 +29,8 @@ enum { LK_HARM, LK_TIMB, LK_MORPH, LK_DECAY, LK_TUNE, LK_GLIDE,
        LK_SHAPE2, LK_RATE2, LK_DEPTH2, LK_DEST2,
        LK_PTUNE, LK_PHARM, LK_PTIMB, LK_PDECAY, LK_N };   /* lockable q_sound fields, then a KIT's pads' (every pad of the
                                                              step: q_pad's tune, harm, timb, decay); LK_N <= 64: audio.c's lk_mask */
-enum { LK_PUNCH_LO = LK_N, LK_PUNCH_HI };   /* a step's punch-ins, not q_sound fields: white keys 1-8 and 9-16, bit k = key k + 1 */
+enum { LK_PUNCH_LO = LK_N, LK_PUNCH_HI, LK_TPUNCH_LO, LK_TPUNCH_HI };   /* a step's punch-ins, not q_sound fields: white keys
+                                    1-8 and 9-16, bit k = key k + 1; on the mix (PUNCH), on the pattern's track (TPUNCH) */
 enum { IT_OFF, IT_DRIVE, IT_FOLD, IT_CRUSH, IT_CHORUS, IT_PHASER, IT_RING, IT_COMB, IT_FILTER, IT_TAPE, IT_N };   /* q_sound.itype: the insert */
 enum { FT_LP, FT_HP, FT_BP };
 enum { LS_SIN, LS_TRI, LS_SAW, LS_SQR, LS_SH };
