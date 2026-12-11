@@ -58,6 +58,7 @@ void audio_marbles_draw(int track);                     /* MARBLES: the track's 
 void audio_mimic(int track, q_mimic_run *out);           /* a MIMIC pattern's run as the render left it */
 void audio_mimic_listen(int track, int on);              /* MIMIC: LISTEN on (the improvisation silent) or off */
 uint32_t audio_cipher(int track);                       /* a CIPHER pattern's next step in its loop */
+void audio_jukebox(int track, uint32_t *n, uint32_t *seed);   /* a JUKEBOX pattern's steps since the reset, its CHAOS draw */
 uint32_t audio_orbits(int track);                       /* an ORBITS pattern's steps played since its reset */
 int audio_pos(int track);                               /* step in progress, -1 when stopped */
 uint32_t audio_hits(int track);                         /* note-ons the track sounded since boot (compare by difference) */

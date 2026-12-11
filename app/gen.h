@@ -41,6 +41,8 @@ typedef struct {
     uint32_t orbits_n;                        /* ORBITS: the steps played since the reset */
     q_mimic_run mimic;                        /* MIMIC */
     uint32_t cipher_n;                        /* CIPHER: the step in the loop (back to 0 at LEN; FREE: on and on) */
+    uint32_t juke_n, juke_seed;               /* JUKEBOX: the steps since the reset (the bars count on it); the loop's CHAOS draw */
+    uint8_t fill;                             /* FILL held (q_seq's), set before each step */
 } q_gen;
 
 extern const uint16_t SCALE_MASK[11];   /* bit n: n semitones above the tonic; CHROM..MIN PENTA, the order of ui.c MODE_NAME */
@@ -93,5 +95,21 @@ void gen_cipher_preset(q_cipher *c, int formula);         /* formula and its adv
 int gen_mimic_gap(uint32_t ms, uint32_t step_ms, int lo);   /* MIMIC: ms in steps, rounded, lo..7 */
 void gen_mimic_learn(q_mimic *m, int note, int gap);        /* the last event's gap := gap; note appended (gap 1); the oldest out past MIMIC_EV */
 int gen_life_rows(const q_life *l, int kit, const uint16_t grid[LIFE_H], int col, uint8_t rows[4]);
+
+/* JUKEBOX: per style, 8 grooves of 32 steps (2 bars at 1/16), simplest first, and a fill of 16. A lane: a KIT pad
+   (0..15) and its level on each step, 0 none, 1 ghost, 2 hit, 3 accent, step s at bits 2 (s & 3) of lev[s >> 2].
+   swing: 24ths of a step on the odd steps, as MICRO */
+#define JUKE_GROOVES 8
+#define JUKE_LANES 8
+#define JUKE_STEPS 32
+typedef struct { uint8_t pad; uint8_t lev[8]; } q_juke_lane;
+typedef struct { uint8_t n, swing; q_juke_lane lane[JUKE_LANES]; } q_juke_groove;
+extern const q_juke_groove JUKE[JUKE_STYLES][JUKE_GROOVES + 1];   /* [style][8]: the fill */
+extern const char *const JUKE_NAME[JUKE_STYLES];
+extern const uint8_t JUKE_NOTCH[JUKE_GROOVES];                    /* VARIATION's notches: groove k as written */
+/* pad's level on step after VARIATION, DENSITY and CHAOS (seed: the loop's draw), the groove's (not the fill's) */
+int gen_juke_level(const q_jukebox *j, int pad, int step, uint32_t seed);
+int gen_juke_fill_level(const q_jukebox *j, int pad, int step, uint32_t seed);   /* the fill's, on step (0..31) */
+extern const uint8_t JUKE_PART[16];                               /* a pad's PART: 0 KICK, 1 SNARE, 2 HAT, 3 PERC */
 
 #endif

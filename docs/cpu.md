@@ -50,10 +50,13 @@ core's load and LOST BLOCKS; a step is validated only with zero lost blocks in i
 | A KIT's hit takes only its own pads from its number on (image 557 100 B), the author's project (LATTICE POLY 3, two mono synths, a KIT on ATLAS), probe.py 2 x 30 s | 63-64 % / 53 % (stolen 2.0/s, was 2.5) | 0 |
 | Spike, not kept: 7 voices (packed layout, the 7th on core 2): the author's project | 66 % / 61 % (stolen 0.7/s, no cut) | 0 |
 | The same spike, worst_case.py: while 7 voices sound (release tails), then at 6 (core 1 gets more of them) | 86 % / 69 %, then 86 % / 59 % | 2.0/s, then 0 |
+| JUKEBOX (image 571 012 B), worst_case.py on a new project, then track 3 a KIT: on ATLAS (7.1 stolen/s), 60 s | 81 % / 62 % | 0 |
+| The same, track 3 on JUKEBOX: BREAKS groove 8, CHAOS 64 (16 stolen/s); groove 1, CHAOS 0 (13.2 stolen/s); that groove PRINTed into STEP (13.7 stolen/s), 60 s each | 80 % / 60 %; 80 % / 61 %; 81 % / 60 % | 2.2/s; 0.7/s; 1.9/s |
 
 One Plaits voice costs 5 to 11 % of a core for the light models, 12 to 16 % for the common ones and 20 to 21 % for
 ADDITIVE and MODAL; the cost is linear in voices and the second core halves the wall time. The generators run once
-per step, not per block: their cost does not show on the CPU page.
+per step, not per block: their cost does not show on the CPU page. A third track's kit playing a dense groove on top of the worst case
+loses blocks whatever its source (the same groove as STEP steps loses as many): its hits start voices the pool steals.
 
 The screen is drawn by the main loop, outside the cores' figures, which measure the render only: the CPU page's
 SCENE FPS shows what a scene gets (30 at most), measured over the last second spent on one.

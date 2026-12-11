@@ -26,6 +26,8 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
 #include "scene_tonnetz.c"
 #include "scene_orbits.c"
 #include "scene_mimic.c"
+#include "gen.c"
+#include "scene_jukebox.c"
 
 static uint16_t px(int x, int y) { return swap16(cv_px[y * 240 + x]); }
 static int is_orange(uint16_t c) { return c == ORANGE[0] || c == ORANGE[1] || c == ORANGE[2]; }
@@ -2570,8 +2572,45 @@ static void mimic_knobs_visible(void)
            mvdiffers(mch_listen));
 }
 
+/* JUKEBOX's record: every knob of its pages changes the picture, stopped as well as playing */
+static uint32_t jframe(const q_jukeview *v, uint32_t ms)
+{
+    uint32_t h = 2166136261u;
+    jukebox_enter();
+    jukebox_frame(v, ms);
+    for (int b = 0; b < 2; b++) {
+        cv_begin(240, 83, 0);
+        jukebox_band(v, -83 * b);
+        for (int i = 0; i < 240 * 83; i++) h = (h ^ cv_px[i]) * 16777619u;
+    }
+    return h;
+}
+
+static void scene_jukebox_reacts(void)
+{
+    for (int playing = 0; playing < 2; playing++) {
+        q_jukeview base = { { 0, 36, 64, 0, 2, 0, 36 }, playing ? 21u : 0u, 77u, 1000u, 125u, (uint8_t)playing, 0, 0, "C2" };
+        uint32_t h0 = jframe(&base, 1050);
+        for (int k = 0; k < 8; k++) {
+            q_jukeview v = base;
+            switch (k) {
+            case 0: v.j.style = 2; break;
+            case 1: v.j.var = 54; break;
+            case 2: v.j.dens = 10; break;
+            case 3: v.j.chaos = 90; break;
+            case 4: v.j.fill = 0; break;
+            case 5: v.j.part = 2; break;
+            case 6: strcpy(v.note, "D3"); v.j.note = 50; break;
+            case 7: v.step_ms = 60; break;         /* DIV: the record's speed */
+            }
+            assert(jframe(&v, 1050) != h0);
+        }
+    }
+}
+
 int main(void)
 {
+    scene_jukebox_reacts();
     mimic_budget();
     mimic_cells();
     mimic_head();

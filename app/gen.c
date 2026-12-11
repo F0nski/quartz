@@ -98,7 +98,7 @@ int gen_chord_quality(const uint8_t *notes, int n, int root)
 int gen_loop(const q_pattern *pt)
 {
     return pt->src == SRC_MARBLES ? pt->marbles.len : pt->src == SRC_LIFE || pt->src == SRC_LANES || pt->src == SRC_CHORDS || pt->src == SRC_TONNETZ || pt->src == SRC_ORBITS || pt->src == SRC_MIMIC ? LIFE_W
-           : pt->src == SRC_CIPHER ? (pt->cipher.len ? pt->cipher.len : LIFE_W) : pt->grids.len;
+           : pt->src == SRC_CIPHER ? (pt->cipher.len ? pt->cipher.len : LIFE_W) : pt->src == SRC_JUKEBOX ? JUKE_STEPS : pt->grids.len;
 }
 
 /* settings 0..127 as Grids' 0..255 */
@@ -985,6 +985,122 @@ static int mimic_step(q_gen *g, const q_project *p, int track, const q_pattern *
     return 0;
 }
 
+/* ---- JUKEBOX ---- */
+
+#include "jukebox_data.h"
+
+const uint8_t JUKE_NOTCH[JUKE_GROOVES] = { 0, 18, 36, 54, 73, 91, 109, 127 };
+const uint8_t JUKE_PART[16] = { 0, 1, 2, 2, 1, 1, 3, 3, 3, 0, 1, 2, 3, 3, 2, 2 };
+
+static int juke_lev(const q_juke_groove *g, int pad, int step)
+{
+    for (int i = 0; i < g->n; i++)
+        if (g->lane[i].pad == pad) return g->lane[i].lev[step >> 2] >> 2 * (step & 3) & 3;
+    return 0;
+}
+
+static uint32_t juke_hash(uint32_t a)
+{
+    a ^= a >> 16; a *= 0x7feb352du; a ^= a >> 15; a *= 0x846ca68bu; a ^= a >> 16;
+    return a;
+}
+
+/* a case's fixed weight, 0..255: the order the cases change in as a knob turns */
+static int juke_w(int pad, int step, int style, int k) { return (int)(juke_hash((uint32_t)(pad | step << 4 | style << 9 | k << 13)) & 255); }
+
+/* the notch below VARIATION (0..6) and how far to the next, 0..256 */
+static int juke_k(int var, int *f)
+{
+    int k = 0;
+    while (k < 6 && var >= JUKE_NOTCH[k + 1]) k++;
+    *f = 256 * (var - JUKE_NOTCH[k]) / (JUKE_NOTCH[k + 1] - JUKE_NOTCH[k]);
+    return k;
+}
+
+/* DENSITY below 64 takes the ghosts out (64 to 32) then the hits (32 to 0), never the accents; CHAOS: per loop, a hit
+   out at chaos / 400, a ghost in at chaos / 800, never the kick on the beats. in: the case may take a ghost */
+static int juke_shape(const q_jukebox *j, int lv, int w, int pad, int step, uint32_t seed, int in)
+{
+    if (j->dens < 64 && ((lv == 1 && j->dens <= 32 + w / 8) || (lv == 2 && j->dens <= w / 8))) lv = 0;
+    if (j->chaos && !(pad == 0 && step % 4 == 0)) {
+        uint32_t h = juke_hash(seed ^ (uint32_t)(pad | step << 4) * 0x9E3779B9u);
+        if (lv && h % 400 < j->chaos) lv = 0;
+        else if (!lv && in && (h >> 12) % 800 < j->chaos) lv = 1;
+    }
+    return lv;
+}
+
+/* the groove after the blend: the next one on a notch, else the one after the two blended (the last at the end) */
+static int juke_above(int k, int f) { return !f ? k + 1 : k + 2 < JUKE_GROOVES ? k + 2 : JUKE_GROOVES - 1; }
+
+int gen_juke_level(const q_jukebox *j, int pad, int step, uint32_t seed)
+{
+    const q_juke_groove *gs = JUKE[j->style];
+    int f, k = juke_k(j->var, &f), w = juke_w(pad, step, j->style, k);
+    int lo = juke_lev(&gs[k], pad, step), hi = juke_lev(&gs[k + 1], pad, step), lv = f > w ? hi : lo;
+    if (j->dens > 64 && !lv && juke_lev(&gs[juke_above(k, f)], pad, step) && (j->dens - 64) * 256 > w * 63)
+        lv = 1;                         /* above 64: the next groove's cases come in as ghosts, all in at 127 */
+    return juke_shape(j, lv, w, pad, step, seed, lo || hi);
+}
+
+int gen_juke_fill_level(const q_jukebox *j, int pad, int step, uint32_t seed)
+{
+    return juke_shape(j, juke_lev(&JUKE[j->style][JUKE_GROOVES], pad, step & 15), juke_w(pad, step, j->style, JUKE_GROOVES),
+                      pad, step, seed, 1);
+}
+
+/* the pads a groove (or its fill) can play: its lanes' */
+static uint32_t juke_pads(const q_juke_groove *g)
+{
+    uint32_t m = 0;
+    for (int i = 0; i < g->n; i++) m |= 1u << g->lane[i].pad;
+    return m;
+}
+
+/* the 2-bar groove on step k (the sequencer's, so it lines up); its bars count from the loop's start. FILL N: the
+   bar N - 1 mod N plays the fill in place of the groove's second bar; FILL held (q_seq's) too. A KIT: a note a pad,
+   at most 3, the lowest pads; a synth: PART's pads, one note at NOTE */
+static int jukebox_step(q_gen *g, const q_project *p, int track, const q_pattern *pt, int k, uint32_t *rng, q_step *st)
+{
+    const q_jukebox *j = &pt->jukebox;
+    if ((g->juke_n & (JUKE_STEPS - 1u)) != (uint32_t)k)   /* SOURCE or DIV changed while playing: the bars follow k */
+        g->juke_n = (g->juke_n & ~(JUKE_STEPS - 1u)) + (uint32_t)k;
+    uint32_t n = g->juke_n++;
+    int step = k % JUKE_STEPS, f, kk = juke_k(j->var, &f);
+    if (step == 0 || !g->juke_seed) g->juke_seed = gen_rand(rng) | 1;
+    int bar = (int)(n / 16), N = 1 << j->fill, fill = g->fill || (j->fill && bar % N == N - 1);
+    const q_juke_groove *gs = JUKE[j->style], *fg = &gs[JUKE_GROOVES];
+    uint32_t pads = fill ? juke_pads(fg) : juke_pads(&gs[kk]) | juke_pads(&gs[kk + 1])
+                                           | (j->dens > 64 ? juke_pads(&gs[juke_above(kk, f)]) : 0);
+    int kit = p->sound[track].model == M_KIT, acc = 0, nn = 0, gvel = 0, top = 0, ghosts = 0;
+    for (int pad = 0; pad < 16 && nn < 3; pad++) {
+        if (!(pads >> pad & 1)) continue;
+        int w = juke_w(pad, step, j->style, fill ? JUKE_GROOVES : kk);
+        int lv = fill ? gen_juke_fill_level(j, pad, step, g->juke_seed) : gen_juke_level(j, pad, step, g->juke_seed);
+        if (!lv) continue;
+        if (!kit && JUKE_PART[pad] != j->part) continue;   /* a synth: PART's pads only */
+        if (lv == 1 && !gvel) gvel = 10 + 30 * w / 255;     /* 10..40: as ATLAS's GHOST */
+        if (!kit) {
+            if (lv > top) top = lv;
+            continue;
+        }
+        if (lv == 3) acc |= 1 << nn;
+        if (lv == 1) acc |= 1 << (4 + nn), ghosts++;
+        st->note[nn++] = (uint8_t)(KIT_NOTE + pad);
+    }
+    if (!kit && top) {
+        st->note[0] = j->note;
+        nn = 1, ghosts = top == 1;
+        acc = top == 3 ? 1 : top == 1 ? 1 << 4 : 0;
+    }
+    if (!nn) return 0;
+    if (ghosts) acc |= gvel << 8;
+    st->flags = SF_ON; st->len = 4; st->prob = 20;
+    st->vel = (uint8_t)(ghosts == nn ? gvel : 95);          /* all ghosts: the step's VEL is theirs (PRINT) */
+    st->micro = (int8_t)(step & 1 ? (fill ? fg : &gs[kk])->swing : 0);
+    return acc;
+}
+
 int gen_step(q_gen *g, const q_project *p, int track, const q_pattern *pt, int k, uint32_t *rng, q_step *st)
 {
     __builtin_memset(st, 0, sizeof *st);
@@ -996,5 +1112,6 @@ int gen_step(q_gen *g, const q_project *p, int track, const q_pattern *pt, int k
     if (pt->src == SRC_ORBITS) return orbits_step(g, p, track, pt, st);
     if (pt->src == SRC_MIMIC) return mimic_step(g, p, track, pt, st);
     if (pt->src == SRC_CIPHER) return cipher_step(g, p, track, pt, k, st);
+    if (pt->src == SRC_JUKEBOX) return jukebox_step(g, p, track, pt, k, rng, st);
     return marbles_step(g, p, track, pt, rng, st);
 }

@@ -8,7 +8,7 @@ static const q_pad KIT_DEFAULT[Q_PADS] = {
     { PAD_BD, -5, 10, 40, 60, 100 }, { PAD_BD, 0, 10, 40, 55, 100 }, { PAD_BD, 5, 10, 40, 50, 100 },
     { PAD_BD, -10, 90, 80, 40, 110, 127 }, { PAD_SN, 10, 80, 40, 70, 100, 127 }, { PAD_HH, 7, 30, 127, 15, 90, 127 },
     { PAD_BD, 12, 5, 60, 40, 100 }, { PAD_HH, 19, 10, 90, 15, 80 }, { PAD_HH, 0, 60, 10, 25, 80 },
-    { PAD_HH, -5, 80, 50, 110, 80 },
+    { PAD_HH, 7, 30, 110, 80, 80 },     /* the ride: high, bright and short enough for 8ths at 170 BPM */
 };
 
 /* a fresh LANES pattern plays at once: 7, 5, 3, 4, 6 cells (OCT 2 is no shift) */
@@ -37,7 +37,7 @@ static const q_pad KIT_DRY[Q_PADS] = {   /* short and dry, the analog drums */
     { PAD_BD, -5, 10, 30, 45, 100 }, { PAD_BD, 0, 10, 30, 40, 100 }, { PAD_BD, 5, 10, 30, 35, 100 },
     { PAD_BD, -10, 90, 60, 30, 110 }, { PAD_SN, 10, 70, 50, 50, 100 }, { PAD_HH, 7, 30, 120, 10, 85 },
     { PAD_BD, 12, 5, 50, 30, 100 }, { PAD_HH, 19, 10, 90, 10, 80 }, { PAD_HH, 0, 60, 20, 20, 80 },
-    { PAD_HH, -5, 70, 60, 90, 75 },
+    { PAD_HH, 7, 30, 110, 60, 75 },
 };
 static const q_pad KIT_SYNTH[Q_PADS] = {   /* every pad on its synthetic engine (CHR 127): round, electronic */
     { PAD_BD, -12, 70, 60, 75, 127, 127 }, { PAD_SN, 7, 70, 50, 60, 100, 127 }, { PAD_HH, 0, 40, 127, 20, 90, 127 },
@@ -45,7 +45,7 @@ static const q_pad KIT_SYNTH[Q_PADS] = {   /* every pad on its synthetic engine 
     { PAD_BD, -5, 20, 50, 65, 100, 127 }, { PAD_BD, 0, 20, 50, 60, 100, 127 }, { PAD_BD, 5, 20, 50, 55, 100, 127 },
     { PAD_BD, -10, 100, 90, 50, 110, 127 }, { PAD_SN, 10, 90, 40, 75, 100, 127 }, { PAD_HH, 7, 30, 127, 15, 90, 127 },
     { PAD_BD, 12, 10, 70, 40, 100, 127 }, { PAD_HH, 19, 20, 100, 20, 80, 127 }, { PAD_HH, 0, 70, 20, 30, 80, 127 },
-    { PAD_HH, -5, 80, 60, 110, 80, 127 },
+    { PAD_HH, 7, 30, 110, 80, 55, 127 },
 };
 static const q_pad KIT_LOFI[Q_PADS] = {   /* dull and crushed (BITCRUSH on the track), the analog and synthetic drums mixed */
     { PAD_BD, -12, 60, 30, 60, 127, 40 }, { PAD_SN, 4, 60, 80, 45, 100, 60 }, { PAD_HH, -2, 60, 90, 20, 85, 40 },
@@ -53,7 +53,7 @@ static const q_pad KIT_LOFI[Q_PADS] = {   /* dull and crushed (BITCRUSH on the t
     { PAD_BD, -7, 10, 30, 55, 100, 60 }, { PAD_BD, -2, 10, 30, 50, 100, 60 }, { PAD_BD, 3, 10, 30, 45, 100, 60 },
     { PAD_BD, -12, 80, 70, 40, 110, 127 }, { PAD_SN, 8, 80, 40, 60, 100, 127 }, { PAD_HH, 5, 40, 110, 15, 85, 127 },
     { PAD_BD, 10, 5, 50, 35, 100, 40 }, { PAD_HH, 17, 10, 80, 15, 80, 40 }, { PAD_HH, -2, 70, 10, 25, 80 },
-    { PAD_HH, -7, 80, 40, 100, 75, 40 },
+    { PAD_HH, 3, 40, 90, 80, 75, 40 },
 };
 static const q_pad KIT_IRON[Q_PADS] = {   /* metallic and driven (OVERDRIVE on the track): clanging hats, tuned-down toms */
     { PAD_BD, -14, 80, 70, 55, 66 }, { PAD_SN, 3, 90, 100, 55, 60 }, { PAD_HH, -5, 0, 60, 20, 51 },
@@ -61,7 +61,7 @@ static const q_pad KIT_IRON[Q_PADS] = {   /* metallic and driven (OVERDRIVE on t
     { PAD_BD, -9, 60, 60, 50, 60 }, { PAD_BD, -4, 60, 60, 45, 60 }, { PAD_BD, 1, 60, 60, 40, 60 },
     { PAD_BD, -12, 127, 100, 45, 66, 127 }, { PAD_SN, 6, 100, 60, 80, 60, 127 }, { PAD_HH, 3, 0, 40, 25, 51, 127 },
     { PAD_BD, 9, 40, 80, 30, 60 }, { PAD_HH, 15, 0, 70, 20, 48 }, { PAD_HH, -3, 30, 30, 30, 48 },
-    { PAD_HH, -9, 20, 40, 120, 45 },
+    { PAD_HH, 0, 10, 90, 100, 45 },
 };
 
 /* the factory sounds, by Plaits' model number: what each changes from sound_defaults (a signed field as its byte). HEX
@@ -219,6 +219,7 @@ void project_defaults(q_project *p)
             pt->orbits = (q_orbits){ 48, 3, { 8, 6, 5, 3 }, { 0, 0, 0, 0 }, { 0, 2, 4, 7 } };
             pt->cipher = (q_cipher){ 0, 0, 0, 0, 96, 16, 0, 1, 48, 2 };
             gen_cipher_preset(&pt->cipher, 0);
+            pt->jukebox = (q_jukebox){ 0, 36, 64, 0, 2, 0, 36 };
             pt->mimic = (q_mimic){ 0, 1, 16, 0, 0, { { 0 } } };   /* no phrase: silent until LISTEN */
             pt->tonnetz = (q_tonnetz){ 48, 3, 2, 0, 1, 0, 1, 1, (uint16_t)(TZ_R | TZ_L << 2 | TZ_R << 4 | TZ_L << 6) };
             pt->chords = (q_chords){ 48, 4, 2, 0, 1, { CH_MAKE(0, CS_TRIAD), CH_MAKE(5, CS_TRIAD), CH_MAKE(3, CS_TRIAD), CH_MAKE(4, CS_TRIAD) } };
@@ -723,7 +724,11 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
         }
         if (!due(&tr->x, end, src == SRC_MARBLES)) return;
         if (wrap) {                     /* the pattern and its path are taken at the wrap */
-            if (tr->want != tr->pat) gen_reset(&s->g[t], &s->rng), tr->src = src + 1;   /* (a new pattern: reset once) */
+            if (tr->want != tr->pat) {   /* (a new pattern: reset once; JUKEBOX's bars still count from PLAY) */
+                uint32_t jn = s->g[t].juke_n;
+                gen_reset(&s->g[t], &s->rng), tr->src = src + 1;
+                s->g[t].juke_n = jn;
+            }
             tr->loops = tr->want != tr->pat ? 0 : tr->loops + 1;
             tr->pat = tr->want;
             tr->path = pt->path;
@@ -746,16 +751,21 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
         if (tr->src && tr->src != src + 1)   /* SOURCE changed while playing: the generator starts over (CHORDS, TONNETZ line up) */
             gen_reset(&s->g[t], &s->rng);
         tr->src = src + 1;
+        s->g[t].fill = s->fill;           /* JUKEBOX plays its fill while FILL is held */
         if (gen) acc = gen_step(&s->g[t], p, t, pt, tr->k, &s->rng, &g);
         else st = &pt->steps[step];
         if (gen && s->print == t + 1 && tr->pat == s->print_pat && (s->printing || tr->k == 0)) {   /* PRINT, from rank 0 */
             q_print *r = &s->pr[s->pr_w % SEQ_PRINT];
             r->st = g;
             if (acc & 15) r->st.flags |= SF_ACCENT;
-            if (acc & 0xF0 && g.note[1]) {      /* a ghost beside a part: left out (the step has one VEL) */
-                int j = __builtin_ctz((unsigned)acc >> 4 & 15);
-                for (; j < 3; j++) r->st.note[j] = r->st.note[j + 1];
-                r->st.note[3] = 0;
+            if (acc & 0xF0 && g.note[1]) {      /* ghosts beside a part: left out (the step has one VEL) */
+                int m = acc >> 4 & 15, k = 0;
+                for (int j = 0; j < 4; j++)
+                    if (g.note[j] && !(m >> j & 1)) r->st.note[k++] = g.note[j];
+                if (k)                          /* (all ghosts: kept, at their VEL) */
+                    while (k < 4) r->st.note[k++] = 0;
+                else
+                    r->st.note[0] = g.note[0], r->st.note[1] = g.note[1], r->st.note[2] = g.note[2], r->st.note[3] = g.note[3];
             }
             r->k = (uint8_t)tr->k;
             r->n = (uint8_t)len;

@@ -1,0 +1,100 @@
+# JUKEBOX: its pages (PART on a synth only), STYLE by name, PRESET through the styles, GRID (white keys the style,
+# black keys the groove on its notch), the dice keep SOURCE
+wait 600
+tap SEQ
+spin K4 10
+expect src 10
+expect page 1
+wait 100
+expect anim 15
+expect jstyle 0
+expect jvar 36
+expect jdens 64
+expect jchaos 0
+expect jfill 2
+expect jpart 0
+expect jnote 36
+spin K2 3
+expect jstyle 3
+spin K2 40
+expect jstyle 13
+spin K2 -40
+expect jstyle 0
+spin K3 -3
+expect jvar 33
+turn PRESET 1
+expect jstyle 1
+expect jvar 33
+turn PRESET -2
+expect jstyle 13
+spin K3 3
+wait 150
+shot jukebox_page.png
+turn SELECT 1
+expect page 2
+spin K1 -100
+expect jdens 0
+spin K2 5
+expect jchaos 5
+spin K3 -10
+expect jfill 0
+spin K3 10
+expect jfill 4
+wait 150
+shot jukebox_groove.png
+turn SELECT 1
+expect page 3
+spin K1 2
+expect jpart 2
+spin K2 -1
+expect jnote 35
+wait 150
+shot jukebox_part.png
+# GRID: white key 7 the style, black keys 3 and 8 the grooves on their notches
+turn SELECT -2
+expect page 1
+tap REC
+expect rec 1
+tapkey w6
+expect jstyle 6
+tapkey b2
+expect jvar 36
+tapkey b7
+expect jvar 127
+tap REC
+expect rec 0
+# the dice: STYLE, VARIATION, DENSITY, CHAOS, FILL drawn; SOURCE kept
+press REC
+key b5 down
+key b5 up
+release REC
+expect src 10
+# on a KIT: no PART page
+tap EDIT
+spin PRESET -30
+spin PRESET 24
+expect model 24
+tap SEQ
+expect src 10
+turn SELECT 5
+expect page 2
+# the scene playing, on a KIT: the grooves of the pads, the step at the arm; FILL 2: the second bar the fill's
+spin K1 64
+spin K3 -10
+spin K3 1
+expect jfill 1
+turn SELECT -1
+expect page 1
+spin K1 -20
+spin K1 2
+expect div 2
+tap REC
+tapkey w0
+tapkey b2
+tap REC
+tap PLAY
+wait 1300
+shot jukebox_scene.png
+wait 1500
+shot jukebox_fill.png
+tap PLAY

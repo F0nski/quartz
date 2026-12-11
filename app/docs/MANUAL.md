@@ -30,14 +30,14 @@ Pages of their own, beside this manual:
 - [Sequencer](sequencer.html): writing and recording STEP patterns, p-locks, REC held, random draws.
 - [Shortcuts](shortcuts.html): every held button and gesture on one page.
 - Models, by family: [Analog](synth-analog.html) · [FM](synth-fm.html) · [Tables](synth-tables.html) · [Spectral](synth-spectral.html) · [Chords](synth-chords.html) · [Voice](synth-voice.html) · [Noise](synth-noise.html) · [Physical](synth-physical.html) · [Drums](synth-drums.html).
-- Sources: [STEP](sequencer.html) · [ATLAS](source-atlas.html) · [FLEET](source-fleet.html) · [COLONY](source-colony.html) · [LOOM](source-loom.html) · [CADENCE](source-cadence.html) · [LATTICE](source-lattice.html) · [MOONS](source-moons.html) · [IMPROV](source-improv.html) · [CIPHER](source-cipher.html).
+- Sources: [STEP](sequencer.html) · [ATLAS](source-atlas.html) · [FLEET](source-fleet.html) · [COLONY](source-colony.html) · [LOOM](source-loom.html) · [CADENCE](source-cadence.html) · [LATTICE](source-lattice.html) · [MOONS](source-moons.html) · [IMPROV](source-improv.html) · [CIPHER](source-cipher.html) · [JUKEBOX](source-jukebox.html).
 
 ---
 
 ## 1. Overview
 
 QUARTZ has four tracks. Each track has a sound, which is one of 24 models (21 synths and 3 drums) or a kit of 16
-drum pads, and eight patterns. A pattern takes its notes from a source: STEP is a step sequencer you write yourself, and the nine
+drum pads, and eight patterns. A pattern takes its notes from a source: STEP is a step sequencer you write yourself, and the ten
 others generate notes as they play (section 9). You can always play the current track on the keys, whatever its
 source.
 
@@ -50,7 +50,7 @@ an animated *scene* that moves with the sound and with every knob.
 | Track | One of the four parts, 1–4. ALGORITHM picks the current one. |
 | Sound | What a track sounds like: a model (EDIT) shaped by ENV, LFO, ARP and FX. |
 | Pattern | P1–P8, eight per track. A track plays one pattern at a time. |
-| Source | Where a pattern's notes come from: STEP, ATLAS, FLEET, COLONY, LOOM, CADENCE, LATTICE, MOONS, IMPROV or CIPHER. |
+| Source | Where a pattern's notes come from: STEP, ATLAS, FLEET, COLONY, LOOM, CADENCE, LATTICE, MOONS, IMPROV, CIPHER or JUKEBOX. |
 | Step | One of a STEP pattern's 64 places, 16 per page of the grid. |
 | P-lock | A knob's value stored on a single step. |
 | Scene | The four patterns playing and the mutes, kept together. Eight per project. |
@@ -566,20 +566,21 @@ few recipes.
 | [MOONS](source-moons.html) | Moons on orbits, each playing as it passes. |
 | [IMPROV](source-improv.html) | An improviser that learns a phrase from you. |
 | [CIPHER](source-cipher.html) | Bytebeat: a formula of time per step decides the rhythm, the accent and the note. |
+| [JUKEBOX](source-jukebox.html) | Drum grooves written by hand: 14 styles, 8 grooves each and a fill. |
 
 What the generative sources (all but STEP) share:
 
 - They play at the pattern's DIV, with the project's swing. Their notes go through the arpeggiator, the mutes and
   the scenes like a STEP pattern's.
-- A loop is 16 steps (ATLAS, FLEET and CIPHER their LEN): a pattern change waits for its end, and a song entry counts it.
+- A loop is 16 steps (ATLAS, FLEET and CIPHER their LEN, JUKEBOX 32): a pattern change waits for its end, and a song entry counts it.
 - SEQ held and black key 5 twice PRINTs the next loop into STEP steps ([Patterns](#patterns)).
-- Without REC, the keys play the track. REC writes nothing in them, except LOOM, CADENCE and LATTICE, which have a
+- Without REC, the keys play the track. REC writes nothing in them, except LOOM, CADENCE, LATTICE and JUKEBOX, which have a
   GRID of their own, and IMPROV, which listens.
 - PRESET always does something useful for the source: each source's page says what.
 - On a synth track, setting SOURCE to CADENCE, LATTICE, MOONS or IMPROV raises POLY to 3 if it is lower, so their
   chords sound.
 - COLONY, LOOM, CADENCE, LATTICE, MOONS and CIPHER count in degrees of GLO's scale, up from their NOTE brought into the
-  scale. FLEET has its own allowed notes; ATLAS plays a fixed NOTE; IMPROV plays the notes it learnt.
+  scale. FLEET has its own allowed notes; ATLAS and JUKEBOX play a fixed NOTE; IMPROV plays the notes it learnt.
 
 ### STEP
 
@@ -732,6 +733,7 @@ QUARTZ is made by f0nski. It stands on the work of others: code it runs, and ide
 | The scenes' look | Rez (idea) | United Game Artists (Tetsuya Mizuguchi), 2001 | — | [Wikipedia](https://en.wikipedia.org/wiki/Rez_%28video_game%29) |
 | CHLADNI's name and scene | Chladni figures (idea) | Ernst Chladni, 1787 | — | [Wikipedia](https://en.wikipedia.org/wiki/Ernst_Chladni#Chladni_figures) |
 | CIPHER | Bytebeat (idea) | viznut, 2011 | — | [post](http://countercomplex.blogspot.com/2011/10/algorithmic-symphonies-from-one-line-of.html) |
+| JUKEBOX | Each style's reference rhythms (idea): the Amen break, the clave, the one drop, 2-step, Planet Rock | — | — | [JUKEBOX](source-jukebox.html) |
 | CADENCE, MOONS, the scenes | QUARTZ's own | f0nski | GPL-3.0 | — |
 | The platform | fm1-base, on felucca-bsp | Charles Vestal; Leo Kuroshita (Hügelton Instruments) | MPL-2.0 | [fm1-base](https://github.com/charlesvestal/fm1-base) |
 

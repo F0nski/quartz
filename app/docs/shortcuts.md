@@ -145,4 +145,4 @@ Black keys are numbered 1–11 and white keys 1–16 from the left; `#3` is blac
 The generative sources have their own gestures in GRID and with PRESET, on their pages: [ATLAS](source-atlas.html) ·
 [FLEET](source-fleet.html) · [COLONY](source-colony.html) · [LOOM](source-loom.html) ·
 [CADENCE](source-cadence.html) · [LATTICE](source-lattice.html) · [MOONS](source-moons.html) ·
-[IMPROV](source-improv.html) · [CIPHER](source-cipher.html).
+[IMPROV](source-improv.html) · [CIPHER](source-cipher.html) · [JUKEBOX](source-jukebox.html).

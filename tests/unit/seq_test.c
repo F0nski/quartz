@@ -1798,6 +1798,122 @@ static void kit_default_char(void)
             assert(P.kit[t][k].chr == (k >= 9 && k <= 11 ? 127 : 0));
 }
 
+/* JUKEBOX's notes in the events of step k's frames [at16(n), at16(n + 1)): bit pad */
+static uint32_t juke_played(int n)
+{
+    uint32_t m = 0;
+    for (int i = 0; i < NEV; i++)
+        if (EV[i].e.on && (int64_t)EV[i].at >= at16(n, -1000) && (int64_t)EV[i].at < at16(n + 1, -1000))
+            m |= 1u << (EV[i].e.note - KIT_NOTE);
+    return m;
+}
+
+static uint32_t juke_written(int style, int g, int s)
+{
+    uint32_t m = 0;
+    for (int i = 0, c = 0; i < JUKE[style][g].n && c < 3; i++)
+        if (JUKE[style][g].lane[i].lev[s >> 2] >> 2 * (s & 3) & 3) m |= 1u << JUKE[style][g].lane[i].pad, c++;
+    return m;
+}
+
+/* FILL held on a JUKEBOX track with its FILL OFF: the fill from the next step, the groove again at release */
+static void juke_fill_held(void)
+{
+    setup();
+    P.sound[0].model = M_KIT;
+    P.swing = 50;
+    q_pattern *pt = &P.pat[0][0];
+    pt->src = SRC_JUKEBOX;
+    pt->jukebox = (q_jukebox){ 0, 0, 64, 0, 0, 0, 36 };
+    seq_start(&S, &P, 0);
+    run_to((uint64_t)at16(3, 600));
+    S.fill = 1;
+    run_to((uint64_t)at16(12, 600));
+    S.fill = 0;
+    run_to((uint64_t)at16(24, 0));
+    for (int n = 0; n < 22; n++) {
+        uint32_t want = n >= 4 && n < 13 ? juke_written(0, 8, n & 15) : juke_written(0, 0, n);
+        assert(juke_played(n) == want);
+    }
+}
+
+/* PRINT of a JUKEBOX loop with ghosts beside other hits: the hits kept, the ghosts beside them left out */
+static void print_juke_ghosts(void)
+{
+    q_print r[32];
+    uint32_t seen = 0;
+    int n = 0, beside = 0;
+    setup();
+    P.sound[0].model = M_KIT;
+    P.swing = 50;
+    q_pattern *pt = &P.pat[0][0];
+    pt->src = SRC_JUKEBOX;
+    pt->jukebox = (q_jukebox){ 2, 127, 64, 0, 0, 0, 36 };     /* BREAKS 8: snare ghosts beside the hats */
+    seq_start(&S, &P, 0);
+    seq_print(&S, 0, 0);
+    while (T < (uint64_t)at16(70, 0)) {
+        run(1);
+        while (n < 32 && seq_printed(&S, &seen, &r[n])) n++;
+    }
+    assert(n == 32);
+    for (int k = 0; k < 32; k++) {
+        int notes = 0, ghosts = 0;
+        for (int i = 0; i < JUKE[2][7].n; i++) {
+            int l = JUKE[2][7].lane[i].lev[k >> 2] >> 2 * (k & 3) & 3;
+            notes += !!l, ghosts += l == 1;
+        }
+        if (notes > 3) continue;
+        for (int i = 0; i < 4 && r[k].st.note[i]; i++) {
+            int pad = r[k].st.note[i] - KIT_NOTE, l = 0;
+            for (int j = 0; j < JUKE[2][7].n; j++)
+                if (JUKE[2][7].lane[j].pad == pad) l = JUKE[2][7].lane[j].lev[k >> 2] >> 2 * (k & 3) & 3;
+            if (ghosts < notes) assert(l >= 2);
+        }
+        if (ghosts && ghosts < notes) beside++;
+        if (ghosts == notes && notes) assert(r[k].st.vel >= 10 && r[k].st.vel <= 40);
+    }
+    assert(beside >= 2);
+}
+
+/* PRINT of steps whose notes are all ghosts (HOUSE groove 4, step 32: the kick and the hat): kept, at the ghosts' VEL */
+static void print_juke_all_ghosts(void)
+{
+    q_print r[32];
+    uint32_t seen = 0;
+    int n = 0;
+    setup();
+    P.sound[0].model = M_KIT;
+    q_pattern *pt = &P.pat[0][0];
+    pt->src = SRC_JUKEBOX;
+    pt->jukebox = (q_jukebox){ 0, 54, 64, 0, 0, 0, 36 };
+    seq_start(&S, &P, 0);
+    seq_print(&S, 0, 0);
+    while (T < (uint64_t)at16(70, 0)) {
+        run(1);
+        while (n < 32 && seq_printed(&S, &seen, &r[n])) n++;
+    }
+    assert(n == 32);
+    assert(r[31].st.note[0] == KIT_NOTE + 0 && r[31].st.note[1] == KIT_NOTE + 2 && !r[31].st.note[2]);
+    assert(r[31].st.vel >= 10 && r[31].st.vel <= 40);
+}
+
+/* FILL 4 counts bars from PLAY: two JUKEBOX patterns taking turns every loop still play the fill on bar 4 */
+static void juke_fill_over_pattern_changes(void)
+{
+    setup();
+    P.sound[0].model = M_KIT;
+    P.swing = 50;
+    for (int i = 0; i < 2; i++) {
+        P.pat[0][i].src = SRC_JUKEBOX;
+        P.pat[0][i].jukebox = (q_jukebox){ 0, 0, 64, 0, 2, 0, 36 };
+    }
+    seq_start(&S, &P, 0);
+    run_to((uint64_t)at16(8, 0));
+    P.pattern[0] = 1;                            /* from step 33 */
+    run_to((uint64_t)at16(64, 0));
+    for (int k = 48; k < 62; k++) assert(juke_played(k) == juke_written(0, 8, k & 15));
+}
+
 int main(void)
 {
     kit_default_char();
@@ -1863,6 +1979,10 @@ int main(void)
     grids_ghost_velocity();
     pad_mutes();
     print_ghost();
+    juke_fill_held();
+    print_juke_ghosts();
+    print_juke_all_ghosts();
+    juke_fill_over_pattern_changes();
     scene_launch_step_to_grids();
     scene_then_project_copy_is_no_request();
     song_advances_and_loops();

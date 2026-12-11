@@ -440,6 +440,33 @@ wait 2300
 shot source-cipher-kit.png
 tap PLAY
 
+# JUKEBOX (source-jukebox.md): a new project, track 1 a KIT on JUKEBOX playing, its GROOVE page, then on a synth: PART
+reboot
+wait 600
+tap EDIT
+spin PRESET -30
+spin PRESET 24
+expect model 24
+tap SEQ
+spin K4 10
+expect src 10
+tap PLAY
+wait 2300
+shot source-jukebox.png
+turn SELECT 1
+wait 300
+shot source-jukebox-groove.png
+tap PLAY
+tap EDIT
+spin PRESET -30
+tap SEQ
+turn SELECT 1
+expect page 3
+tap PLAY
+wait 2300
+shot source-jukebox-part.png
+tap PLAY
+
 # 6. Sound: EDIT held, the model's presets (last: the shots above keep their timing)
 tap EDIT
 spin PRESET -30
