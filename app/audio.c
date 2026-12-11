@@ -206,7 +206,7 @@ int audio_notes(int track, uint32_t *seen, uint8_t *out, uint32_t *in_ms, int ma
 }
 void audio_punch(uint16_t mask) { punch_held = mask; }
 void audio_fill(int on) { fill_held = (uint8_t)(on != 0); }
-void audio_transpose(int d, int degrees) { transpose_v = (int16_t)(d & 0xFF | degrees << 8); }
+void audio_transpose(int d, int degrees) { transpose_v = (int16_t)((d & 0xFF) | degrees << 8); }
 int audio_pattern(int track) { return seq_pattern(&seq, track); }
 int audio_song_entry(void) { return seq_song_entry(&seq); }
 void audio_rec(int on) { recording = on; }
