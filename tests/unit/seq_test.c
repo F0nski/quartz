@@ -1914,6 +1914,210 @@ static void juke_fill_over_pattern_changes(void)
     for (int k = 48; k < 62; k++) assert(juke_played(k) == juke_written(0, 8, k & 15));
 }
 
+/* FOLLOW: the lowest note-on of a track in step k (from frame FB), 0 none, and its velocity and flags */
+static uint64_t FB;
+static const q_event *follow_ev(int track, int k)
+{
+    const q_event *e = 0;
+    for (int i = 0; i < NEV; i++)
+        if (EV[i].e.on && EV[i].e.track == track && (int64_t)(EV[i].at - FB) >= at16(k, -1000) &&
+            (int64_t)(EV[i].at - FB) < at16(k + 1, -1000) && (!e || EV[i].e.note < e->note))
+            e = &EV[i].e;
+    return e;
+}
+static int follow_note(int track, int k) { const q_event *e = follow_ev(track, k); return e ? e->note : 0; }
+
+/* a clean project: every track a synth, no step on; step k of track t's pattern 0 on with notes a, b, c */
+static void follow_setup(void)
+{
+    setup();
+    for (int t = 0; t < Q_TRACKS; t++) {
+        P.sound[t].model = 8;
+        for (int i = 0; i < Q_STEPS; i++) P.pat[t][0].steps[i].flags = 0;
+    }
+    FB = 0;
+}
+static void follow_step(int t, int k, int a, int b, int c)
+{
+    q_step *st = &P.pat[t][0].steps[k];
+    st->flags = SF_ON;
+    st->note[0] = (uint8_t)a; st->note[1] = (uint8_t)b; st->note[2] = (uint8_t)c; st->note[3] = 0;
+}
+static void follow_start(void) { seq_start(&S, &P, 0); }
+
+/* E minor on T1; T2's C2 steps play E2 */
+static void follow_root_octave(void)
+{
+    follow_setup();
+    follow_step(0, 0, 64, 67, 71);
+    for (int k = 0; k < 16; k += 4) follow_step(1, k, 36, 0, 0);
+    P.pat[1][0].follow = 1;
+    follow_start();
+    run_to((uint64_t)at16(16, 0));
+    for (int k = 0; k < 16; k += 4) assert(follow_note(1, k) == 40);
+}
+
+/* C/E: the root C, in the octave of the step's A1 (C2..B2 starts at 36) */
+static void follow_inversion(void)
+{
+    follow_setup();
+    follow_step(0, 0, 52, 55, 60);
+    follow_step(1, 4, 45, 0, 0);
+    P.pat[1][0].follow = 1;
+    follow_start();
+    run_to((uint64_t)at16(8, 0));
+    assert(follow_note(1, 4) == 36);
+}
+
+/* the leader on T3, the follower on T1: on the step both play, the new chord */
+static void follow_same_step_lower_track(void)
+{
+    follow_setup();
+    follow_step(2, 0, 60, 64, 67);
+    follow_step(2, 8, 57, 60, 64);
+    follow_step(0, 0, 36, 0, 0);
+    follow_step(0, 8, 36, 0, 0);
+    P.pat[0][0].follow = 3;
+    follow_start();
+    run_to((uint64_t)at16(16, 0));
+    assert(follow_note(0, 0) == 36 && follow_note(0, 8) == 45);
+}
+
+/* nothing played by the leader yet: the follower's own notes */
+static void follow_nothing_yet(void)
+{
+    follow_setup();
+    follow_step(0, 8, 62, 0, 0);
+    follow_step(1, 0, 36, 0, 0);
+    follow_step(1, 8, 36, 0, 0);
+    P.pat[1][0].follow = 1;
+    follow_start();
+    run_to((uint64_t)at16(16, 0));
+    assert(follow_note(1, 0) == 36 && follow_note(1, 8) == 38);
+}
+
+/* a muted leader still leads */
+static void follow_leader_muted(void)
+{
+    follow_setup();
+    follow_step(0, 0, 64, 0, 0);
+    follow_step(1, 4, 36, 0, 0);
+    P.pat[1][0].follow = 1;
+    P.mute = 1;
+    follow_start();
+    run_to((uint64_t)at16(8, 0));
+    assert(!follow_note(0, 0) && follow_note(1, 4) == 40);
+}
+
+/* a KIT leads nothing; a KIT follows nothing */
+static void follow_kit_leader(void)
+{
+    follow_setup();
+    P.sound[0].model = M_KIT;
+    follow_step(0, 0, KIT_NOTE + 1, 0, 0);
+    follow_step(1, 4, 36, 0, 0);
+    P.pat[1][0].follow = 1;
+    follow_start();
+    run_to((uint64_t)at16(8, 0));
+    assert(follow_note(1, 4) == 36);
+}
+static void follow_kit_follower_ignored(void)
+{
+    follow_setup();
+    P.sound[1].model = M_KIT;
+    follow_step(0, 0, 64, 0, 0);
+    follow_step(1, 4, KIT_NOTE + 2, 0, 0);
+    P.pat[1][0].follow = 1;
+    follow_start();
+    run_to((uint64_t)at16(8, 0));
+    assert(follow_note(1, 4) == KIT_NOTE + 2);
+}
+
+/* two tracks following each other: both keep playing */
+static void follow_mutual(void)
+{
+    follow_setup();
+    follow_step(0, 0, 64, 0, 0);
+    follow_step(1, 0, 36, 0, 0);
+    P.pat[0][0].follow = 2;
+    P.pat[1][0].follow = 1;
+    follow_start();
+    run_to((uint64_t)at16(64, 0));
+    for (int b = 0; b < 4; b++) assert(follow_note(0, 16 * b) && follow_note(1, 16 * b));
+    assert(follow_note(0, 48) == 64 && follow_note(1, 48) == 40);
+}
+
+/* an accented step: its root accented; a step of ghosts (JUKEBOX HOUSE 4, step 32 on a synth): at the ghosts' VEL */
+static void follow_keeps_accent(void)
+{
+    follow_setup();
+    follow_step(0, 0, 64, 0, 0);
+    follow_step(1, 4, 36, 43, 0);
+    P.pat[1][0].steps[4].flags |= SF_ACCENT;
+    P.pat[1][0].follow = 1;
+    follow_start();
+    run_to((uint64_t)at16(8, 0));
+    const q_event *e = follow_ev(1, 4);
+    assert(e && e->note == 40 && (e->flags & EV_ACCENT));
+    for (int i = 0; i < NEV; i++) assert(!(EV[i].e.on && EV[i].e.track == 1 && EV[i].e.note == 43));
+
+    follow_setup();
+    follow_step(0, 0, 64, 0, 0);
+    q_pattern *pt = &P.pat[1][0];
+    pt->src = SRC_JUKEBOX;
+    pt->jukebox = (q_jukebox){ 0, 54, 64, 0, 0, 0, 36 };
+    pt->follow = 1;
+    P.swing = 50;
+    follow_start();
+    run_to((uint64_t)at16(32, 0));
+    e = follow_ev(1, 31);
+    assert(e && e->note == 40 && e->vel <= 40);
+}
+
+/* PRINT of a following generator: its steps hold the roots */
+static void follow_print(void)
+{
+    q_print r[32];
+    uint32_t seen = 0;
+    int n = 0;
+    follow_setup();
+    follow_step(0, 0, 64, 0, 0);
+    q_pattern *pt = &P.pat[1][0];
+    pt->src = SRC_JUKEBOX;
+    pt->jukebox = (q_jukebox){ 0, 0, 64, 0, 0, 0, 36 };
+    pt->follow = 1;
+    follow_start();
+    seq_print(&S, 1, 0);
+    while (T < (uint64_t)at16(70, 0)) {
+        run(1);
+        while (n < 32 && seq_printed(&S, &seen, &r[n])) n++;
+    }
+    assert(n == 32);
+    int on = 0;
+    for (int k = 0; k < 32; k++)
+        if (r[k].st.flags & SF_ON) on++, assert(r[k].st.note[0] == 40 && !r[k].st.note[1]);
+    assert(on);
+}
+
+/* PLAY again: the leader's chord forgotten */
+static void follow_reset_at_play(void)
+{
+    follow_setup();
+    follow_step(0, 0, 64, 0, 0);
+    follow_step(1, 4, 36, 0, 0);
+    P.pat[1][0].follow = 1;
+    follow_start();
+    run_to((uint64_t)at16(8, 0));
+    assert(follow_note(1, 4) == 40);
+    q_event out[Q_TRACKS * SEQ_QUEUE]; int n = 0;
+    seq_stop(&S, out, &n);
+    P.pat[0][0].steps[0].flags = 0;
+    FB = T;
+    seq_start(&S, &P, 0);
+    run_to(T + (uint64_t)at16(8, 0));
+    assert(follow_note(1, 4) == 36);
+}
+
 int main(void)
 {
     kit_default_char();
@@ -1983,6 +2187,17 @@ int main(void)
     print_juke_ghosts();
     print_juke_all_ghosts();
     juke_fill_over_pattern_changes();
+    follow_root_octave();
+    follow_inversion();
+    follow_same_step_lower_track();
+    follow_nothing_yet();
+    follow_leader_muted();
+    follow_kit_leader();
+    follow_kit_follower_ignored();
+    follow_mutual();
+    follow_keeps_accent();
+    follow_print();
+    follow_reset_at_play();
     scene_launch_step_to_grids();
     scene_then_project_copy_is_no_request();
     song_advances_and_loops();
