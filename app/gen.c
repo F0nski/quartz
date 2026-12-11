@@ -1030,13 +1030,16 @@ static int juke_shape(const q_jukebox *j, int lv, int w, int pad, int step, uint
     return lv;
 }
 
+/* the groove after the blend: the next one on a notch, else the one after the two blended (the last at the end) */
+static int juke_above(int k, int f) { return !f ? k + 1 : k + 2 < JUKE_GROOVES ? k + 2 : JUKE_GROOVES - 1; }
+
 int gen_juke_level(const q_jukebox *j, int pad, int step, uint32_t seed)
 {
     const q_juke_groove *gs = JUKE[j->style];
     int f, k = juke_k(j->var, &f), w = juke_w(pad, step, j->style, k);
     int lo = juke_lev(&gs[k], pad, step), hi = juke_lev(&gs[k + 1], pad, step), lv = f > w ? hi : lo;
-    if (j->dens > 64 && !lv && juke_lev(&gs[k + 2 < JUKE_GROOVES ? k + 2 : JUKE_GROOVES - 1], pad, step) && (j->dens - 64) * 256 > w * 63)
-        lv = 1;                         /* above 64: the groove above's cases come in as ghosts, all in at 127 */
+    if (j->dens > 64 && !lv && juke_lev(&gs[juke_above(k, f)], pad, step) && (j->dens - 64) * 256 > w * 63)
+        lv = 1;                         /* above 64: the next groove's cases come in as ghosts, all in at 127 */
     return juke_shape(j, lv, w, pad, step, seed, lo || hi);
 }
 
@@ -1060,23 +1063,25 @@ static uint32_t juke_pads(const q_juke_groove *g)
 static int jukebox_step(q_gen *g, const q_project *p, int track, const q_pattern *pt, int k, uint32_t *rng, q_step *st)
 {
     const q_jukebox *j = &pt->jukebox;
-    if (!g->juke_n) g->juke_n = (uint32_t)k;   /* SOURCE changed while playing: from the loop's start */
+    if ((g->juke_n & (JUKE_STEPS - 1u)) != (uint32_t)k)   /* SOURCE or DIV changed while playing: the bars follow k */
+        g->juke_n = (g->juke_n & ~(JUKE_STEPS - 1u)) + (uint32_t)k;
     uint32_t n = g->juke_n++;
     int step = k % JUKE_STEPS, f, kk = juke_k(j->var, &f);
     if (step == 0 || !g->juke_seed) g->juke_seed = gen_rand(rng) | 1;
     int bar = (int)(n / 16), N = 1 << j->fill, fill = g->fill || (j->fill && bar % N == N - 1);
     const q_juke_groove *gs = JUKE[j->style], *fg = &gs[JUKE_GROOVES];
     uint32_t pads = fill ? juke_pads(fg) : juke_pads(&gs[kk]) | juke_pads(&gs[kk + 1])
-                                           | (j->dens > 64 ? juke_pads(&gs[kk + 2 < JUKE_GROOVES ? kk + 2 : JUKE_GROOVES - 1]) : 0);
+                                           | (j->dens > 64 ? juke_pads(&gs[juke_above(kk, f)]) : 0);
     int kit = p->sound[track].model == M_KIT, acc = 0, nn = 0, gvel = 0, top = 0, ghosts = 0;
     for (int pad = 0; pad < 16 && nn < 3; pad++) {
         if (!(pads >> pad & 1)) continue;
         int w = juke_w(pad, step, j->style, fill ? JUKE_GROOVES : kk);
         int lv = fill ? gen_juke_fill_level(j, pad, step, g->juke_seed) : gen_juke_level(j, pad, step, g->juke_seed);
         if (!lv) continue;
+        if (!kit && JUKE_PART[pad] != j->part) continue;   /* a synth: PART's pads only */
         if (lv == 1 && !gvel) gvel = 10 + 30 * w / 255;     /* 10..40: as ATLAS's GHOST */
         if (!kit) {
-            if (JUKE_PART[pad] == j->part && lv > top) top = lv;
+            if (lv > top) top = lv;
             continue;
         }
         if (lv == 3) acc |= 1 << nn;

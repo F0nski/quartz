@@ -2017,7 +2017,7 @@ static void juke_density(void)
                 q_jukebox j = { 0, (uint8_t)NOTCH[k], 0, 0, 0, 0, 36 };
                 assert(gen_juke_level(&j, pad, s, 1) == (w == 3 ? 3 : 0));
                 j.dens = 127;
-                assert(gen_juke_level(&j, pad, s, 1) == (w ? w : groove_lev(0, k + 2 < 8 ? k + 2 : 7, pad, s) ? 1 : 0));
+                assert(gen_juke_level(&j, pad, s, 1) == (w ? w : groove_lev(0, k + 1, pad, s) ? 1 : 0));
                 j.dens = 32;                                /* the ghosts out, the hits kept */
                 assert(gen_juke_level(&j, pad, s, 1) == (w == 1 ? 0 : w));
             }
@@ -2138,6 +2138,45 @@ static void juke_all_grooves_valid(void)
     assert(gen_loop(juke_setup(M_KIT)) == 32);
 }
 
+/* k jumps (DIV changed while playing): the bars follow k, the fill on its own bar */
+static void juke_realigns_on_jump(void)
+{
+    q_pattern *pt = juke_setup(M_KIT);
+    pt->jukebox.var = 0;
+    pt->jukebox.fill = 1;                        /* every 2 bars: steps 16-31 */
+    q_step st; int acc;
+    for (int k = 0; k < 6; k++) played(pt, k, &st, &acc);
+    for (int k = 20; k < 32; k++) {
+        played(pt, k, &st, &acc);
+        assert(same_notes(&st, 0, 8, k & 15));
+    }
+}
+
+/* DENSITY 127 on a notch: the next groove's cases come in as ghosts */
+static void juke_density_next_groove(void)
+{
+    for (int k = 0; k < 7; k++)
+        for (int pad = 0; pad < 16; pad++)
+            for (int s = 0; s < 32; s++) {
+                q_jukebox j = { 0, (uint8_t)NOTCH[k], 127, 0, 0, 0, 36 };
+                int w = groove_lev(0, k, pad, s), nx = groove_lev(0, k + 1, pad, s);
+                assert(gen_juke_level(&j, pad, s, 1) == (w ? w : nx ? 1 : 0));
+            }
+}
+
+/* a synth: the ghost's velocity is its part's (the hat's), not another pad's */
+static void juke_synth_ghost_vel(void)
+{
+    q_pattern *pt = juke_setup(8);
+    pt->jukebox.var = 54;                        /* HOUSE 4: step 32, the kick and the hat ghosts */
+    pt->jukebox.part = 2;                        /* HAT: the hat's ghost, not the kick's before it */
+    q_step st; int acc;
+    played(pt, 31, &st, &acc);
+    assert(st.note[0] == 36 && (acc >> 4 & 1));
+    assert(juke_w(0, 31, 0, 3) * 30 / 255 != juke_w(2, 31, 0, 3) * 30 / 255);
+    assert((acc >> 8) == 10 + 30 * juke_w(2, 31, 0, 3) / 255);
+}
+
 int main(void)
 {
     juke_notch_exact();
@@ -2149,6 +2188,9 @@ int main(void)
     juke_fill_every_n();
     juke_lines_up_on_k();
     juke_all_grooves_valid();
+    juke_realigns_on_jump();
+    juke_density_next_groove();
+    juke_synth_ghost_vel();
     grids_accent_pad();
     grids_ghost();
     grids_ghost_beside();

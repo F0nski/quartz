@@ -805,3 +805,8 @@ ELECTRO	electro
 6/8	six of eight
 7/8	seven of eight
 8/8	eight of eight
+BAR	bar
+FILL /2	fill every two
+FILL /4	fill every four
+FILL /8	fill every eight
+FILL /16	fill every sixteen

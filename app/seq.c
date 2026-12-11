@@ -724,7 +724,11 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
         }
         if (!due(&tr->x, end, src == SRC_MARBLES)) return;
         if (wrap) {                     /* the pattern and its path are taken at the wrap */
-            if (tr->want != tr->pat) gen_reset(&s->g[t], &s->rng), tr->src = src + 1;   /* (a new pattern: reset once) */
+            if (tr->want != tr->pat) {   /* (a new pattern: reset once; JUKEBOX's bars still count from PLAY) */
+                uint32_t jn = s->g[t].juke_n;
+                gen_reset(&s->g[t], &s->rng), tr->src = src + 1;
+                s->g[t].juke_n = jn;
+            }
             tr->loops = tr->want != tr->pat ? 0 : tr->loops + 1;
             tr->pat = tr->want;
             tr->path = pt->path;
@@ -757,7 +761,7 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
             if (acc & 0xF0 && g.note[1]) {      /* ghosts beside a part: left out (the step has one VEL) */
                 int m = acc >> 4 & 15, k = 0;
                 for (int j = 0; j < 4; j++)
-                    if (!(m >> j & 1)) r->st.note[k++] = g.note[j];
+                    if (g.note[j] && !(m >> j & 1)) r->st.note[k++] = g.note[j];
                 if (k)                          /* (all ghosts: kept, at their VEL) */
                     while (k < 4) r->st.note[k++] = 0;
                 else

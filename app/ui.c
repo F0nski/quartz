@@ -3721,9 +3721,9 @@ static void view_now(q_view *v)
         if (pid == P_CIPHER || pid == P_CIPHERK || pid == P_CPARAM || pid == P_CTIME)
             v->scene.anim = 14;                 /* scene_cipher.c; ui_frame fills its view */
         if (pid == P_MIMIC || pid == P_LOOP)
-            v->scene.anim = 13;
+            v->scene.anim = 13;                 /* scene_mimic.c; ui_frame fills its view */
         if (pid == P_JUKEBOX || pid == P_GROOVE || pid == P_PART)
-            v->scene.anim = 15;                 /* scene_jukebox.c; ui_frame fills its view */                 /* scene_mimic.c; ui_frame fills its view */
+            v->scene.anim = 15;                 /* scene_jukebox.c; ui_frame fills its view */
         if (pid == P_MARBLES || pid == P_T || pid == P_X) {
             v->scene.anim = 3;
             v->scene.v[0] = t->marbles.spread;
