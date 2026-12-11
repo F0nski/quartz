@@ -4904,7 +4904,7 @@ int ui_expect(const char *what, int *got)
         }
         }
     } else if (!strncmp(what, "lock_", 5)) {     /* lock_P_N: LK_* P's lock on step N, -1 none */
-        int i = n >= 0 && n <= LK_PUNCH_HI && m >= 1 && m <= Q_STEPS ? lock_find(t, m - 1, n) : -1;
+        int i = n >= 0 && n <= LK_TPUNCH_HI && m >= 1 && m <= Q_STEPS ? lock_find(t, m - 1, n) : -1;
         *got = i < 0 ? -1 : (int8_t)t->locks[i].value;
     } else if (!strncmp(what, "scene_used_", 11)) *got = m >= 1 && m <= Q_SCENES ? ui.p->scene[m - 1].used : 0;
     else if (!strncmp(what, "song_scene_", 11)) *got = m >= 1 && m <= Q_SONG ? ui.p->song[m - 1].scene + 1 : 0;
