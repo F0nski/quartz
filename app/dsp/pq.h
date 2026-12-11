@@ -17,6 +17,7 @@ void pq_set_engine(int v, int model);                 /* 0..23 in Plaits' regist
 void pq_set_patch(int v, float harm, float timb, float morph, float decay, float glide); /* 0..1 */
 void pq_set_char(int v, float chr);                   /* a drum's mix, 0..1: 0 its main output, 1 its aux (the synthetic drum) */
 void pq_note_on(int v, float note, float vel);        /* MIDI note (tune included), vel 0..1 */
+float pq_vel(int v);                                  /* the last note-on's vel */
 void pq_note_off(int v);                              /* the gate falls; the level follows the ADSR's release (mod_note_off) */
 void pq_glide_to(int v, float note);                  /* new pitch, no trigger: slides over the voice's glide */
 void pq_render(int v, float *out, unsigned n);        /* adds n mono samples in [-1, 1): 16-bit frames, never NaN */

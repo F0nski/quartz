@@ -143,7 +143,7 @@ static int grids_step(q_gen *g, const q_project *p, int track, const q_pattern *
         if (level > 255) level = 255;
         if (level <= thr) {             /* GHOST: the part's near-hits, just under its density, softer the further under */
             if (i == gp && gr->dens[i] && level > thr - gw)
-                gvel = 15 + 55 * (level - thr + gw) / gw;
+                gvel = 10 + 30 * (level - thr + gw) / gw;   /* 10..40: 8 to 20 dB under a hit */
             continue;
         }
         if (!kit && i != GRIDS_VOICE(gr) - 1) continue;

@@ -45,7 +45,9 @@ void pq_set_patch(int v, float h, float t, float m, float d, float g)
 static float chr[PQ_VOICES];          /* the last pq_set_char of each voice */
 void pq_set_char(int v, float c) { chr[v] = c; }
 void pq_glide_to(int v, float note) { logc('g', v, note, 0); }
-void pq_note_on(int v, float note, float vel) { (void)vel; logc('n', v, note, 0); }
+static float VEL[Q_VOICES];
+void pq_note_on(int v, float note, float vel) { VEL[v] = vel; logc('n', v, note, 0); }
+float pq_vel(int v) { return VEL[v]; }
 void pq_note_off(int v) { logc('f', v, 0, 0); }
 void pq_render(int v, float *out, unsigned n)
 {
@@ -1324,6 +1326,20 @@ static void kit_pad_patch(void)
     assert(LR[0] - g <= 1 && g - LR[0] <= 1);
 }
 
+/* a pad's level follows its velocity, VEL 100 at the pad's LEVEL alone (Plaits' drums hardly do) */
+static void kit_velocity_level(void)
+{
+    kit_setup();
+    P.sound[0].level = 127;
+    event(0, KIT_NOTE + 4, 30, 1, 0, 0, 0);   /* RIM at VEL 30 */
+    block(256);
+    int v = track_slot(0);
+    assert(v >= 0);
+    block(256);
+    int32_t g = (int32_t)(0.01f * (float)(v + 1) * (90 / 127.0f * 0.25f * MODEL_GAIN[22]) * 0.3f * 8388607.0f);
+    assert(LR[0] - g <= 2 && g - LR[0] <= 2);
+}
+
 static void kit_engine_change_while_sounding(void)
 {
     kit_setup();
@@ -2190,6 +2206,7 @@ int main(void)
     kit_choke_same_engine();
     kit_three_engines_together();
     kit_pad_patch();
+    kit_velocity_level();
     kit_pad_char();
     kit_engine_change_while_sounding();
     kit_prepares_its_engines();

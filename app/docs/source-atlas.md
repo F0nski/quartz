@@ -52,7 +52,7 @@ The map has only three parts; on a kit, two settings draw more pads out of it.
   accent pads, BD's first (`-` for SAME), and the accented blocks get a white top.
 - **GHOST** (DENS page, K4) and **FOLLOW**: the part FOLLOW names (the snare or the hi-hat) also plays its near-hits,
   the steps that would sound with a little more density, softly on its own pad: the closer to its density, the louder
-  (velocity 15 to 70). GHOST sets how far under the density they reach; 0 plays none, and a part at DENS 0 has none.
+  (velocity 10 to 40, where a hit plays at 95). GHOST sets how far under the density they reach; 0 plays none, and a part at DENS 0 has none.
   They come and go with X, Y and CHAOS like the hits, and show as thin slabs under the stacks; a dot before a
   density line marks the part FOLLOW names, bright while GHOST is on. PRINT keeps a ghost note alone on its step, at
   its velocity, and leaves out one that shares a step with a part (a step has one VEL).

@@ -912,8 +912,9 @@ static void render_segment(void)
     for (int v = 0; v < Q_VOICES; v++)
         if (sounding(v)) {
             gain[v] = 0.25f * MODEL_GAIN[pool.v[v].model];   /* the track's LEVEL is qfx's */
-            if (vpad[v] >= 0)
-                gain[v] *= prj->kit[pool.v[v].track][vpad[v]].level / 127.0f;
+            if (vpad[v] >= 0)           /* a pad: its LEVEL, and the velocity, VEL 100 as before (Plaits' drums take the
+                                           velocity as a tone, hardly as a level: a ghost note would sound full) */
+                gain[v] *= prj->kit[pool.v[v].track][vpad[v]].level / 127.0f * pq_vel(v) * (127.0f / 100.0f);
             need2 |= v >= 3;
         }
     int rev = !rev_done;            /* the block's first segment carries the reverb */

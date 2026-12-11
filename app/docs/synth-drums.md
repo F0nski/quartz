@@ -114,6 +114,10 @@ changes its engine. A step held on the grid locks PAD's four knobs for its pads
 ([P-locks](sequencer.html#p-locks)). KIT's scene is the 16 pads, each with its engine, the one the knobs set lit, and a bar under each
 pad that shows its CHAR.
 
+A pad plays at its LEVEL scaled by the note's velocity, VEL 100 at LEVEL itself: a step at VEL 50 is half as loud
+(6 dB under), an accented one (velocity + 32) a little louder, and ATLAS's ghost notes sit well under its hits. The
+keys play at 100.
+
 CHAR mixes the two sounds each drum engine makes: 0 the analog one, 127 a synthetic take on the same drum (on HH, a
 ring-modulated noise instead of metallic squares), between them a blend.
 

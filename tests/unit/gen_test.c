@@ -119,7 +119,7 @@ static void grids_accent_pad(void)
 }
 
 /* GHOST: the part followed's near-hits, the levels in the GHOST x 8 just under its density's threshold, on its pad, at
-   15..70 by level; none when the part is silent (DENS 0) or GHOST is 0 */
+   10..40 by level; none when the part is silent (DENS 0) or GHOST is 0 */
 static void grids_ghost(void)
 {
     for (int hh = 0; hh < 2; hh++) {
@@ -135,9 +135,9 @@ static void grids_ghost(void)
                 assert(on && st.note[0] == KIT_NOTE + part && !(acc & 0xF0) && st.vel == 95);
                 hits++;
             } else if (lvl > 127 - 120) {
-                int vel = 15 + 55 * (lvl - 7) / 120;
+                int vel = 10 + 30 * (lvl - 7) / 120;
                 assert(on && st.note[0] == KIT_NOTE + part && st.note[1] == 0);
-                assert(acc == (1 << 4 | vel << 8) && st.vel == vel && vel >= 15 && vel <= 70);
+                assert(acc == (1 << 4 | vel << 8) && st.vel == vel && vel >= 10 && vel <= 40);
                 ghosts++;
             } else {
                 assert(!on && acc == 0);

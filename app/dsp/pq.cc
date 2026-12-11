@@ -124,6 +124,8 @@ extern "C" void pq_set_patch(int v, float harm, float timb, float morph, float d
   s.glide = tau > 0.0f ? 1.0f - expf(-1.0f / tau) : 1.0f;
 }
 
+extern "C" float pq_vel(int v) { return slots[v]->vel; }
+
 extern "C" void pq_note_on(int v, float note, float vel) {
   Slot& s = *slots[v];
   s.target = note;
