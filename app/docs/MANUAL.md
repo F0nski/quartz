@@ -28,6 +28,7 @@ goes through each page: the sounds, how to shape them, the sequencer, the patter
 Pages of their own, beside this manual:
 
 - [Sequencer](sequencer.html): writing and recording STEP patterns, p-locks, REC held, random draws.
+- [Shortcuts](shortcuts.html): every held button and gesture on one page.
 - Models, by family: [Analog](synth-analog.html) · [FM](synth-fm.html) · [Tables](synth-tables.html) · [Spectral](synth-spectral.html) · [Chords](synth-chords.html) · [Voice](synth-voice.html) · [Noise](synth-noise.html) · [Physical](synth-physical.html) · [Drums](synth-drums.html).
 - Sources: [STEP](sequencer.html) · [ATLAS](source-atlas.html) · [FLEET](source-fleet.html) · [COLONY](source-colony.html) · [LOOM](source-loom.html) · [CADENCE](source-cadence.html) · [LATTICE](source-lattice.html) · [MOONS](source-moons.html) · [IMPROV](source-improv.html) · [CIPHER](source-cipher.html).
 
@@ -145,7 +146,8 @@ p-lock in the pattern), `AGAIN: ERASE` (press again to start a new project), `AG
 
 Hold HOME, FX, SAVE, SEQ, ARP, SEL, REC, GLO or EDIT for more than 0.4 s: the scene makes room for a map of the keys. The keys
 that have a role are lit and named, and the combinations with other buttons are listed under them. The map follows
-your presses, so you can look up a shortcut and use it in the same gesture.
+your presses, so you can look up a shortcut and use it in the same gesture. The [Shortcuts](shortcuts.html) page lists
+them all, with the gestures that edit steps.
 
 ![HOME held: the keys 1–4 named MUTE T1 to T4, the keys 9–16 SCENE 1 to 8, and + SEL to store the scene](img/screen-layer.png "HOME's map, while HOME is held")
 
