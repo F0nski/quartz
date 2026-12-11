@@ -1944,8 +1944,211 @@ static void chord_names(void)
     assert(quality(chrom, 60, 0) < 0);
 }
 
+/* ---- JUKEBOX ---- */
+
+static const int NOTCH[8] = { 0, 18, 36, 54, 73, 91, 109, 127 };
+
+static int groove_lev(int style, int g, int pad, int step)
+{
+    const q_juke_groove *gr = &JUKE[style][g];
+    for (int i = 0; i < gr->n; i++)
+        if (gr->lane[i].pad == pad) return gr->lane[i].lev[step >> 2] >> 2 * (step & 3) & 3;
+    return 0;
+}
+
+/* groove g's notes on step s, as a KIT plays them: the 3 lowest pads */
+static int same_notes(const q_step *st, int style, int g, int s)
+{
+    int n = 0;
+    for (int pad = 0; pad < 16 && n < 3; pad++)
+        if (groove_lev(style, g, pad, s) && st->note[n++] != KIT_NOTE + pad) return 0;
+    return n == 4 || !st->note[n];
+}
+
+static q_pattern *juke_setup(int model)
+{
+    project_defaults(&P);
+    P.sound[0].model = model;
+    q_pattern *pt = &P.pat[0][0];
+    pt->src = SRC_JUKEBOX;
+    pt->jukebox.fill = 0;
+    memset(&G, 0, sizeof G);
+    return pt;
+}
+
+/* on a notch, the groove as written */
+static void juke_notch_exact(void)
+{
+    for (int st = 0; st < JUKE_STYLES; st++)
+        for (int k = 0; k < 8; k++) {
+            q_jukebox j = { (uint8_t)st, (uint8_t)NOTCH[k], 64, 0, 0, 0, 36 };
+            for (int pad = 0; pad < 16; pad++)
+                for (int s = 0; s < 32; s++) assert(gen_juke_level(&j, pad, s, 77) == groove_lev(st, k, pad, s));
+        }
+}
+
+/* the same settings, the same groove; between two notches, the cases taking the upper groove only grow */
+static void juke_blend_stable_monotone(void)
+{
+    for (int k = 0; k < 7; k++) {
+        int took[16][32] = { { 0 } };
+        for (int v = NOTCH[k]; v <= NOTCH[k + 1]; v++) {
+            q_jukebox j = { 2, (uint8_t)v, 64, 0, 0, 0, 36 };
+            for (int pad = 0; pad < 16; pad++)
+                for (int s = 0; s < 32; s++) {
+                    int l = gen_juke_level(&j, pad, s, 5), lo = groove_lev(2, k, pad, s), hi = groove_lev(2, k + 1, pad, s);
+                    assert(l == gen_juke_level(&j, pad, s, 5) && (l == lo || l == hi));
+                    if (lo != hi) {
+                        if (took[pad][s]) assert(l == hi);
+                        took[pad][s] = l == hi;
+                    }
+                }
+        }
+    }
+}
+
+/* DENSITY 64 changes nothing; 0 keeps only the accents; 127 adds every case of the groove above as a ghost */
+static void juke_density(void)
+{
+    for (int k = 0; k < 6; k++)
+        for (int pad = 0; pad < 16; pad++)
+            for (int s = 0; s < 32; s++) {
+                int w = groove_lev(0, k, pad, s);
+                q_jukebox j = { 0, (uint8_t)NOTCH[k], 0, 0, 0, 0, 36 };
+                assert(gen_juke_level(&j, pad, s, 1) == (w == 3 ? 3 : 0));
+                j.dens = 127;
+                assert(gen_juke_level(&j, pad, s, 1) == (w ? w : groove_lev(0, k + 2 < 8 ? k + 2 : 7, pad, s) ? 1 : 0));
+                j.dens = 32;                                /* the ghosts out, the hits kept */
+                assert(gen_juke_level(&j, pad, s, 1) == (w == 1 ? 0 : w));
+            }
+}
+
+/* CHAOS 0 is exact whatever the seed; at 127 the kick of the beats never moves */
+static void juke_chaos(void)
+{
+    q_jukebox j = { 0, 36, 64, 0, 0, 0, 36 };
+    for (uint32_t seed = 1; seed < 50; seed++)
+        for (int pad = 0; pad < 16; pad++)
+            for (int s = 0; s < 32; s++) assert(gen_juke_level(&j, pad, s, seed) == groove_lev(0, 2, pad, s));
+    j.chaos = 127;
+    int changed = 0;
+    for (uint32_t seed = 1; seed < 1000; seed++) {
+        for (int s = 0; s < 32; s += 4) assert(gen_juke_level(&j, 0, s, seed) == groove_lev(0, 2, 0, s));
+        for (int s = 0; s < 32; s++) changed += gen_juke_level(&j, 2, s, seed) != groove_lev(0, 2, 2, s);
+    }
+    assert(changed > 0);
+}
+
+/* a KIT: the pads written, lowest first, 95 and the accent and ghost bits; never more than 3 notes */
+static void juke_kit_step(void)
+{
+    q_pattern *pt = juke_setup(M_KIT);
+    pt->jukebox.var = 18;                       /* HOUSE groove 2 */
+    for (int k = 0; k < 32; k++) {
+        q_step st; int acc, n = 0, want[16], nw = 0;
+        for (int pad = 0; pad < 16; pad++) if (groove_lev(0, 1, pad, k)) want[nw++] = pad;
+        int on = played(pt, k, &st, &acc);
+        assert(!!on == !!nw);
+        for (; n < 4 && st.note[n]; n++) {
+            int pad = st.note[n] - KIT_NOTE, l = groove_lev(0, 1, pad, k);
+            assert(n < 3 && pad == want[n]);
+            assert(!!(acc >> n & 1) == (l == 3) && !!(acc >> (4 + n) & 1) == (l == 1));
+            if (l == 1) assert((acc >> 8) >= 10 && (acc >> 8) <= 40);
+        }
+        if (on) assert(st.vel == 95 || (acc & 0xF0) == (((1 << n) - 1) << 4));
+    }
+}
+
+/* a synth: only PART's pads, at NOTE */
+static void juke_synth_part(void)
+{
+    static const uint16_t PART[4] = { 1 << 0 | 1 << 9, 1 << 1 | 1 << 4 | 1 << 5 | 1 << 10, 1 << 2 | 1 << 3 | 1 << 11 | 1 << 14 | 1 << 15,
+                                      1 << 6 | 1 << 7 | 1 << 8 | 1 << 12 | 1 << 13 };
+    for (int part = 0; part < 4; part++) {
+        q_pattern *pt = juke_setup(8);
+        pt->jukebox.var = 127;
+        pt->jukebox.part = (uint8_t)part;
+        pt->jukebox.note = 50;
+        for (int k = 0; k < 32; k++) {
+            q_step st; int acc, any = 0;
+            for (int pad = 0; pad < 16; pad++) any |= PART[part] >> pad & 1 && groove_lev(0, 7, pad, k);
+            assert(!!played(pt, k, &st, &acc) == any);
+            if (any) assert(st.note[0] == 50 && !st.note[1]);
+        }
+    }
+}
+
+/* FILL 4 (2): bars 3, 7… play the fill; FILL OFF never */
+static void juke_fill_every_n(void)
+{
+    q_pattern *pt = juke_setup(M_KIT);
+    pt->jukebox.var = 0;
+    pt->jukebox.fill = 2;
+    int fills = 0;
+    for (int n = 0; n < 16 * 8; n++) {
+        q_step st; int acc, fill = n / 16 % 4 == 3, k = n % 32;
+        played(pt, k, &st, &acc);
+        assert(fill ? same_notes(&st, 0, 8, k & 15) : same_notes(&st, 0, 0, k));
+        fills += fill && !same_notes(&st, 0, 0, k);
+    }
+    assert(fills > 4);                          /* the fill differs from the groove */
+    pt = juke_setup(M_KIT);
+    pt->jukebox.var = 0;
+    for (int n = 0; n < 16 * 8; n++) {
+        q_step st; int acc;
+        played(pt, n % 32, &st, &acc);
+        assert(same_notes(&st, 0, 0, n % 32));
+    }
+}
+
+/* SOURCE changed while playing: the groove's step is the sequencer's, and the bars count from the loop's start */
+static void juke_lines_up_on_k(void)
+{
+    q_pattern *pt = juke_setup(M_KIT);
+    pt->jukebox.var = 18;
+    pt->jukebox.fill = 1;                        /* every 2 bars: the second, from step 16 */
+    for (int k = 10; k < 32; k++) {
+        q_step st; int acc;
+        played(pt, k, &st, &acc);
+        assert(k < 16 ? same_notes(&st, 0, 1, k) : same_notes(&st, 0, 8, k & 15));
+    }
+}
+
+/* the table: pads in range and apart, at most 3 hits a step, the names in STYLE's order */
+static void juke_all_grooves_valid(void)
+{
+    static const char *const NAME[JUKE_STYLES] = { "HOUSE", "TECHNO", "BREAKS", "HIP-HOP", "TRAP", "AFRO", "LATIN", "DUB",
+                                                   "DRUM&BASS", "2-STEP", "DISCO", "FUNK", "ROCK", "ELECTRO" };
+    for (int st = 0; st < JUKE_STYLES; st++) {
+        assert(!strcmp(JUKE_NAME[st], NAME[st]));
+        for (int g = 0; g <= JUKE_GROOVES; g++) {
+            const q_juke_groove *gr = &JUKE[st][g];
+            assert(gr->n >= 1 && gr->n <= JUKE_LANES && gr->swing <= 11);
+            for (int i = 0; i < gr->n; i++) {
+                assert(gr->lane[i].pad < 16);
+                for (int j = 0; j < i; j++) assert(gr->lane[j].pad < gr->lane[i].pad);
+            }
+            for (int s = 0; s < 32; s++) {
+                int n = 0;
+                for (int pad = 0; pad < 16; pad++) n += !!groove_lev(st, g, pad, s);
+                assert(n <= 3);
+            }
+        }
+    }
+    assert(gen_loop(juke_setup(M_KIT)) == 32);
+}
+
 int main(void)
 {
+    juke_notch_exact();
+    juke_blend_stable_monotone();
+    juke_density();
+    juke_chaos();
+    juke_kit_step();
+    juke_synth_part();
+    juke_fill_every_n();
+    juke_lines_up_on_k();
+    juke_all_grooves_valid();
     grids_accent_pad();
     grids_ghost();
     grids_ghost_beside();

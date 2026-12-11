@@ -1,0 +1,897 @@
+# JUKEBOX's grooves: tools/jukebox_pack.py packs them into app/jukebox_data.h (format in its header)
+
+STYLE HOUSE
+# Chicago house: kick on every beat, clap on 2 and 4, open hat on the offbeats; shaker, rim, congas on the busier ones
+GROOVE 1 SWING 0
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 2 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 3 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 4 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 5 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 6 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 7 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 14 .........x...... | .........x......
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 8 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 2  .......o........ | .............oo.
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+FILL SWING 0
+PAD 1  x...x...x.......
+PAD 2  ....o.o.x.x.xxxX
+PAD 6  ....x.......x...
+PAD 15 o.o...o.o.o.....
+
+STYLE TECHNO
+# HOUSE's grooves until this style's are written
+GROOVE 1 SWING 0
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 2 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 3 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 4 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 5 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 6 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 7 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 14 .........x...... | .........x......
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 8 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 2  .......o........ | .............oo.
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+FILL SWING 0
+PAD 1  x...x...x.......
+PAD 2  ....o.o.x.x.xxxX
+PAD 6  ....x.......x...
+PAD 15 o.o...o.o.o.....
+
+STYLE BREAKS
+# HOUSE's grooves until this style's are written
+GROOVE 1 SWING 0
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 2 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 3 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 4 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 5 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 6 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 7 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 14 .........x...... | .........x......
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 8 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 2  .......o........ | .............oo.
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+FILL SWING 0
+PAD 1  x...x...x.......
+PAD 2  ....o.o.x.x.xxxX
+PAD 6  ....x.......x...
+PAD 15 o.o...o.o.o.....
+
+STYLE HIP-HOP
+# HOUSE's grooves until this style's are written
+GROOVE 1 SWING 0
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 2 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 3 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 4 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 5 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 6 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 7 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 14 .........x...... | .........x......
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 8 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 2  .......o........ | .............oo.
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+FILL SWING 0
+PAD 1  x...x...x.......
+PAD 2  ....o.o.x.x.xxxX
+PAD 6  ....x.......x...
+PAD 15 o.o...o.o.o.....
+
+STYLE TRAP
+# HOUSE's grooves until this style's are written
+GROOVE 1 SWING 0
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 2 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 3 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 4 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 5 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 6 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 7 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 14 .........x...... | .........x......
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 8 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 2  .......o........ | .............oo.
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+FILL SWING 0
+PAD 1  x...x...x.......
+PAD 2  ....o.o.x.x.xxxX
+PAD 6  ....x.......x...
+PAD 15 o.o...o.o.o.....
+
+STYLE AFRO
+# HOUSE's grooves until this style's are written
+GROOVE 1 SWING 0
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 2 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 3 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 4 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 5 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 6 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 7 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 14 .........x...... | .........x......
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 8 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 2  .......o........ | .............oo.
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+FILL SWING 0
+PAD 1  x...x...x.......
+PAD 2  ....o.o.x.x.xxxX
+PAD 6  ....x.......x...
+PAD 15 o.o...o.o.o.....
+
+STYLE LATIN
+# HOUSE's grooves until this style's are written
+GROOVE 1 SWING 0
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 2 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 3 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 4 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 5 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 6 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 7 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 14 .........x...... | .........x......
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 8 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 2  .......o........ | .............oo.
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+FILL SWING 0
+PAD 1  x...x...x.......
+PAD 2  ....o.o.x.x.xxxX
+PAD 6  ....x.......x...
+PAD 15 o.o...o.o.o.....
+
+STYLE DUB
+# HOUSE's grooves until this style's are written
+GROOVE 1 SWING 0
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 2 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 3 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 4 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 5 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 6 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 7 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 14 .........x...... | .........x......
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 8 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 2  .......o........ | .............oo.
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+FILL SWING 0
+PAD 1  x...x...x.......
+PAD 2  ....o.o.x.x.xxxX
+PAD 6  ....x.......x...
+PAD 15 o.o...o.o.o.....
+
+STYLE DRUM&BASS
+# HOUSE's grooves until this style's are written
+GROOVE 1 SWING 0
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 2 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 3 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 4 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 5 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 6 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 7 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 14 .........x...... | .........x......
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 8 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 2  .......o........ | .............oo.
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+FILL SWING 0
+PAD 1  x...x...x.......
+PAD 2  ....o.o.x.x.xxxX
+PAD 6  ....x.......x...
+PAD 15 o.o...o.o.o.....
+
+STYLE 2-STEP
+# HOUSE's grooves until this style's are written
+GROOVE 1 SWING 0
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 2 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 3 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 4 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 5 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 6 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 7 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 14 .........x...... | .........x......
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 8 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 2  .......o........ | .............oo.
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+FILL SWING 0
+PAD 1  x...x...x.......
+PAD 2  ....o.o.x.x.xxxX
+PAD 6  ....x.......x...
+PAD 15 o.o...o.o.o.....
+
+STYLE DISCO
+# HOUSE's grooves until this style's are written
+GROOVE 1 SWING 0
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 2 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 3 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 4 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 5 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 6 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 7 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 14 .........x...... | .........x......
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 8 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 2  .......o........ | .............oo.
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+FILL SWING 0
+PAD 1  x...x...x.......
+PAD 2  ....o.o.x.x.xxxX
+PAD 6  ....x.......x...
+PAD 15 o.o...o.o.o.....
+
+STYLE FUNK
+# HOUSE's grooves until this style's are written
+GROOVE 1 SWING 0
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 2 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 3 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 4 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 5 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 6 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 7 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 14 .........x...... | .........x......
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 8 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 2  .......o........ | .............oo.
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+FILL SWING 0
+PAD 1  x...x...x.......
+PAD 2  ....o.o.x.x.xxxX
+PAD 6  ....x.......x...
+PAD 15 o.o...o.o.o.....
+
+STYLE ROCK
+# HOUSE's grooves until this style's are written
+GROOVE 1 SWING 0
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 2 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 3 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 4 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 5 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 6 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 7 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 14 .........x...... | .........x......
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 8 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 2  .......o........ | .............oo.
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+FILL SWING 0
+PAD 1  x...x...x.......
+PAD 2  ....o.o.x.x.xxxX
+PAD 6  ....x.......x...
+PAD 15 o.o...o.o.o.....
+
+STYLE ELECTRO
+# HOUSE's grooves until this style's are written
+GROOVE 1 SWING 0
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 2 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...x.
+PAD 6  ....x.......x... | ....x.......x...
+GROOVE 3 SWING 2
+PAD 1  X...x...x...x... | X...x...x...x...
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 4 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 5 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x... | ....x.......x...
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 6 SWING 3
+PAD 1  X...x...x...x... | X...x...x...x..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...x. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 7 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 14 .........x...... | .........x......
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+GROOVE 8 SWING 4
+PAD 1  X...x...x...x... | X...x...x..ox..o
+PAD 2  .......o........ | .............oo.
+PAD 3  .o.o.o.o.o.o.o.o | .o.o.o.o.o.o.o.o
+PAD 4  ..x...x...x...X. | ..x...x...x...X.
+PAD 5  .......x........ | ..........x..x..
+PAD 6  ....x.......x..o | ....x.......x..o
+PAD 13 ...x..x....x..x. | .x.x..x....x....
+PAD 15 o.x.o.x.o.x.o.x. | o.x.o.x.o.x.o.x.
+FILL SWING 0
+PAD 1  x...x...x.......
+PAD 2  ....o.o.x.x.xxxX
+PAD 6  ....x.......x...
+PAD 15 o.o...o.o.o.....

@@ -6,6 +6,10 @@ cd "$(dirname "$0")/.."
 OUT=app/build/tests
 mkdir -p "$OUT"
 
+# JUKEBOX's grooves: the packed table is the text's
+python3 tools/jukebox_pack.py app/jukebox.txt "$OUT/jukebox_data.h"
+cmp "$OUT/jukebox_data.h" app/jukebox_data.h
+
 # first: it generates app/build/gen/felucca_font.h, which the canvas tests include
 ./build.sh --host
 
