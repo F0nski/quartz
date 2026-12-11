@@ -8,7 +8,7 @@
 #define Q_LOCKS 128
 #define Q_SCENES 8
 #define Q_SONG 32
-#define Q_VERSION 20                /* q_project.version: the saved layout */
+#define Q_VERSION 21                /* q_project.version: the saved layout */
 #define Q_PADS 16
 #define M_KIT 24                   /* q_sound.model: the 16-pad kit */
 #define KIT_NOTE 36                /* a KIT's note: KIT_NOTE + pad */
@@ -117,7 +117,7 @@ typedef struct { uint8_t formula, a, b, c, dens, len, start, speed, note, range;
 typedef struct { uint8_t style, var, dens, chaos, fill, part, note; } q_jukebox;
 #define TZ_OP(t, i) ((t)->seq >> 2 * (i) & 3)
 #define TZ_SET(t, i, o) ((t)->seq = (uint16_t)(((t)->seq & ~(3u << 2 * (i))) | (unsigned)(o) << 2 * (i)))
-typedef struct { uint8_t len, div, nlocks, path, xlen, ylen, ydiv, src; q_grids grids; q_marbles marbles; q_life life; q_lanes lanes; q_chords chords; q_tonnetz tonnetz; q_orbits orbits; q_mimic mimic; q_cipher cipher; q_jukebox jukebox; q_step steps[Q_STEPS]; q_lock locks[Q_LOCKS]; } q_pattern;
+typedef struct { uint8_t len, div, nlocks, path, xlen, ylen, ydiv, src; q_grids grids; q_marbles marbles; q_life life; q_lanes lanes; q_chords chords; q_tonnetz tonnetz; q_orbits orbits; q_mimic mimic; q_cipher cipher; q_jukebox jukebox; uint8_t follow; q_step steps[Q_STEPS]; q_lock locks[Q_LOCKS]; } q_pattern;
 typedef struct { uint8_t used, mute, pat[Q_TRACKS]; } q_scene;
 typedef struct { uint8_t scene, reps; } q_entry;          /* scene 0..7, reps 1..16 */
 /* 0..127 except model 0..24, poly 1..4, tune -24..24, ftype 0..2, envamt and ldepth -64..63, lshape 0..4, ltrig 0 FREE 1 TRIG,

@@ -107,7 +107,7 @@ screen.
 | EDIT | The sound: ENGINE, SOUND (a kit: PAD, KIT). | White keys 1–4 load the model's presets (section 6). |
 | ENV | The envelope and the filter: ADSR, FILTER. | — |
 | LFO | The two LFOs: LFO, LFO 2. | — |
-| ARP | The arpeggiator. | The notes you press stay in the arpeggio after you let go (latch). |
+| ARP | The arpeggiator; FOLLOW, the root of another track's chords. | The notes you press stay in the arpeggio after you let go (latch). |
 | FX | The track's effects: MIX, INSERT. | The white keys are the 16 punch-ins; black key 1 is FILL. |
 | SEQ | The pattern: STEPS, then its source's pages. | White keys 1–8 pick the track's pattern; black keys 1–4 copy and paste. |
 | GLO | The project: TEMPO, SCALE, KEYS, FX, CPU. | Black key 1 taps the tempo; with IN SCALE ON, black key 2 turns the track's SPLIT on or off (section 10). |
@@ -432,6 +432,7 @@ track. The scenes show the model's name and draw what the knobs set.
 | Page | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
 | ARP | MODE: OFF, UP, DOWN, UP-DN, RAND, ORDER | OCT, 1–4 | DIV, 1/32 to 1/1 | GATE, 5–100 % |
+| FOLLOW | FOLLOW: OFF, T1–T4 | | | |
 
 - The arpeggiator plays the notes held, from the keys or from the steps: a chord on a step is arpeggiated for as long
   as the step lasts. A single note is repeated, over OCT octaves.
@@ -442,6 +443,28 @@ track. The scenes show the model's name and draw what the knobs set.
 - A KIT track ignores the arpeggiator.
 
 ![The ARP page: three notes held, as bars of their pitch, UP, OCT 1, 1/16, GATE 50 %](img/shape-arp.png "ARP")
+
+**FOLLOW** makes the pattern play the root of another track's chords, in its own rhythm: a bass line written as
+rhythm on track 2, its notes taken from the chords on track 1.
+
+- FOLLOW is the track followed, or OFF. It is saved with the pattern, like its source; a track cannot follow itself.
+- The followed track's last step that played sets the chord, whatever its source, until its next step plays, even
+  after its notes are released. Its notes played live on the keys do not count. A muted track still leads.
+- The root: a single note is its own root. A chord's root is the note it is named over (C/E: C), else its lowest
+  note.
+- Each step the pattern plays becomes one note: the root, in the octave of the step's lowest note (C to B). A step
+  on C2 under E minor plays E2. VEL, LEN, the accents and every other step setting stay the pattern's own.
+- Until the followed track plays something after PLAY, or when it is a KIT, the pattern plays its own notes. A KIT
+  follows nothing: it has no FOLLOW page.
+- A track can follow one that follows another. When both play on the same step, the new chord counts. MARBLES
+  decides its steps one ahead: followed, it gives its next chord a step early; following, it takes the chord of the
+  step before.
+- The arpeggiator then plays the root. PRINT writes the roots into the steps.
+- SEQ's header shows the arrow and the track followed beside the pattern: `P1 → T1`.
+- The scene draws the four tracks, the beam from the followed track to this one, the chord over the followed track,
+  and the note played on this one.
+
+![The FOLLOW page: track 1 follows track 2, whose last chord is A minor; an orange beam arches from track 2 to track 1](img/follow.png "FOLLOW")
 
 ### FX
 

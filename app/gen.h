@@ -61,6 +61,9 @@ enum { CQ_MAJ, CQ_MIN, CQ_DIM, CQ_AUG, CQ_SUS2, CQ_SUS4, CQ_7, CQ_MAJ7, CQ_M7, C
        CQ_7SUS4, CQ_7SUS2, CQ_MAJ7SUS4, CQ_MAJ7SUS2, CQ_ADD9, CQ_MADD9, CQ_SUS4ADD9, CQ_9, CQ_MAJ9, CQ_M9, CQ_N };
 /* the quality of the chord notes[0..n - 1] over root, from the pitch classes above it (CQ_*); -1: no name */
 int gen_chord_quality(const uint8_t *notes, int n, int root);
+/* FOLLOW: the root of notes[0..n - 1] (zeros skipped): the lowest note over which they make a named chord, else the
+   lowest; *qual its quality (CQ_*, -1 none). -1: no note */
+int gen_chord_root(const uint8_t *notes, int n, int *qual);
 
 void gen_reset(q_gen *g, uint32_t *rng);   /* rng fills the deja vu loops */
 void gen_marbles_draw(q_gen *g, uint32_t *rng);   /* MARBLES: its deja vu loops drawn again (PRESET) */

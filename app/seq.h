@@ -61,6 +61,9 @@ typedef struct {
     int print, print_pat, printing;
     q_print pr[SEQ_PRINT];
     uint32_t pr_w;
+    /* FOLLOW: each track's last step played, its root (gen_chord_root, 0 none since PLAY or a KIT) and quality (-1 none) */
+    uint8_t froot[Q_TRACKS];
+    int8_t fqual[Q_TRACKS];
 } q_seq;
 
 /* frames per step as num / den, exact: the FM-1's rate is 750000/17 Hz */

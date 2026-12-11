@@ -702,6 +702,12 @@ static void plan_notes(q_seq *s, const q_project *p, int t, const q_step *st, in
    The rank in the pass is the steps since the anchor (PLAY, a scene) modulo the loop's length, as after a STOP and a
    PLAY: a length changed and back keeps the track on the others, two lengths make a polyrhythm from the anchor. A pass
    ends when the rank does not move on: the pattern asked is taken then (at once after seq_jump). */
+/* the track's next step starts a pass (or jumps): it takes the pattern asked */
+static int wraps(const q_seq_track *tr, const q_pattern *pt, int src)
+{
+    return tr->jump || (tr->k >= 0 && (int)(tr->pos / DIV96[pt->div] % (uint32_t)loop_len(tr, pt, src)) <= tr->k);
+}
+
 static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_clock *b)
 {
     q_seq_track *tr = &s->t[t];
@@ -709,8 +715,7 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
         if (b && tr->anchor && not_after(b, &tr->x)) reanchor(s, p, t, b);
         const q_pattern *pt = &p->pat[t][tr->pat];
         int src = pt->src;              /* read once: the loop length and the step come from one source */
-        int wrap = !tr->planned && (tr->jump || (tr->k >= 0 &&
-                                    (int)(tr->pos / DIV96[pt->div] % (uint32_t)loop_len(tr, pt, src)) <= tr->k));
+        int wrap = !tr->planned && wraps(tr, pt, src);
         if (wrap) {
             pt = &p->pat[t][tr->want];
             src = pt->src;
@@ -754,6 +759,23 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
         s->g[t].fill = s->fill;           /* JUKEBOX plays its fill while FILL is held */
         if (gen) acc = gen_step(&s->g[t], p, t, pt, tr->k, &s->rng, &g);
         else st = &pt->steps[step];
+        int kit = p->sound[t].model == M_KIT, lead = pt->follow - 1;
+        if (lead >= 0 && !kit && s->froot[lead] && p->sound[lead].model != M_KIT && (st->flags & SF_ON)) {   /* FOLLOW: the leader's root, in this octave */
+            int lo = 0, a = 0, gh = 1;
+            for (int i = 0; i < 4; i++)
+                if (st->note[i]) {
+                    if (!lo || st->note[i] < lo) lo = st->note[i];
+                    a |= acc >> i & 1;
+                    gh &= acc >> (4 + i) & 1;
+                }
+            if (lo) {
+                int r = s->froot[lead] % 12 + lo / 12 * 12;
+                if (st != &g) g = *st, st = &g;
+                g.note[0] = (uint8_t)(r > 127 ? r - 12 : r);
+                g.note[1] = g.note[2] = g.note[3] = 0;
+                acc = (acc & ~0xFF) | a | gh << 4;
+            }
+        }
         if (gen && s->print == t + 1 && tr->pat == s->print_pat && (s->printing || tr->k == 0)) {   /* PRINT, from rank 0 */
             q_print *r = &s->pr[s->pr_w % SEQ_PRINT];
             r->st = g;
@@ -774,7 +796,12 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
             s->printing = tr->k + 1 < len;
             if (!s->printing) s->print = 0;
         }
-        if ((st->flags & SF_ON) && (gen || decide(s, tr, st)) && !(s->mute >> t & 1))
+        int on = (st->flags & SF_ON) && (gen || decide(s, tr, st));
+        if (on && !kit) {                   /* what FOLLOW reads, muted or not */
+            int q, r = gen_chord_root(st->note, 4, &q);
+            if (r > 0) s->froot[t] = (uint8_t)r, s->fqual[t] = (int8_t)q;
+        }
+        if (on && !(s->mute >> t & 1))
             plan_notes(s, p, t, st, step, acc, gen);
         else if (tr->tie) untie(s, t);
         tr->planned = 1;
@@ -824,8 +851,19 @@ int seq_block(q_seq *s, const q_project *p, uint32_t nframes, q_event *out, int 
         if (s->click || s->beats < s->count)
             queue_push_on(&s->q[Q_CLICK_TRACK], (uint64_t)b, 0,
                     (q_event){ 0, Q_CLICK_TRACK, (uint8_t)(s->beats % 4 == 0), 100, 1, 0, 0, 0, 0 });
-    for (int t = 0; t < Q_TRACKS; t++)
-        plan(s, p, t, end, s->launch >= 0 && p->scene[s->launch].used ? &bar : 0);
+    int depth[Q_TRACKS];                /* FOLLOW: the leaders planned first, so a step both play takes the new chord */
+    for (int t = 0; t < Q_TRACKS; t++) {
+        int x = t, d = 0, f;
+        for (; d < 3; x = f - 1, d++) {     /* (the pattern its next step plays: the one asked at a wrap) */
+            const q_seq_track *r = &s->t[x];
+            const q_pattern *cur = &p->pat[x][r->pat];
+            if (!(f = p->pat[x][r->want != r->pat && wraps(r, cur, cur->src) ? r->want : r->pat].follow)) break;
+        }
+        depth[t] = d;
+    }
+    for (int d = 0; d <= 3; d++)
+        for (int t = 0; t < Q_TRACKS; t++)
+            if (depth[t] == d) plan(s, p, t, end, s->launch >= 0 && p->scene[s->launch].used ? &bar : 0);
     /* the launch has begun (every track has started over): reported, then the song's next entry. An entry lasts
        reps x its longest pattern, in whole bars. */
     if (s->launch >= 0 && date(&bar, 0) < (int64_t)end) {

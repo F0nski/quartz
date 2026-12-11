@@ -95,6 +95,21 @@ int gen_chord_quality(const uint8_t *notes, int n, int root)
     return -1;
 }
 
+int gen_chord_root(const uint8_t *notes, int n, int *qual)
+{
+    uint8_t v[8];
+    int m = 0;
+    for (int i = 0; i < n && m < 8; i++)
+        if (notes[i]) v[m++] = notes[i];
+    for (int i = 1; i < m; i++)                      /* lowest first */
+        for (int j = i; j > 0 && v[j] < v[j - 1]; j--) { uint8_t x = v[j]; v[j] = v[j - 1]; v[j - 1] = x; }
+    *qual = -1;
+    if (!m) return -1;
+    for (int i = 0; i < m && m > 1; i++)
+        if ((*qual = gen_chord_quality(v, m, v[i])) >= 0) return v[i];
+    return v[0];
+}
+
 int gen_loop(const q_pattern *pt)
 {
     return pt->src == SRC_MARBLES ? pt->marbles.len : pt->src == SRC_LIFE || pt->src == SRC_LANES || pt->src == SRC_CHORDS || pt->src == SRC_TONNETZ || pt->src == SRC_ORBITS || pt->src == SRC_MIMIC ? LIFE_W

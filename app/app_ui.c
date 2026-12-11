@@ -23,6 +23,7 @@
 #include "scene_mimic.c"
 #include "scene_cipher.c"
 #include "scene_jukebox.c"
+#include "scene_follow.c"
 #include "plateau.c"
 #include "ui.c"
 
