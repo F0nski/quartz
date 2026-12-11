@@ -19,6 +19,7 @@ enum { D_EDIT, D_SEQ, D_GLO, D_HOME, D_ENV, D_LFO, D_ARP, D_FX, ND };
 enum { P_ENGINE, P_SOUND, P_STEPS, P_TEMPO, P_SCALE, P_CPU, P_XY, P_TRACKS, P_SONG, P_GRIDS, P_MAP, P_DENS, P_MARBLES, P_T,
        P_X, P_NOTES, P_LIFE, P_LIFEK, P_SEED, P_EVOL, P_PAD, P_KIT, P_ADSR, P_FILTER, P_LFO, P_ARP, P_INSERT, P_MIX, P_GFX, P_KEYS,
        P_SN1, P_SN2, P_SN3, P_LANES, P_LENS, P_CHORDS, P_PROG, P_TONNETZ, P_WALK, P_PLAY, P_ORBITS, P_MOON, P_MOONK, P_CHORD, P_TZSTEP, P_MIMIC, P_LOOP, P_GRIDSK, P_CIPHER, P_CIPHERK, P_CPARAM, P_CTIME,
+       P_JUKEBOX, P_GROOVE, P_PART,
        P_LFO2, P_ACCENT };            /* NOTES in SEQ: the cursor's step on K1-K4 */
 /* what PRESET sets on a held step; the black keys pick them by family (FAMILY) */
 /* REC: GRID the white keys are SEQ's steps, NOTES they write at a cursor, LIVE they record while playing, ARM the first
@@ -30,10 +31,10 @@ enum { A_VEL, A_RATCHET, A_PROB, A_COND, A_SLIDE, A_ACCENT, A_NOTE, A_LEN, A_MIC
 static const uint8_t DOMAIN_PAGES[ND][5] = {{P_ENGINE, P_SOUND}, {P_STEPS, P_XY}, {P_TEMPO, P_SCALE, P_KEYS, P_GFX, P_CPU}, {P_TRACKS, P_SONG},
                                                 {P_ADSR, P_FILTER}, {P_LFO, P_LFO2}, {P_ARP}, {P_MIX, P_INSERT}};
 static const uint8_t DOMAIN_N[ND] = {2, 1, 5, 2, 2, 2, 1, 2};      /* SEQ: 2 pages while PATH is XY (pages) */
-static const uint8_t GEN_PAGES[9][5] = {{P_GRIDS, P_MAP, P_DENS}, {P_MARBLES, P_T, P_X, P_NOTES}, {P_LIFE, P_SEED, P_EVOL},
+static const uint8_t GEN_PAGES[10][5] = {{P_GRIDS, P_MAP, P_DENS}, {P_MARBLES, P_T, P_X, P_NOTES}, {P_LIFE, P_SEED, P_EVOL},
                                         {P_LANES, P_LENS}, {P_CHORDS, P_PROG, P_CHORD},
                                         {P_TONNETZ, P_WALK, P_PLAY, P_TZSTEP}, {P_ORBITS, P_MOON}, {P_MIMIC, P_LOOP},
-                                        {P_CIPHER, P_CPARAM, P_CTIME}};
+                                        {P_CIPHER, P_CPARAM, P_CTIME}, {P_JUKEBOX, P_GROOVE, P_PART}};
 static const uint8_t KIT_PAGES[5] = {P_PAD, P_KIT};
 static const uint8_t NOTES_PAGES[5] = {P_SN1, P_SN2, P_SN3, P_STEPS, P_XY};
 static const uint8_t DOMAIN_BTN[ND] = {B_EDIT, B_SEQ, B_GLO, B_HOME, B_ENV, B_LFO, B_ARP, B_FX};
@@ -93,6 +94,9 @@ static const q_page PAGE[] = {
     {"CIPHER", {"DIV", "FORMULA", 0, "SOURCE"}, {0, 0, 0, 0}, {DIV_N - 1, CIPHER_N - 1, 0, SRC_N - 1}},   /* a KIT's: no NOTE */
     {"PARAM", {"A", "B", "C", "DENS"}, {0, 0, 0, 0}, {15, 15, 15, 127}},
     {"TIME", {"LEN", "START", "SPEED", "RANGE"}, {0, 0, 1, 1}, {64, 127, 255, 4}},     /* LEN 0 FREE */
+    {"JUKEBOX", {"DIV", "STYLE", "VARIATION", "SOURCE"}, {0, 0, 0, 0}, {DIV_N - 1, JUKE_STYLES - 1, 127, SRC_N - 1}},
+    {"GROOVE", {"DENSITY", "CHAOS", "FILL"}, {0, 0, 0}, {127, 127, 4}},  /* FILL OFF, every 2, 4, 8, 16 bars */
+    {"PART", {"PART", "NOTE"}, {0, 1}, {3, 127}},                        /* a synth's: the part it plays */
     {"LFO 2", {"SHAPE", "RATE", "DEPTH", "DEST"}, {0, 0, -64, 0}, {4, LRATE_SYNC + 63, 63, LD_INS}},
     {"ACCENT", {"ACC BD", "ACC SN", "ACC HH", "FOLLOW"}, {0, 0, 0, 0}, {15, 15, 15, 1}},   /* ATLAS on a KIT: the parts' accent
                                                                      pads (0 SAME), the part GHOST follows (SN, HH) */
@@ -149,7 +153,9 @@ static const char *const INS_LABEL[IT_N][3] = {{"", "", ""}, {"DRIVE", "TONE", "
                                                 {"RATE", "DEPTH", ""}, {"RATE", "DEPTH", "FEEDBK"}, {"FREQ", "", ""}, {"NOTE", "FEEDBK", "DAMP"},
                                                 {"FREQ", "RES", "MODE"}, {"WOW", "FLUTTER", "DRIVE"}};
 static const char *const AMODE_NAME[6] = {"OFF", "UP", "DOWN", "UP-DN", "RAND", "ORDER"};
-static const char *const SRC_NAME[SRC_N] = {"STEP", "ATLAS", "FLEET", "COLONY", "LOOM", "CADENCE", "LATTICE", "MOONS", "IMPROV", "CIPHER"};
+static const char *const FILL_NAME[5] = {"OFF", "2", "4", "8", "16"};          /* JUKEBOX's FILL: every N bars */
+static const char *const PART_NAME[4] = {"KICK", "SNARE", "HAT", "PERC"};      /* JUKEBOX's PART */
+static const char *const SRC_NAME[SRC_N] = {"STEP", "ATLAS", "FLEET", "COLONY", "LOOM", "CADENCE", "LATTICE", "MOONS", "IMPROV", "CIPHER", "JUKEBOX"};
 /* Marbles' T models, its TGeneratorModel order (gen.c) */
 static const char *const T_MODE_NAME[7] = {"C.BERN", "CLUSTERS", "DRUMS", "I.BERN", "DIVIDER", "3 STATES", "MARKOV"};
 static const char *const PATH_NAME[PATH_N] = {"FWD", "REV", "PING-PONG", "SNAKE", "COLUMNS", "SPIRAL", "RANDOM", "XY"};
@@ -306,6 +312,8 @@ static int pages(int d, uint8_t *out)
             out[0] = P_CIPHERK;
         if (t->src == SRC_ORBITS && kit())
             out[1] = P_MOONK;
+        if (t->src == SRC_JUKEBOX)
+            return kit() ? 2 : 3;      /* PART: a synth's */
         return t->src == SRC_TONNETZ ? 4 : t->src == SRC_CHORDS ? 3 : t->src == SRC_ORBITS || t->src == SRC_LANES || t->src == SRC_MIMIC ? 2 : t->src == SRC_GRIDS && kit() ? 4 : t->src != SRC_MARBLES ? 3 : kit() ? 2 : 4;   /* a KIT has no X section */
     }
     if (d == D_SEQ && notes_on()) {     /* the cursor's step first, then SEQ's own */
@@ -391,7 +399,8 @@ static int knob_get(int pid, int k)
     case P_ORBITS * 4 + 3:
     case P_MIMIC * 4 + 3:
     case P_CIPHER * 4 + 3:
-    case P_CIPHERK * 4 + 3: return t->src;
+    case P_CIPHERK * 4 + 3:
+    case P_JUKEBOX * 4 + 3: return t->src;
     case P_GRIDS * 4:
     case P_GRIDSK * 4:
     case P_MARBLES * 4:
@@ -403,7 +412,8 @@ static int knob_get(int pid, int k)
     case P_ORBITS * 4:
     case P_MIMIC * 4:
     case P_CIPHER * 4:
-    case P_CIPHERK * 4: return t->div;
+    case P_CIPHERK * 4:
+    case P_JUKEBOX * 4: return t->div;
     case P_CHORD * 4: return CH_DEG(t->chords.ch[ui.chcur]);
     case P_CHORD * 4 + 1: return CH_SIZE(t->chords.ch[ui.chcur]);
     case P_TZSTEP * 4: return TZ_OP(&t->tonnetz, ui.tzcur);
@@ -423,6 +433,13 @@ static int knob_get(int pid, int k)
     case P_CTIME * 4 + 1: return t->cipher.start;
     case P_CTIME * 4 + 2: return t->cipher.speed;
     case P_CTIME * 4 + 3: return t->cipher.range;
+    case P_JUKEBOX * 4 + 1: return t->jukebox.style;
+    case P_JUKEBOX * 4 + 2: return t->jukebox.var;
+    case P_GROOVE * 4: return t->jukebox.dens;
+    case P_GROOVE * 4 + 1: return t->jukebox.chaos;
+    case P_GROOVE * 4 + 2: return t->jukebox.fill;
+    case P_PART * 4: return t->jukebox.part;
+    case P_PART * 4 + 1: return t->jukebox.note;
     case P_MOON * 4:
     case P_MOONK * 4: return t->orbits.per[ui.moon];
     case P_MOON * 4 + 1:
@@ -603,7 +620,8 @@ static void knob_set(int pid, int k, int v)
     case P_ORBITS * 4:
     case P_MIMIC * 4:
     case P_CIPHER * 4:
-    case P_CIPHERK * 4: t->div = (uint8_t)v; break;
+    case P_CIPHERK * 4:
+    case P_JUKEBOX * 4: t->div = (uint8_t)v; break;
     case P_CHORD * 4: t->chords.ch[ui.chcur] = CH_MAKE(v, CH_SIZE(t->chords.ch[ui.chcur])); break;
     case P_CHORD * 4 + 1: t->chords.ch[ui.chcur] = CH_MAKE(CH_DEG(t->chords.ch[ui.chcur]), v); break;
     case P_TZSTEP * 4: TZ_SET(&t->tonnetz, ui.tzcur, v); break;
@@ -622,6 +640,13 @@ static void knob_set(int pid, int k, int v)
     case P_CTIME * 4 + 1: t->cipher.start = (uint8_t)v; break;
     case P_CTIME * 4 + 2: t->cipher.speed = (uint8_t)v; break;
     case P_CTIME * 4 + 3: t->cipher.range = (uint8_t)v; break;
+    case P_JUKEBOX * 4 + 1: t->jukebox.style = (uint8_t)v; break;
+    case P_JUKEBOX * 4 + 2: t->jukebox.var = (uint8_t)v; break;
+    case P_GROOVE * 4: t->jukebox.dens = (uint8_t)v; break;
+    case P_GROOVE * 4 + 1: t->jukebox.chaos = (uint8_t)v; break;
+    case P_GROOVE * 4 + 2: t->jukebox.fill = (uint8_t)v; break;
+    case P_PART * 4: t->jukebox.part = (uint8_t)v; break;
+    case P_PART * 4 + 1: t->jukebox.note = (uint8_t)v; break;
     case P_ORBITS * 4 + 2:
         t->orbits.moons = (uint8_t)v;
         if (ui.moon >= v) ui.moon = v - 1;   /* fewer moons: the one set among them */
@@ -677,6 +702,7 @@ static void knob_set(int pid, int k, int v)
     case P_MIMIC * 4 + 3:
     case P_CIPHER * 4 + 3:
     case P_CIPHERK * 4 + 3:
+    case P_JUKEBOX * 4 + 3:
         t->src = (uint8_t)v;
         poly_for_src(v);
         break;
@@ -847,6 +873,8 @@ static const uint8_t LANE_MAX[L_N] = { 1, 15, 4, 4, 3 };
 static int chords_on(void) { return ui.domain == D_SEQ && pat()->src == SRC_CHORDS; }
 /* TONNETZ in SEQ: the grid's white keys 1-8 are its steps */
 static int tonnetz_on(void) { return ui.domain == D_SEQ && pat()->src == SRC_TONNETZ; }
+/* JUKEBOX in SEQ: on the grid, the white keys 1-14 pick the style, the black keys 1-8 the groove */
+static int jukebox_on(void) { return ui.domain == D_SEQ && pat()->src == SRC_JUKEBOX; }
 /* the degree 0..6 whose note has note's pitch class, -1 out of the scale */
 static int chord_degree(const q_chords *c, int note)
 {
@@ -1618,7 +1646,7 @@ static void rec_release(void)
         rec_set(R_OFF);
     else if (ui.domain == D_SEQ && pat()->src == SRC_STEP)
         rec_set(ui.rec == R_OFF ? R_GRID : ui.rec == R_GRID ? R_NOTES : R_OFF);
-    else if (lanes_on() || chords_on() || tonnetz_on())   /* LANES, CHORDS, TONNETZ: the grid only, no NOTES */
+    else if (lanes_on() || chords_on() || tonnetz_on() || jukebox_on())   /* LANES, CHORDS, TONNETZ, JUKEBOX: the grid only, no NOTES */
         rec_set(ui.rec == R_OFF ? R_GRID : R_OFF);
     else if (ui.domain == D_SEQ && pat()->src == SRC_MIMIC)
         rec_set(ui.rec == R_LISTEN ? R_OFF : R_LISTEN);
@@ -2056,7 +2084,7 @@ static void dice_page(int pid)
             continue;
         }
         if (k == 3 && (pid == P_STEPS || pid == P_GRIDS || pid == P_GRIDSK || pid == P_MARBLES || pid == P_LIFE || pid == P_LIFEK ||
-                       pid == P_LANES || pid == P_CHORDS || pid == P_TONNETZ || pid == P_ORBITS || pid == P_MIMIC || pid == P_CIPHER || pid == P_CIPHERK))   /* SOURCE */
+                       pid == P_LANES || pid == P_CHORDS || pid == P_TONNETZ || pid == P_ORBITS || pid == P_MIMIC || pid == P_CIPHER || pid == P_CIPHERK || pid == P_JUKEBOX))   /* SOURCE */
             continue;
         v = pg->min[k] + (int)dice_rand((uint32_t)(pg->max[k] - pg->min[k] + 1));
         if ((n = knob_zone(ui.p->sound[ui.track].model, pid, k, &start, &width)) && v >= start)
@@ -2561,6 +2589,15 @@ static void key_down(int k)
         }
         return;
     }
+    if (jukebox_on() && ui.rec == R_GRID) {    /* JUKEBOX on the grid: white keys 1-14 the style, black 1-8 the groove */
+        for (w = 0; w < JUKE_STYLES && WHITE[w] != k; w++) {}
+        for (b = 0; b < JUKE_GROOVES && BLACK[b] != k; b++) {}
+        if (w < JUKE_STYLES)
+            t->jukebox.style = (uint8_t)w, ui.dirty = 1;
+        else if (b < JUKE_GROOVES)
+            t->jukebox.var = JUKE_NOTCH[b], ui.dirty = 1;   /* on its notch: the groove as written */
+        return;
+    }
     if (chords_on() && ui.rec == R_GRID) {     /* CHORDS on the grid: the white keys 1-8 are the chords */
         q_chords *c = &t->chords;
         if (ui.cell) {                  /* a chord held: a note of the scale gives its degree; out of the scale, nothing */
@@ -2936,6 +2973,9 @@ void ui_input(void)
         } else if (ui.domain == D_SEQ && pat()->src == SRC_CIPHER) {   /* the next formula, at its advised values */
             gen_cipher_preset(&pat()->cipher, (pat()->cipher.formula + e % CIPHER_N + CIPHER_N) % CIPHER_N);
             ui.dirty = 1;
+        } else if (ui.domain == D_SEQ && pat()->src == SRC_JUKEBOX) {   /* the next style, VARIATION kept */
+            pat()->jukebox.style = (uint8_t)((pat()->jukebox.style + e % JUKE_STYLES + JUKE_STYLES) % JUKE_STYLES);
+            ui.dirty = 1;
         } else if (ui.domain == D_SEQ && pat()->src == SRC_MIMIC) {    /* a new draw: SEED */
             pat()->mimic.seed = (uint8_t)(pat()->mimic.seed + e);
             ui.dirty = 1;
@@ -3158,6 +3198,15 @@ static uint32_t key_lights(uint32_t *mid)
         /* (last[0] past n: a run not yet told of a shorter phrase, no light) */
         if (pos >= 0 && r.nlast && r.last[0] < t->mimic.n && audio_pattern(ui.track) == ui.p->pattern[ui.track])
             keys |= 1u << WHITE[r.last[0] * 8 / t->mimic.n];
+    } else if (ui.domain == D_SEQ && t->src == SRC_JUKEBOX) {   /* the styles and the grooves at mid level; the style lit, the groove on its notch */
+        for (i = 0; i < JUKE_STYLES; i++)
+            *mid |= 1u << WHITE[i];
+        for (i = 0; i < JUKE_GROOVES; i++) {
+            *mid |= 1u << BLACK[i];
+            if (JUKE_NOTCH[i] == t->jukebox.var)
+                keys |= 1u << BLACK[i];
+        }
+        keys |= 1u << WHITE[t->jukebox.style];
     } else if (ui.domain == D_SEQ && t->src == SRC_TONNETZ) {   /* the steps at mid level, the one applied lit; held: black keys 1-4 */
         q_tonnetz_run r;
         audio_tonnetz(ui.track, &r);
@@ -3422,6 +3471,24 @@ static void knob_text(int pid, int k, int v, int model, char *b)
         while ((*b++ = *s++) != 0) {}
         return;
     }
+    if (pid == P_JUKEBOX && k == 1) {   /* the style's name */
+        const char *s = JUKE_NAME[v];
+        while ((*b++ = *s++) != 0) {}
+        return;
+    }
+    if (pid == P_JUKEBOX && k == 2) {   /* on a notch, the groove: 3/8 */
+        int i = 0;
+        while (i < JUKE_GROOVES && JUKE_NOTCH[i] != v) i++;
+        if (i < JUKE_GROOVES) {
+            b[0] = (char)('1' + i), b[1] = '/', b[2] = '8', b[3] = 0;
+            return;
+        }
+    }
+    if ((pid == P_GROOVE && k == 2) || (pid == P_PART && !k)) {
+        const char *s = pid == P_PART ? PART_NAME[v] : FILL_NAME[v];
+        while ((*b++ = *s++) != 0) {}
+        return;
+    }
     if ((pid == P_LOOP || pid == P_CTIME) && !k && !v) {
         const char *s = "FREE";
         while ((*b++ = *s++) != 0) {}
@@ -3436,16 +3503,16 @@ static void knob_text(int pid, int k, int v, int model, char *b)
         while ((*b++ = *s++) != 0) {}
         return;
     }
-    if ((k == 3 && (pid == P_STEPS || pid == P_GRIDS || pid == P_GRIDSK || pid == P_MARBLES || pid == P_LIFE || pid == P_LIFEK || pid == P_LANES || pid == P_CHORDS || pid == P_TONNETZ || pid == P_ORBITS || pid == P_MIMIC || pid == P_CIPHER || pid == P_CIPHERK)) || (pid == P_T && !k)) {
+    if ((k == 3 && (pid == P_STEPS || pid == P_GRIDS || pid == P_GRIDSK || pid == P_MARBLES || pid == P_LIFE || pid == P_LIFEK || pid == P_LANES || pid == P_CHORDS || pid == P_TONNETZ || pid == P_ORBITS || pid == P_MIMIC || pid == P_CIPHER || pid == P_CIPHERK || pid == P_JUKEBOX)) || (pid == P_T && !k)) {
         const char *s = pid == P_T ? T_MODE_NAME[v] : SRC_NAME[v];
         while ((*b++ = *s++) != 0) {}
         return;
     }
-    if ((pid == P_GRIDS && k == 2) || (pid == P_CIPHER && k == 2) || (pid == P_NOTES && !k) || (pid == P_LIFE && k == 2) || ((pid == P_LANES || pid == P_CHORDS || pid == P_TONNETZ || pid == P_ORBITS) && k == 1)) {
+    if ((pid == P_GRIDS && k == 2) || (pid == P_CIPHER && k == 2) || (pid == P_PART && k == 1) || (pid == P_NOTES && !k) || (pid == P_LIFE && k == 2) || ((pid == P_LANES || pid == P_CHORDS || pid == P_TONNETZ || pid == P_ORBITS) && k == 1)) {
         note_name(v, b);
         return;
     }
-    if ((pid == P_STEPS && k > 0) || (pid == P_XY && k & 1) || ((pid == P_GRIDS || pid == P_GRIDSK || pid == P_MARBLES || pid == P_LIFE || pid == P_LIFEK || pid == P_LANES || pid == P_CHORDS || pid == P_TONNETZ || pid == P_ORBITS || pid == P_MIMIC || pid == P_CIPHER || pid == P_CIPHERK) && !k)) {
+    if ((pid == P_STEPS && k > 0) || (pid == P_XY && k & 1) || ((pid == P_GRIDS || pid == P_GRIDSK || pid == P_MARBLES || pid == P_LIFE || pid == P_LIFEK || pid == P_LANES || pid == P_CHORDS || pid == P_TONNETZ || pid == P_ORBITS || pid == P_MIMIC || pid == P_CIPHER || pid == P_CIPHERK || pid == P_JUKEBOX) && !k)) {
         const char *s = pid == P_STEPS && k == 2 ? PATH_NAME[v] : DIV_NAME[v];
         while ((*b++ = *s++) != 0) {}
         return;
@@ -3526,9 +3593,9 @@ static int badge(void)
 {
     if (ui.rec == R_ARM || ui.rec == R_LISTEN)
         return plat_ms() / 500u & 1u ? 0 : ui.rec == R_ARM ? 4 : 5;
-    if (ui.domain == D_SEQ && (pat()->src == SRC_LANES || pat()->src == SRC_CHORDS || pat()->src == SRC_TONNETZ) && ui.rec == R_NOTES)   /* NOTES left from a STEP pattern */
+    if (ui.domain == D_SEQ && (pat()->src == SRC_LANES || pat()->src == SRC_CHORDS || pat()->src == SRC_TONNETZ || pat()->src == SRC_JUKEBOX) && ui.rec == R_NOTES)   /* NOTES left from a STEP pattern */
         return 0;
-    if (ui.domain == D_SEQ && pat()->src != SRC_STEP && pat()->src != SRC_LANES && pat()->src != SRC_CHORDS && pat()->src != SRC_TONNETZ && ui.rec != R_LIVE)   /* a generator: nothing written */
+    if (ui.domain == D_SEQ && pat()->src != SRC_STEP && pat()->src != SRC_LANES && pat()->src != SRC_CHORDS && pat()->src != SRC_TONNETZ && pat()->src != SRC_JUKEBOX && ui.rec != R_LIVE)   /* a generator: nothing written */
         return 0;
     return ui.rec == R_GRID ? (ui.domain == D_SEQ ? 1 : 2) : ui.rec;
 }
@@ -4957,6 +5024,13 @@ int ui_expect(const char *what, int *got)
     else if (!strcmp(what, "padmutes")) *got = ui.padmutes;
     else if (!strcmp(what, "gfollow")) *got = GRIDS_GHOST_HH(&t->grids);
     else if (!strcmp(what, "cyformula")) *got = t->cipher.formula;
+    else if (!strcmp(what, "jstyle")) *got = t->jukebox.style;
+    else if (!strcmp(what, "jvar")) *got = t->jukebox.var;
+    else if (!strcmp(what, "jdens")) *got = t->jukebox.dens;
+    else if (!strcmp(what, "jchaos")) *got = t->jukebox.chaos;
+    else if (!strcmp(what, "jfill")) *got = t->jukebox.fill;
+    else if (!strcmp(what, "jpart")) *got = t->jukebox.part;
+    else if (!strcmp(what, "jnote")) *got = t->jukebox.note;
     else if (!strcmp(what, "cya")) *got = t->cipher.a;
     else if (!strcmp(what, "cyb")) *got = t->cipher.b;
     else if (!strcmp(what, "cyc")) *got = t->cipher.c;
