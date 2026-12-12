@@ -38,6 +38,7 @@ enum { J_START = 1, J_S5, J_S9, J_S13, J_FWD, J_BACK, J_FB, J_STAY, J_ALIGN, J_R
 enum { LK_RAMPU = LK_JUMP + 1, LK_RAMPD, LK_RAND, LK_TONAL };   /* a synth STEP step's PITCH functions (black key 9), 1-10:
                                     RAMP UP / DOWN, RANDOM: N = 2 + (v - 1) % 5 notes over v <= 5 ? 1 : 3 octaves; TONALITY T_* */
 enum { T_IGNORE = 1, T_OCT, T_5TH, T_3RD, T_UP, T_DOWN, T_SNAP33, T_SNAP66, T_SNAP100 };
+#define SF_MAX(param) ((param) == LK_TONAL ? T_SNAP100 : 10)   /* a step function lock's highest value */
 enum { IT_OFF, IT_DRIVE, IT_FOLD, IT_CRUSH, IT_CHORUS, IT_PHASER, IT_RING, IT_COMB, IT_FILTER, IT_TAPE, IT_N };   /* q_sound.itype: the insert */
 enum { FT_LP, FT_HP, FT_BP };
 enum { LS_SIN, LS_TRI, LS_SAW, LS_SQR, LS_SH };

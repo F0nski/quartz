@@ -155,7 +155,7 @@ functions, and the steps that have one show a blue band at their foot.
 ### PITCH
 
 Black key 9 changes the note a step plays, each time it plays: a press picks RAMP UP, the next ones RAMP DOWN
-(RAMP DN on the screen), RANDOM and TONALITY. Only on a synth's track: on a KIT the key does nothing. The steps that
+(RAMP DN on the screen), RANDOM and TONALITY (TONAL). Only on a synth's track: on a KIT the key does nothing. The steps that
 have one show a pink band above RHYTHM's blue one, and the panel lists, in pink below, the RHYTHM functions the
 step has (RHYTHM's panel lists the PITCH ones).
 
@@ -164,7 +164,7 @@ step has (RHYTHM's panel lists the PITCH ones).
 | RAMP UP | OFF, 2/1OCT … 6/1OCT, 2/3OCT … 6/3OCT | Climbs N notes spread from its note to 1 or 3 octaves higher, in the project's scale: each time it plays, the next one, then from the start again. |
 | RAMP DOWN | The same | Goes down the same way. |
 | RANDOM | The same | Plays one of those N notes at random. |
-| TONALITY | OFF, IGNORE, OCT, 5TH, 3RD, +1, -1, SNAP 33, SNAP 66, SNAP 100 | IGNORE: the live transposition (GLO held) leaves it. OCT: an octave up. 5TH, 3RD: a fifth, a third up in the scale. +1, -1: a semitone. SNAP: a note out of the scale goes to the nearest one in it (down when two are as near), a third, two thirds or all of the times. |
+| TONALITY | OFF, IGNORE, OCT, 5TH, 3RD, +1, -1, SNAP33, SNAP66, SNAP100 | IGNORE: the live transposition (GLO held) leaves it. OCT: an octave up. 5TH, 3RD: a fifth, a third up in the scale. +1, -1: a semitone. SNAP: a note out of the scale goes to the nearest one in it (down when two are as near), a third, two thirds or all of the times. |
 
 - Each time it plays counts: the step reached, each PULSE repeat, each RATCHET hit. PULSE with a RAMP makes an
   arpeggio. A chord moves as a block. The ramps start over at PLAY.

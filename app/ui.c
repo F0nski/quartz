@@ -184,9 +184,9 @@ static const uint8_t ATTR_ROW[A_N] = {A_RATCHET, A_VEL, A_PROB, A_COND, A_NOTE, 
 static const uint8_t FAMILY[11][4] = {{A_RATCHET, X, X, X}, {A_VEL, X, X, X}, {A_PROB, A_COND, X, X}, {A_NOTE, X, X, X},
                                       {A_LEN, A_MICRO, X, X}, {A_SLIDE, X, X, X}, {A_ACCENT, X, X, X}, {A_PULSE, A_HOLD, A_JUMP, X},
                                       {A_RAMPU, A_RAMPD, A_RAND, A_TONAL}, {X, X, X, X}, {X, X, X, X}};
-static const char *const SF_NAME[7] = {"PULSE", "HOLD", "JUMP", "RAMP UP", "RAMP DN", "RANDOM", "TONALITY"};   /* A_PULSE.. */
-static const char *const TONAL_NAME[T_SNAP100 + 1] = {"OFF", "IGNORE", "OCT", "5TH", "3RD", "+1", "-1", "SNAP 33", "SNAP 66",
-                                                      "SNAP 100"};
+static const char *const SF_NAME[7] = {"PULSE", "HOLD", "JUMP", "RAMP UP", "RAMP DN", "RANDOM", "TONAL"};   /* A_PULSE.. */
+static const char *const TONAL_NAME[T_SNAP100 + 1] = {"OFF", "IGNORE", "OCT", "5TH", "3RD", "+1", "-1", "SNAP33", "SNAP66",
+                                                      "SNAP100"};
 static const char *const JUMP_NAME[J_RND + 1] = {"OFF", "START", "STEP 5", "STEP 9", "STEP 13", "FWD", "BACK", "FWD/BACK", "STAY",
                                                  "ALIGN", "RND"};
 #undef X
@@ -1160,7 +1160,7 @@ static void lock_turn(int step, int k, int d)
 static void rh_turn(int step, int a, int d)
 {
     q_pattern *t = pat();
-    int param = LK_PULSE + a - A_PULSE, i = lock_find(t, step, param), v = clamp((i < 0 ? 0 : t->locks[i].value) + d, 0, RH_RND);
+    int param = LK_PULSE + a - A_PULSE, i = lock_find(t, step, param), v = clamp((i < 0 ? 0 : t->locks[i].value) + d, 0, SF_MAX(param));
     ui.edited = 1;
     if (!v) {
         lock_del(t, step, param);
@@ -3785,6 +3785,8 @@ static void view_now(q_view *v)
         for (k = 0; k < t->nlocks; k++) {
             const q_lock *l = &t->locks[k];
             int fn = l->param >= LK_PULSE && l->param <= LK_TONAL;
+            if (fn && l->param >= LK_RAMPU && v->scene.model == M_KIT)
+                continue;               /* a KIT's PITCH locks do nothing: not shown */
             if (fn && l->step == hs - 1)
                 v->scene.hrh[l->param - LK_PULSE] = l->value;
             if (l->step / 16 == ui.spage) {

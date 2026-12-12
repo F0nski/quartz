@@ -672,7 +672,7 @@ static int transposed(const q_seq *s, const q_project *p, int t, int note)
 static int pitch_lock(const q_pattern *pt, int step, int param)
 {
     int i = lock_find(pt, step, param), v = i < 0 ? 0 : pt->locks[i].value;
-    return v > 10 ? 0 : v;
+    return v > SF_MAX(param) ? 0 : v;
 }
 
 /* the note TONALITY v makes of note, in the scale sc */

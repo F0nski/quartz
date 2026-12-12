@@ -32,6 +32,11 @@ tapkey b8
 expect attr 15
 turn PRESET 3
 expect lock_48_1 3
+turn PRESET 20
+expect lock_48_1 9
+shot step_pitch_snap.png
+turn PRESET -6
+expect lock_48_1 3
 tapkey b8
 expect attr 12
 tapkey b8

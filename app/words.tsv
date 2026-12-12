@@ -85,15 +85,15 @@ STAY	stay
 ALIGN	align
 RAMP UP	ramp up
 RAMP DN	ramp down
-TONALITY	tonality
+TONAL	tonality
 IGNORE	ignore
 5TH	fifth
 3RD	third
 +1	plus 1
 -1	minus 1
-SNAP 33	snap 33
-SNAP 66	snap 66
-SNAP 100	snap 100
+SNAP33	snap 33
+SNAP66	snap 66
+SNAP100	snap 100
 2/1OCT	2 notes over 1 octave
 2/3OCT	2 notes over 3 octaves
 3/1OCT	3 notes over 1 octave

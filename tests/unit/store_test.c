@@ -476,7 +476,7 @@ static void track_punch_lock_kept(void)
     memset(&a, 0xAA, sizeof a);
     assert(store_load(&a) == 0);
     assert(a.pat[1][0].locks[0].param == LK_TPUNCH_HI && a.pat[1][0].locks[0].value == 0x81);
-    assert(a.pat[1][0].locks[1].param == LK_TONAL && a.pat[1][0].locks[1].value == 10);   /* the last step function now: in its range */
+    assert(a.pat[1][0].locks[1].param == LK_TONAL && a.pat[1][0].locks[1].value == T_SNAP100);   /* the last step function now: in its range */
 }
 
 /* a rhythm step function in flash: kept, RND (10) included */
@@ -514,7 +514,7 @@ static void pitch_lock_kept(void)
     write_raw(&b);
     memset(&a, 0xAA, sizeof a);
     assert(store_load(&a) == 0);
-    assert(a.pat[0][1].locks[0].param == LK_TONAL && a.pat[0][1].locks[0].value == 10);
+    assert(a.pat[0][1].locks[0].param == LK_TONAL && a.pat[0][1].locks[0].value == T_SNAP100);
     assert(a.pat[0][1].locks[1].param == LK_RAMPU && a.pat[0][1].locks[1].value == 1);
     assert(a.pat[0][1].locks[2].param == LK_RAND && a.pat[0][1].locks[2].value == 6);
 }
