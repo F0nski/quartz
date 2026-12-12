@@ -940,6 +940,33 @@ static void steals_counted(void)
     assert(audio_load().steals == n0 + 1);
 }
 
+/* every voice taken: a KIT's ghost hit is left out rather than steal one; its plain hit steals; with a voice free the
+   ghost plays */
+static void kit_ghost_steals_nothing(void)
+{
+    setup();
+    set_model(2, M_KIT);
+    frames(6);
+    six_notes_two_tracks();
+    for (int k = 0; k < 4; k++) block(256);   /* one engine switch a block: all six sounding */
+    assert(n_later == 0);
+    uint32_t n0 = audio_load().steals;
+    event(2, KIT_NOTE + 2, 20, 1, 0, 0, EV_GHOST, 0);
+    assert(n_later == 0 && audio_load().steals == n0);
+    for (int k = 0; k < 3; k++) block(32);
+    for (int v = 0; v < Q_VOICES; v++) assert(pool.v[v].track != 2);
+    event(2, KIT_NOTE + 2, 95, 1, 0, 0, 0, 0);
+    assert(audio_load().steals == n0 + 1);
+    setup();
+    set_model(2, M_KIT);
+    frames(6);
+    block(256);
+    event(2, KIT_NOTE + 2, 20, 1, 0, 0, EV_GHOST, 0);
+    int on = 0;
+    for (int v = 0; v < Q_VOICES; v++) on |= pool.v[v].track == 2 && sounding(v);
+    assert(on);
+}
+
 /* a KIT's pad taking the voice its other engine still sounds on: that one fades out first too */
 static void kit_pad_fades_its_other_engine(void)
 {
@@ -2549,6 +2576,7 @@ int main(void)
     mono_model_change_keeps_its_fade();
     stolen_voice_fades_first();
     steals_counted();
+    kit_ghost_steals_nothing();
     kit_takes_its_own_voice_first();
     kit_pad_fades_its_other_engine();
     lock_reaches_its_voice();

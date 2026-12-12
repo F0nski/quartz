@@ -1016,6 +1016,7 @@ static void grids_ghost_velocity(void)
                 if (EV[j].e.on && EV[j].e.note == st.note[i] && (int64_t)EV[j].at == at16(k, 0)) {
                     int want = acc >> (4 + i) & 1 ? acc >> 8 : acc >> i & 1 ? 127 : 95;
                     assert(EV[j].e.vel == want);
+                    assert(!!(EV[j].e.flags & EV_GHOST) == (acc >> (4 + i) & 1));   /* marked for the voices */
                     ghosts += acc >> (4 + i) & 1;
                 }
     }

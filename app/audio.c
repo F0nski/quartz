@@ -490,12 +490,18 @@ static void fade_out(int v, float step)
 
 /* The slot the note-on would take sounds for another track, origin or engine (a KIT's), or fades: the note waits
  * for it to have faded out (a cut is a click). Starts that fade */
-static int steals(int track, int note, int step)
+static int taken(int track, int note, int step)
 {
     int m = note_model(track, note);
     int v = pick(track, note, step);
-    if (!sounding(v) || (!fading[v] && pool.v[v].track == track && pool.v[v].live == live(track, step) &&
-                         pool.v[v].model == m))
+    return sounding(v) && (fading[v] || pool.v[v].track != track || pool.v[v].live != live(track, step) ||
+                           pool.v[v].model != m) ? v : -1;
+}
+
+static int steals(int track, int note, int step)
+{
+    int v = taken(track, note, step);
+    if (v < 0)
         return 0;
     if (!fading[v]) {
         ncuts += pool.v[v].state == V_ON && pool.v[v].track != track;
@@ -522,6 +528,8 @@ static void event(int track, int note, int vel, int on, int pat, int step, int f
     if (on) {
         if (pick(track, note, step) < 0)
             return;
+        if (fl & EV_GHOST && rmodel[track] == M_KIT && taken(track, note, step) >= 0)
+            return;                 /* every voice taken: a KIT's ghost hit is left out rather than steal one */
         if (waits(track) || (switched && needs_switch(track, note, step)) || steals(track, note, step)) {
             if (n_later < LATER_N)
                 later[n_later++] = (q_later){ (uint8_t)track, (uint8_t)note, (uint8_t)vel, (uint8_t)pat, (uint8_t)fl, (int8_t)step,
