@@ -241,7 +241,7 @@ static void path(int32_t oy)
 
 static void held_panel(int32_t oy)
 {
-    const int32_t x0 = 128, w = 106, rh = 17;
+    const int32_t x0 = 128, w = 106, rh = pl.v.nrows > 9 ? 15 : 17;   /* (every step function set: ten rows, closer) */
     for (int r = 0; r < pl.v.nrows; r++) {
         int32_t y = 8 + r * rh + oy;
         int sel = r == pl.v.attr;

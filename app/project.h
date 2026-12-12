@@ -41,7 +41,7 @@ enum { T_IGNORE = 1, T_OCT, T_5TH, T_3RD, T_UP, T_DOWN, T_SNAP33, T_SNAP66, T_SN
 enum { LK_BEND = LK_TONAL + 1 };   /* a STEP step's BEND (black key 10), one of B_*: a curve over the note, 2 scale degrees */
 enum { B_DOWNUP = 1, B_UPDOWN, B_BUMPDN, B_BUMPUP, B_SPROUT, B_SPRIN, B_FADEDN, B_FADEUP, B_RND1, B_RND2 };
 enum { LK_SPARKP = LK_BEND + 1, LK_SPARKC };   /* a STEP step's SPARK (black key 11): its p-locks (PARAM), its other
-                                                  step functions (COMP) on one pass in 2..9 (value 1..8), or RND */
+                                                  step functions (FUNC) on one pass in 2..9 (value 1..8), or RND */
 #define SPARK_RND 9
 #define SF_MAX(param) ((param) == LK_TONAL ? T_SNAP100 : (param) >= LK_SPARKP ? SPARK_RND : 10)   /* a step function lock's
                                                                                                highest value */

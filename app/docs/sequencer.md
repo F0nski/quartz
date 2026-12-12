@@ -204,7 +204,8 @@ its ten shapes, here two notes of the scale deep.
 ### SPARK
 
 Black key 11 lets a step keep part of what it has for some of its passes only: a press picks PARAM, the next FUNC. A
-pass is each time the pattern reaches the step (a PULSE repeat or a RATCHET hit is not a new one), counted from PLAY.
+pass is each time the pattern reaches the step (a PULSE repeat or a RATCHET hit is not a new one), counted from PLAY
+and again from a new pattern's start. With the ARP on, the arp's notes follow their step's pass.
 The steps that have one show a yellow band at the top, and the panel lists, in pink below, the step's other functions.
 
 | Function | Values | The step… |

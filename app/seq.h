@@ -5,8 +5,8 @@
 
 #define Q_CLICK_TRACK Q_TRACKS          /* q_event.track of a metronome click: note 1 on a bar's first beat */
 #define SEQ_QUEUE 64                    /* per track */
-enum { EV_LEGATO = 1, EV_ACCENT = 2, EV_REPEAT = 8, EV_NOLOCK = 16, EV_NOCOMP = 32 };   /* EV_REPEAT: a ratchet's hits
-   after the first; 4: EV_LATCH; NOLOCK, NOCOMP: SPARK skips the step's p-locks, its BEND */
+enum { EV_LEGATO = 1, EV_ACCENT = 2, EV_REPEAT = 8, EV_NOLOCK = 16, EV_NOFUNC = 32 };   /* EV_REPEAT: a ratchet's hits
+   after the first; 4: EV_LATCH; NOLOCK, NOFUNC: SPARK skips the step's p-locks, its BEND */
 /* from: an EV_LEGATO note-on's tied note, which it replaces; 0 otherwise */
 /* offset: in the block (shorter than 65536 frames); gate: a planned note-on's length in 64 frames (the BEND curve's),
    0 unknown (tied, the keyboard's) */

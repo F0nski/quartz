@@ -3951,8 +3951,8 @@ static void plateau_view(const q_view *v, q_plateau *p)
         p->top_l[k++] = '-';
         int_text(first + 16, p->top_l + k);
     }
-    if (p->held >= 0 && v->scene.attr >= A_PULSE) {   /* RHYTHM, PITCH or BEND picked: its functions, then the other
-                                                         families' set on the step, in pink */
+    if (p->held >= 0 && v->scene.attr >= A_PULSE) {   /* a family of step functions picked: its functions, then the
+                                                         other families' set on the step, in pink */
         static const uint8_t FAM[5] = {0, 3, 7, 8, 10};    /* each family's first function, A_PULSE.. order */
         int a = v->scene.attr - A_PULSE, fam = a >= FAM[3] ? 3 : a >= FAM[2] ? 2 : a >= FAM[1] ? 1 : 0;
         p->attr = (int8_t)(a - FAM[fam]);

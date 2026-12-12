@@ -472,7 +472,7 @@ static void note_on(int track, int note, int vel, int pat, int step, int fl, int
     vparam(v, s, &q);
     mod_set(v, &q, prj->tempo);
     mod_note_on(v, fl & EV_ACCENT ? 1 : 0);
-    arm_bend(v, track, note, pat, fl & EV_NOCOMP ? -1 : step, gate);
+    arm_bend(v, track, note, pat, fl & EV_NOFUNC ? -1 : step, gate);
     pq_note_on(v, (float)(kit ? 48 + (int8_t)param(v, LK_PTUNE, (uint8_t)prj->kit[track][vpad[v]].tune) + s->tune
                               : note + tune(v, s)), vel / 127.0f);
     hits[track]++;
@@ -603,7 +603,7 @@ static int legato(const q_event *e)
     mod_set(v, &q, prj->tempo);
     pq_glide_to(v, (float)(e->note + tune(v, s)));
     pq_glide_from(v, mod_bend_now(v));  /* the slide leaves from the pitch heard, the old BEND's offset in it */
-    arm_bend(v, e->track, e->note, e->pat, e->flags & EV_NOCOMP ? -1 : e->step, e->gate);   /* the new step's BEND, from
+    arm_bend(v, e->track, e->note, e->pat, e->flags & EV_NOFUNC ? -1 : e->step, e->gate);   /* the new step's BEND, from
                                                                                                     its start */
     return 1;
 }
@@ -756,7 +756,7 @@ static int arp_cut(int t, int ne, uint32_t n)
         const q_event *e = &ev[i];
         if (e->track != t || !e->on)
             continue;
-        int m = arp_params(t, e->pat, (int8_t)e->step).mode;
+        int m = arp_params(t, e->pat, e->flags & EV_NOLOCK ? -1 : (int8_t)e->step).mode;
         if (m != mode && e->offset + 1 < n)
             return i;
         mode = m;

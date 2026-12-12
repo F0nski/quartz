@@ -2595,7 +2595,7 @@ static void on_flags(int n, int *fl)
     assert(k == n);
 }
 
-/* COMP 1/2: the step's RHYTHM functions on its 1st, 3rd… pass only; the skipped pass's note says so (BEND) */
+/* FUNC 1/2: the step's RHYTHM functions on its 1st, 3rd… pass only; the skipped pass's note says so (BEND) */
 static void spark_comp_every_2nd(void)
 {
     setup();
@@ -2607,10 +2607,10 @@ static void spark_comp_every_2nd(void)
     expect_times(t, 7);
     int fl[7];
     on_flags(7, fl);
-    for (int i = 0; i < 7; i++) assert(!(fl[i] & EV_NOCOMP) == (i != 3) && !(fl[i] & EV_NOLOCK));
+    for (int i = 0; i < 7; i++) assert(!(fl[i] & EV_NOFUNC) == (i != 3) && !(fl[i] & EV_NOLOCK));
 }
 
-/* PARAM 1/3: its note-ons flagged EV_NOLOCK on the 2nd and 3rd passes; COMP untouched */
+/* PARAM 1/3: its note-ons flagged EV_NOLOCK on the 2nd and 3rd passes; FUNC untouched */
 static void spark_param_every_3rd(void)
 {
     setup();
@@ -2619,7 +2619,7 @@ static void spark_param_every_3rd(void)
     run_to((uint64_t)at16(16 * 4, 0));
     int fl[4];
     on_flags(4, fl);
-    for (int i = 0; i < 4; i++) assert(!(fl[i] & EV_NOLOCK) == (i % 3 == 0) && !(fl[i] & EV_NOCOMP));
+    for (int i = 0; i < 4; i++) assert(!(fl[i] & EV_NOLOCK) == (i % 3 == 0) && !(fl[i] & EV_NOFUNC));
 }
 
 /* RND: one draw a pass, both outcomes over 20 passes; a pass's PULSE repeats share it */
@@ -2637,6 +2637,26 @@ static void spark_rnd_per_pass(void)
         skipped += !!(fl[i] & EV_NOLOCK);
     }
     assert(skipped > 0 && skipped < 20);
+}
+
+/* a new pattern counts its steps' passes from 1: its first pass plays its p-locks, whatever the pattern before played */
+static void spark_counts_per_pattern(void)
+{
+    setup();
+    only_step(0, 0);
+    P.pat[0][1].steps[0].flags = SF_ON;
+    for (int i = 1; i < Q_STEPS; i++) P.pat[0][1].steps[i].flags = 0;
+    assert(lock_set(&P.pat[0][1], 0, LK_SPARKP, 1) == 0);
+    run_to((uint64_t)at16(16 * 3 - 2, 0));                 /* pattern 0's step 1 played three times */
+    P.pattern[0] = 1;
+    run_to((uint64_t)at16(16 * 5, 0));
+    int seen = 0;
+    for (int i = 0; i < NEV; i++)
+        if (EV[i].e.track == 0 && EV[i].e.on && EV[i].e.pat == 1) {
+            assert(!(EV[i].e.flags & EV_NOLOCK) == !(seen & 1));
+            seen++;
+        }
+    assert(seen == 2);
 }
 
 int main(void)
@@ -2676,6 +2696,7 @@ int main(void)
     spark_comp_every_2nd();
     spark_param_every_3rd();
     spark_rnd_per_pass();
+    spark_counts_per_pattern();
     kit_default_char();
     marbles_timing_unchanged();
     marbles_notes_known_a_step_ahead();

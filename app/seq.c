@@ -427,6 +427,8 @@ static void reanchor(q_seq *s, const q_project *p, int t, const q_clock *b)
     tr->planned = tr->loops = tr->tie = tr->anchor = tr->jump = 0;
     tr->drift = tr->rest = tr->jmp = 0;
     tr->k = tr->row = -1;
+    if (sc->pat[t] != tr->pat)
+        __builtin_memset(s->pass[t], 0, sizeof s->pass[t]);
     tr->pat = tr->want = sc->pat[t];
     tr->path = p->pat[t][tr->pat].path;
     gen_reset(&s->g[t], &s->rng);
@@ -754,7 +756,7 @@ static void plan_notes(q_seq *s, const q_project *p, int t, const q_step *st, in
             if (queue_push_on(q, (uint64_t)a, gate,
                     (q_event){ 0, (uint8_t)t, (uint8_t)note, (uint8_t)vel, 1, (uint8_t)tr->pat, (uint8_t)step,
                                (uint8_t)((tr->tie ? EV_LEGATO : 0) | (acc >> i & 1 ? EV_ACCENT : 0) | (j ? EV_REPEAT : 0) |
-                                         (tr->spk & 1 ? EV_NOLOCK : 0) | (tr->spk & 2 ? EV_NOCOMP : 0)), 0,
+                                         (tr->spk & 1 ? EV_NOLOCK : 0) | (tr->spk & 2 ? EV_NOFUNC : 0)), 0,
                                (uint16_t)g64 })) {   /* (at most 10 steps of a bar at 40 BPM: 41 360) */
                 tr->tie = 0;
                 hold |= tie;
@@ -850,8 +852,10 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
                 gen_reset(&s->g[t], &s->rng), tr->src = src + 1;
                 s->g[t].juke_n = jn;
             }
-            if (tr->want != tr->pat)    /* the drift goes with the pattern */
+            if (tr->want != tr->pat) {  /* the drift goes with the pattern; SPARK counts the new one's passes */
                 tr->drift = tr->rest = tr->jmp = 0;
+                __builtin_memset(s->pass[t], 0, sizeof s->pass[t]);
+            }
             tr->loops = tr->want != tr->pat ? 0 : tr->loops + 1;
             tr->pat = tr->want;
             tr->path = pt->path;
@@ -947,7 +951,7 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
             tr->hl = (uint8_t)hold;
             tr->ri = 0;
             tr->jmp = (uint8_t)rh_lock(s, pt, step, LK_JUMP);
-        } else if (!gen && !stay) {     /* COMP skipped: none this pass */
+        } else if (!gen && !stay) {     /* FUNC skipped: none this pass */
             tr->rest = tr->hl = tr->ri = tr->jmp = 0;
         } else if (stay) {
             hold = tr->hl;

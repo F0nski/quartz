@@ -266,7 +266,8 @@ static void held_on(q_arp *a, const q_event *e, int mode)
         if (!j) { a->run = mode != AM_OFF; a->i = e->offset; a->r = 0; a->rd = 1; a->idx = 0; }   /* the first step falls here */
         a->nh++;
     }
-    a->h[j] = (q_arpn){ e->note, e->vel, e->pat, e->step, (uint8_t)(e->flags & EV_ACCENT),
+    a->h[j] = (q_arpn){ e->note, e->vel, e->pat, e->step, (uint8_t)(e->flags & (EV_ACCENT | EV_NOLOCK | EV_NOFUNC)),   /* (its
+                                                                                                     step's SPARK) */
                         (uint8_t)(mode != AM_OFF && (e->flags & EV_LATCH)) };
 }
 
