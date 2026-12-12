@@ -192,7 +192,8 @@ static const uint8_t BLACK[11] = PLAT_BLACK_KEYS;
 static const uint16_t KCOL[4] = {RGB(58, 109, 255), RGB(34, 213, 142), RGB(240, 240, 250), RGB(255, 122, 46)};
 
 typedef struct { uint8_t model, pat, playing, mute, level; int8_t pos, len; } q_trow;
-typedef struct { q_step st; uint8_t nlocks; q_lock lk[16]; } q_clip;   /* a step and its p-locks (lk[].step unused) */   /* pat, playing as in head */
+typedef struct { q_step st; uint8_t nlocks; q_lock lk[19]; } q_clip;   /* a step and its locks: its RHYTHM functions, 16 p-locks
+                                                                          (lk[].step unused) */   /* pat, playing as in head */
 
 /* what is on the screen, part by part: a part is drawn again when its view changes */
 typedef struct {
@@ -1594,9 +1595,10 @@ static void clip_cut(int step)
     ui.clip.st = t->steps[step];
     ui.clip.st.flags &= (uint8_t)~SF_ON;    /* pasted, the step lights once it is whole */
     ui.clip.nlocks = 0;
-    for (i = 0; i < t->nlocks; i++)
-        if (t->locks[i].step == step && ui.clip.nlocks < 16)
-            ui.clip.lk[ui.clip.nlocks++] = t->locks[i];
+    for (int rh = 1; rh >= 0; rh--)     /* its RHYTHM functions first: they always fit */
+        for (i = 0; i < t->nlocks; i++)
+            if (t->locks[i].step == step && (t->locks[i].param >= LK_PULSE) == rh && ui.clip.nlocks < 19)
+                ui.clip.lk[ui.clip.nlocks++] = t->locks[i];
     step_clear(t, step);
     ui.dirty = 1;
 }
@@ -2877,6 +2879,8 @@ static void key_up(int k)
                 clip_paste(ui.held - 1);
         }
         ui.held = 0;
+        if (ui.attr >= A_PULSE)         /* RHYTHM is a held step's: NOTES' cursor shows the step functions */
+            ui.attr = A_VEL;
     }
     if (ui.padheld == k + 1)
         ui.padheld = 0;

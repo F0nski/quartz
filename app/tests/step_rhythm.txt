@@ -48,3 +48,48 @@ turn PRESET -5
 expect lock_42_1 -1
 key w0 up
 expect locks 2
+# letting the step go puts PRESET back on VEL: NOTES' cursor with SEL shows the step functions, not RHYTHM's
+key w0 down
+tapkey b7
+expect attr 9
+key w0 up
+expect attr 0
+# a step cut takes its RHYTHM functions first, whatever its p-locks: 16 of them and PULSE, HOLD, JUMP
+key w2 down
+turn K1 5
+turn K2 5
+turn K3 5
+turn K4 5
+turn SELECT 1
+turn K1 5
+turn K2 5
+turn K3 5
+turn K4 5
+turn SELECT 1
+turn K1 5
+turn K2 5
+turn K3 5
+turn K4 5
+turn SELECT 1
+turn K1 5
+turn K2 5
+turn K3 5
+turn K4 5
+turn SELECT 1
+turn K1 5
+turn K2 5
+tapkey b7
+turn PRESET 2
+tapkey b7
+turn PRESET 3
+tapkey b7
+turn PRESET 5
+key w2 up
+expect lock_42_3 2
+tapkey w2
+expect stepon_3 0
+expect clip_locks 19
+tapkey w4
+expect lock_42_5 2
+expect lock_43_5 3
+expect lock_44_5 5

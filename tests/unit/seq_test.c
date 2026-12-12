@@ -2384,6 +2384,43 @@ static void rhythm_value_bounded(void)
     expect_order(want, 4);
 }
 
+/* a JUMP forward over the loop's end is a new loop: START on the last step, COND 1:2 every other pass */
+static void jump_start_counts_loop(void)
+{
+    setup();
+    P.pat[0][0].len = 8;
+    P.pat[0][0].steps[1].cond = 2 << 4 | 1;
+    rh(5, LK_JUMP, J_START);            /* a 6-step loop inside LEN 8 */
+    run_to((uint64_t)at16(18, 0));
+    static const int want[] = { 0, 1, 2, 3, 4, 5, 0, 2, 3, 4, 5, 0, 1 };
+    expect_order(want, 13);
+}
+
+/* HOLD with RATCHET: the hits as RATCHET plays them, the last one held to HOLD's end */
+static void hold_with_ratchet(void)
+{
+    setup();
+    only_step(0, 0);
+    P.pat[0][0].steps[0].flags |= 2 << 3;   /* ratchet 3 */
+    rh(0, LK_HOLD, 4);
+    run_to((uint64_t)at16(6, 0));
+    assert(nth(0, 1, 2) == at16(0, 3200));
+    assert(nth(0, 0, 2) == at16(0, 4 * 4800));
+}
+
+/* PINGPONG: STEP 13 of 11 steps is the 2nd step, as on the other paths */
+static void pingpong_absolute_target(void)
+{
+    setup();
+    P.pat[0][0].len = 11;
+    P.pat[0][0].path = PATH_PINGPONG;
+    seq_start(&S, &P, 0);
+    rh(5, LK_JUMP, J_S13);
+    run_to((uint64_t)at16(9, 0));
+    static const int want[] = { 0, 1, 2, 3, 4, 5, 1, 2 };
+    expect_order(want, 8);
+}
+
 int main(void)
 {
     seq_step_ratio(120, DIV_16, &N16, &D16);
@@ -2403,6 +2440,9 @@ int main(void)
     drift_keeps_grid_rank();
     generator_after_hold();
     rhythm_value_bounded();
+    jump_start_counts_loop();
+    hold_with_ratchet();
+    pingpong_absolute_target();
     kit_default_char();
     marbles_timing_unchanged();
     marbles_notes_known_a_step_ahead();

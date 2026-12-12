@@ -476,7 +476,7 @@ static void track_punch_lock_kept(void)
     memset(&a, 0xAA, sizeof a);
     assert(store_load(&a) == 0);
     assert(a.pat[1][0].locks[0].param == LK_TPUNCH_HI && a.pat[1][0].locks[0].value == 0x81);
-    assert(a.pat[1][0].locks[1].param == LK_JUMP && a.pat[1][0].locks[1].value == 0x20);
+    assert(a.pat[1][0].locks[1].param == LK_JUMP && a.pat[1][0].locks[1].value == J_RND);   /* a JUMP now: in its range */
 }
 
 /* a rhythm step function in flash: kept, RND (10) included */
@@ -494,6 +494,11 @@ static void rhythm_lock_kept(void)
     assert(a.pat[2][0].nlocks == 2);
     assert(a.pat[2][0].locks[0].param == LK_JUMP && a.pat[2][0].locks[0].value == 10);
     assert(a.pat[2][0].locks[1].param == LK_PULSE && a.pat[2][0].locks[1].value == 10);
+    b.pat[2][0].locks[0].value = 200;   /* out of range: the highest */
+    b.pat[2][0].locks[1].value = 0;     /* (a lock is never OFF: the lowest) */
+    write_raw(&b);
+    assert(store_load(&a) == 0);
+    assert(a.pat[2][0].locks[0].value == J_RND && a.pat[2][0].locks[1].value == 1);
 }
 
 /* lock_del: the one lock goes, the step's others stay */

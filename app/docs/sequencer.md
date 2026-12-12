@@ -129,7 +129,7 @@ functions, and the steps that have one show a blue band at their foot.
 | Function | Values | The step… |
 | --- | --- | --- |
 | PULSE | OFF, 1–9, RND | Plays again, once a step, that many more times before the track moves on. |
-| HOLD | OFF, 1–9, RND | Keeps the track that many steps, with one attack held all along, whatever its LEN. |
+| HOLD | OFF, 1–9, RND | Keeps the track that many steps, with one attack held all along, whatever its LEN (with RATCHET, its last hit). |
 | JUMP | OFF, START, STEP 5, STEP 9, STEP 13, FWD, BACK, FWD/BACK, STAY, ALIGN, RND | Sends the track elsewhere after it. |
 
 - RND draws 1–9 anew each time the track reaches the step.
@@ -140,8 +140,9 @@ functions, and the steps that have one show a blue band at their foot.
   FWD/BACK does either, RND goes anywhere in LEN, STAY plays the step again and again, ALIGN puts the track back where
   it would be without its repeats and jumps.
 - COND and PROB decide once, as the track reaches the step: its repeats all play, or none.
-- Repeats and jumps make the track drift from the others; they are not a new loop for COND. STOP and PLAY bring it
-  back in line. A pattern asked comes in at the end of the loop the others keep, and starts from its first step,
+- Repeats and jumps make the track drift from the others. A jump onward over the end of the loop (START, STEP 5–13,
+  FWD, RND landing on or before the step) is a new loop for COND; repeats, BACK, STAY and ALIGN are not. STOP and
+  PLAY bring the track back in line. A pattern asked comes in at the end of the loop the others keep, and starts from its first step,
   in line.
 - Only on a STEP pattern. CLEAR LOCKS (REC held, black key 2) keeps them; a step cut and pasted takes them along.
 

@@ -684,6 +684,8 @@ static void plan_notes(q_seq *s, const q_project *p, int t, const q_step *st, in
     for (int j = 0; j < r; j++) {
         for (int i = 0; i < 4; i++) {
             int64_t on = date(&tr->x, f + 4800 * j / r + strum * i), off = date(&tr->x, f + 4800 * j / r + 600 * g / r + strum * i);
+            if (tr->hl && !gen && j == r - 1)   /* HOLD: the last hit held to its end, whatever RATCHET */
+                off = date(&tr->x, f + 4800 * tr->hl + strum * i);
             if (on < (int64_t)s->now) on = (int64_t)s->now;     /* dated before this block: at its start */
             if (!st->note[i]) continue;
             if (p->sound[t].model == M_KIT && s->padmute[t] >> ((st->note[i] - KIT_NOTE) & 15) & 1) continue;   /* PAD MUTES */
@@ -728,17 +730,22 @@ static int wraps(const q_seq_track *tr, const q_pattern *pt, int src)
     return !tr->rest && !tr->jmp && imod((int64_t)n - tr->drift, len) <= tr->k;   /* a stay or a jump is no new loop */
 }
 
-/* the place in the play order a JUMP goes to from place k, in a cycle of len places; -1: ALIGN */
-static int jump_rank(q_seq *s, int j, int k, int len)
+/* the place in the play order a JUMP goes to from place k, in a pass of m places (PINGPONG: there and back) over len
+   steps: the steps it names are counted in len, on the way there; -1: ALIGN. *fwd: it moved on, not back */
+static int jump_rank(q_seq *s, int j, int k, int m, int len, int *fwd)
 {
+    *fwd = j != J_BACK && j != J_STAY && j != J_ALIGN;
     switch (j) {
     case J_START: return 0;
     case J_S5: return 4 % len;
     case J_S9: return 8 % len;
     case J_S13: return 12 % len;
-    case J_FWD: return (k + 2) % len;
-    case J_BACK: return imod(k - 1, len);
-    case J_FB: return seq_rand(s) & 1 ? (k + 2) % len : imod(k - 1, len);
+    case J_FWD: return (k + 2) % m;
+    case J_BACK: return imod(k - 1, m);
+    case J_FB:
+        if (seq_rand(s) & 1) return (k + 2) % m;
+        *fwd = 0;
+        return imod(k - 1, m);
     case J_STAY: return k;
     case J_RND: return (int)(seq_rand(s) % (uint32_t)len);
     default: return -1;
@@ -797,8 +804,10 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
             tr->drift++;
             stay = 1;
         } else if (tr->jmp) {
-            int m = tr->path == PATH_PINGPONG && len > 1 ? 2 * len - 2 : len;   /* the places of a pass */
-            int r = jump_rank(s, tr->jmp, imod((int64_t)n - 1 - tr->drift, m), m);
+            int m = tr->path == PATH_PINGPONG && len > 1 ? 2 * len - 2 : len, fwd;   /* the places of a pass */
+            int k = imod((int64_t)n - 1 - tr->drift, m), r = jump_rank(s, tr->jmp, k, m, len, &fwd);
+            if (fwd && r >= 0 && r <= k)  /* on over the loop's end: a new loop (COND) */
+                tr->loops++;
             tr->drift = r < 0 ? 0 : (int32_t)((int64_t)n - r);
             tr->jmp = 0;
         }
