@@ -926,11 +926,13 @@ static void commands(void)
     }
 }
 
-/* voices [from, from + 3) of the segment, each into its track's bus of b */
-static void render_voices(int from, float (*b)[APP_BLOCK], float *tmp)
+static uint8_t core_of[Q_VOICES];   /* the segment's split: 1 the voice renders on core 2 (render_segment) */
+
+/* the segment's voices render_segment gave core (0: core 1, 1: core 2), each into its track's bus of b */
+static void render_voices(int core, float (*b)[APP_BLOCK], float *tmp)
 {
-    for (int v = from; v < from + 3; v++) {
-        if (!sounding(v) || (fading[v] && fade[v] == 0))
+    for (int v = 0; v < Q_VOICES; v++) {
+        if (core_of[v] != core || !sounding(v) || (fading[v] && fade[v] == 0))
             continue;
         float g = gain[v], dg = 0;
         uint32_t len = seg_len;
@@ -959,9 +961,13 @@ static void job2(uint32_t arg)
     uint32_t t0 = plat_ticks24();
     if (arg)
         qfx_reverb();
-    render_voices(3, bus[1], tmp2);
+    render_voices(1, bus[1], tmp2);
     sum2 += plat_ticks24() - t0;
 }
+
+/* each engine's cost per voice, % of a block on one core (measured on the FM-1, docs/cpu.md): the voices split by it */
+static const uint8_t MODEL_COST[M_KIT] = {11, 16, 13, 13, 13, 14, 15, 6, 14, 8, 13, 14,
+                                          20, 11, 14, 5, 13, 16, 15, 15, 21, 12, 14, 13};
 
 /* each model's level at its default settings, CREST's as the reference (K-weighted loudness, the loudest 100 ms of a
  * held note 48 at velocity 100): Plaits' own output levels differ by up to 20 dB. Applied after the voice's clamp, so a
@@ -980,8 +986,24 @@ static void render_segment(void)
             if (vpad[v] >= 0)           /* a pad: its LEVEL, and the velocity, VEL 100 as before (Plaits' drums take the
                                            velocity as a tone, hardly as a level: a ghost note would sound full) */
                 gain[v] *= prj->kit[pool.v[v].track][vpad[v]].level / 127.0f * pq_vel(v) * (127.0f / 100.0f);
-            need2 |= v >= 3;
         }
+    /* the sounding voices split by cost, whatever their slots (an engine stays on its slot: the slots alone would keep
+       the split the first notes made): the costliest first, each to the core with less so far, core 2 on a tie, for
+       core 1 has the rest of the block to do */
+    uint32_t done = 0, load[2] = {0, 0};
+    for (;;) {
+        int best = -1;
+        for (int v = 0; v < Q_VOICES; v++)
+            if (sounding(v) && !(fading[v] && fade[v] == 0) && !(done >> v & 1) &&   /* (a fade ended: not rendered) */
+                (best < 0 || MODEL_COST[pool.v[v].model] > MODEL_COST[pool.v[best].model]))
+                best = v;
+        if (best < 0)
+            break;
+        done |= 1u << best;
+        core_of[best] = (uint8_t)(load[1] <= load[0]);
+        load[core_of[best]] += MODEL_COST[pool.v[best].model];
+        need2 |= core_of[best];
+    }
     int rev = !rev_done;            /* the block's first segment carries the reverb */
     rev_done = 1;
     if (need2 || rev)               /* no empty job for the second core */
@@ -999,7 +1021,7 @@ static void render_segment(void)
                                      * its block: one block of its tail is then off, once, as core 2 goes off) */
         if (rev)
             qfx_reverb();
-        render_voices(3, bus[1], tmp2);
+        render_voices(1, bus[1], tmp2);
     }
 }
 

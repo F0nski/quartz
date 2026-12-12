@@ -58,12 +58,17 @@ core's load and LOST BLOCKS; a step is validated only with zero lost blocks in i
 | PITCH step functions (image 579 652 B), worst_case.py on a new project, then on the track shown RAMP UP 3/1OCT and PULSE 2 on step 1, RANDOM 6/1OCT and TONALITY SNAP100 on step 3, set while stopped, probe.py 2 x 60 s | 80 % / 67 % | 0 |
 | BEND and SPARK step functions (image 579 796 B), worst_case.py on a new project, PLAY, then on track 2 each of the 16 steps held in GRID and BEND SPR OUT set, GLO shown, probe.py 2 x 60 s | 81 % / 67 % | 0 |
 | The same with PARAM RND and FUNC RND on the 16 steps in place of BEND | 81 % / 67 % | 0 |
-| worst_case.py alone, the same build | 81 % / 67 % | 0 |
-| worst_case.py, then the 16 steps of track 2 held in GRID while stopped, a BEND set and set back to OFF on each (no lock), then PLAY | 87-88 % / 60-61 % | 0.4-2 a second |
+| Voices split by cost (image 579 784 B): worst_case.py alone | 80 % / 67 % | 0 |
+| The same, then the 16 steps of track 2 held in GRID while stopped, a BEND set and set back to OFF on each, then PLAY (with the voices split by slot: 87 % / 60 %, 0.4-2 lost a second) | 80 % / 67 % | 0 |
 
-Holding the steps of track 2 in GRID while stopped shifts the load from core 2 to core 1 (most likely MODAL's voices, by
-far the costliest, landing on core 1): the worst case then loses blocks without any step function. Step functions are
-measured with the steps held while playing.
+The voices split between the cores by their engines' cost (audio.c MODEL_COST: % of a block per voice on one core,
+measured before the voice's filter and LFOs: ORATOR 5, ARCADE 6, PRISM 8, SWEEP and PIPE 11, BASS DRUM 12, HEX, MOON,
+CROWD and HI-HAT 13, the others 14-16, FACETS 20, CHLADNI 21), the costliest first,
+each to the core with less so far, core 2 on a tie: core 1 also has the rest of the block (the sequencer, the effects,
+the mix). Split by slot (0-2 core 1, 3-5 core 2), the split was the one the first notes made, as an engine stays on its
+slot: worst_case.py's MODAL and 6-OP voices measured 56 % on core 1 and 58 % + 6 % of reverb on core 2 (0 lost), or,
+after notes played in another order, 63 % and 51 % + 6 % (lost blocks). A voice costs more as the first one core 1
+renders (18 % for a 6-OP A, 14-15 % otherwise; 25 % for a MODAL, 22-23 %).
 
 One Plaits voice costs 5 to 11 % of a core for the light models, 12 to 16 % for the common ones and 20 to 21 % for
 ADDITIVE and MODAL; the cost is linear in voices and the second core halves the wall time. The generators run once
