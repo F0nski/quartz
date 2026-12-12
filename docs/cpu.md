@@ -89,6 +89,8 @@ The constants start from a 4 KiB boundary after the code (fm1.toml o2_first): co
 | The same build: worst_case.py alone; then with the steps held while stopped | 79 % / 68-70 % | 0 |
 | A kit's ghost note left out rather than steal a voice (image 549 108 B): the KIT case, three runs (13.7-14.3 stolen/s, was ~19) | 78-79 % / 66 % | 0 |
 | The same build, worst_case.py alone | 78 % / 70 % | 0 |
+| The same build, the steps held while stopped (runz) | 78 % / 70 % | 0 |
+| A waiting ghost left out too; the cores share only the costly punch-ins (image 549 108 B): the KIT case, three runs, 2 x 60 s each | 78-79 % / 65-66 % | 0 in five windows, 0.1/s in one |
 | Spike, not kept: the last voice of the split cut in time, its first part on core 2 (core 1's cost weighted 5/4): the KIT case 79-80 % / 66-67 %, 0.6-0.8 lost/s; weighted 1: 84 % / 62 %, 1.3 lost/s | | |
 | Spikes, not kept: the reverb on core 2 with the tracks' inserts (after the voices): the KIT case 80 % / 66 %, 0.6-0.7 lost/s; core 1 given a 15-point head start in the voices' split: 72 % / 71 %, 33 lost/s (its effects run after the wait, not beside it); the reverb counted in the split: the KIT case 0.9 lost/s but worst_case.py alone 88 % / 61 %, 0.2 lost/s | | |
 
