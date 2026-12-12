@@ -103,7 +103,8 @@ the function picked before.
 | 7 | ACCENT | On or off: the velocity goes up by 32 and the envelope moves the filter 1.5 times as far. |
 | 8 | PULSE, then HOLD, then JUMP | RHYTHM: [below](#rhythm). |
 | 9 | RAMP UP, RAMP DOWN, RANDOM, then TONALITY | PITCH: [below](#pitch). |
-| 10–11 | — | Kept for later. |
+| 10 | BEND | BEND: [below](#bend). |
+| 11 | — | Kept for later. |
 
 COND decides on which loops the step plays, before PROB:
 
@@ -156,8 +157,8 @@ functions, and the steps that have one show a blue band at their foot.
 
 Black key 9 changes the note a step plays, each time it plays: a press picks RAMP UP, the next ones RAMP DOWN
 (RAMP DN on the screen), RANDOM and TONALITY (TONAL). Only on a synth's track: on a KIT the key does nothing. The steps that
-have one show a pink band above RHYTHM's blue one, and the panel lists, in pink below, the RHYTHM functions the
-step has (RHYTHM's panel lists the PITCH ones).
+have one show a pink band above RHYTHM's blue one, and the panel lists, in pink below, the RHYTHM and BEND
+functions the step has (RHYTHM's panel lists the PITCH and BEND ones).
 
 | Function | Values | The step… |
 | --- | --- | --- |
@@ -173,6 +174,32 @@ step has (RHYTHM's panel lists the PITCH ones).
 ![A held step: RAMP UP 3/1OCT, its PULSE in pink below](img/seq-held-pitch.png "PITCH")
 
 **Inspired by** the same step components: ramp up, ramp down, random and tonality, in the current scale as on the OP-XY.
+
+### BEND
+
+Black key 10 bends the note a step plays while it sounds: PRESET picks one of ten shapes. The curve runs over the
+note's length (LEN, HOLD, or each RATCHET or PULSE hit); its highest point is two notes of the project's scale above
+the note, its lowest two below (a KIT: two semitones, pads have no scale). The glide is smooth, and each note of a
+chord bends from its own pitch. The steps that have one show a green band above PITCH's pink one, and the panel lists,
+in pink below, the RHYTHM and PITCH functions the step has.
+
+| Value | The note… |
+| --- | --- |
+| DOWN UP | Dips, then comes back up. |
+| UP DOWN | Rises, then comes back down. |
+| BUMP DN | Dips briefly at the start, then stays on its pitch. |
+| BUMP UP | Rises briefly at the start. |
+| SPR OUT | Wobbles more and more (SPRING OUT). |
+| SPR IN | Wobbles less and less, down to its pitch (SPRING IN). |
+| FADE DN | Glides down to the end. |
+| FADE UP | Glides up to the end. |
+| RND 1 | One of the eight above, drawn at each hit. |
+| RND 2 | Glides through three heights drawn at each hit, then back to its pitch. |
+
+![A held step: BEND SPR OUT, its PULSE, JUMP and RAMP UP in pink below](img/seq-held-bend.png "BEND")
+
+**Inspired by** the bend step component of the [OP-XY](https://teenage.engineering/guides/op-xy/step-components):
+its ten shapes, here two notes of the scale deep.
 
 ## P-locks
 
@@ -256,7 +283,7 @@ REC (short) disarms and the pattern keeps playing. PLAY stops and disarms.
 | --- | --- | --- |
 | PLAY | LIVE, with the count-in or armed | — |
 | black key 1 | CLEAR: empties the pattern shown | — |
-| black key 2 | CLEAR LOCKS: removes its p-locks and punch-ins; the RHYTHM and PITCH functions stay | — |
+| black key 2 | CLEAR LOCKS: removes its p-locks and punch-ins; the RHYTHM, PITCH and BEND functions stay | — |
 | black key 3 | UNDO: the last CLEAR, CLEAR LOCKS, draw, paste or take put back; again, done again | — |
 | black key 4 | VARY a STEP pattern: a few steps changed, the rest kept | — |
 | black key 5 | EUCLID on a STEP pattern; then PRESET, REC still held: more or fewer hits | — |

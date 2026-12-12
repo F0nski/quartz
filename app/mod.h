@@ -3,6 +3,8 @@
 #include <stdint.h>
 #include "seq.h"
 
+#define MOD_BLK 12                  /* frames per Plaits block */
+
 /* a voice's settings, locks applied (audio.c) */
 typedef struct { uint8_t atk, dec, sus, rel, ftype, cutoff, res; int8_t envamt; uint8_t lshape, ltrig, lrate;
                  int8_t ldepth; uint8_t ldest, l2shape, l2trig, l2rate; int8_t l2depth; uint8_t l2dest, edest; } q_vparam;   /* l2*: LFO 2;
@@ -32,6 +34,9 @@ void mod_set(int v, const q_vparam *p, int tempo);   /* core 1, each block befor
 void mod_note_on(int v, int accent);                 /* attack from the current level; TRIG: LFO phase 0 */
 void mod_slot_reset(int v);                          /* before a note-on on a slot that was free or another track's */
 void mod_note_off(int v);                            /* release from the current level */
+/* after mod_note_on: BEND shape (B_*) over blocks Plaits blocks, its highest up and lowest down semitones away */
+void mod_bend(int v, int shape, float up, float down, uint32_t blocks);
+float mod_bend_now(int v);                           /* the semitones BEND adds now */
 void mod_clock(int tempo, uint32_t n);               /* after each block: the FREE LFOs' clock */
 void mod_restart(void);                              /* at PLAY: the FREE LFOs from 0 */
 float mod_track_lfo(int shape, int trig, int rate, int lfo2, int v);

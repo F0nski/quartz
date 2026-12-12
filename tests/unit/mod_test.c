@@ -429,8 +429,81 @@ static void arp_untracked_noteoff_passes(void)
     assert(offs == 1);
 }
 
+/* BEND: the pitch at block k (from 0) of a bend over n blocks, up / down semitones */
+static float bend_at(int shape, int k, int n, float up, float down)
+{
+    setup(); q_vparam p = dflt();
+    mod_set(0, &p, 120);
+    mod_note_on(0, 0);
+    mod_bend(0, shape, up, down, (uint32_t)n);
+    pq_mod m = { 0 };
+    for (int i = 0; i <= k; i++) m = blk(0, &p, 120);
+    return m.pitch;
+}
+
+static void bend_shapes(void)
+{
+    assert(fabsf(bend_at(B_FADEUP, 0, 100, 2, 3)) < 0.01f);
+    assert(fabsf(bend_at(B_FADEUP, 50, 100, 2, 3) - 1) < 0.01f);
+    assert(fabsf(bend_at(B_FADEDN, 50, 100, 2, 3) + 1.5f) < 0.01f);
+    assert(fabsf(bend_at(B_DOWNUP, 50, 100, 2, 3) + 3) < 0.01f);
+    assert(fabsf(bend_at(B_DOWNUP, 100, 100, 2, 3)) < 0.01f);
+    assert(fabsf(bend_at(B_UPDOWN, 50, 100, 2, 3) - 2) < 0.01f);
+    assert(fabsf(bend_at(B_BUMPUP, 15, 100, 2, 3) - 2) < 0.01f);
+    assert(fabsf(bend_at(B_BUMPDN, 15, 100, 2, 3) + 3) < 0.01f);
+    assert(fabsf(bend_at(B_BUMPUP, 50, 100, 2, 3)) < 0.01f);
+    assert(fabsf(bend_at(B_SPRIN, 6, 96, 2, 3) - 2 * (1 - 6 / 96.f)) < 0.05f);    /* x = 1/16: sin 8 pi x = 1 */
+    assert(fabsf(bend_at(B_SPROUT, 6, 96, 2, 3) - 2 * (6 / 96.f)) < 0.05f);
+    for (int s = B_RND1; s <= B_RND2; s++)
+        for (int k = 0; k <= 120; k += 7) {
+            float v = bend_at(s, k, 100, 2, 3);
+            assert(v <= 2.001f && v >= -3.001f);
+        }
+    assert(fabsf(bend_at(B_RND2, 100, 100, 2, 3)) < 0.01f);          /* back to the note */
+}
+
+/* past its end the curve stays where it ended; a new note-on starts with none */
+static void bend_holds_and_clears(void)
+{
+    assert(fabsf(bend_at(B_FADEDN, 150, 100, 2, 3) + 3) < 0.01f);
+    setup(); q_vparam p = dflt();
+    mod_set(0, &p, 120);
+    mod_note_on(0, 0);
+    mod_bend(0, B_FADEUP, 2, 3, 10);
+    for (int i = 0; i < 20; i++) blk(0, &p, 120);
+    mod_note_on(0, 0);
+    assert(fabsf(blk(0, &p, 120).pitch) < 0.001f);
+}
+
+/* RND 2 draws anew at each bend, a tied one (no note-on) too */
+static void bend_draws_each_time(void)
+{
+    setup(); q_vparam p = dflt();
+    mod_set(0, &p, 120);
+    mod_note_on(0, 0);
+    mod_bend(0, B_RND2, 2, 3, 100);
+    float a = MV[0].blv[0], b = MV[0].blv[1];
+    mod_bend(0, B_RND2, 2, 3, 100);
+    assert(MV[0].blv[0] != a || MV[0].blv[1] != b);
+}
+
+/* past its end the curve is not computed again: its last offset kept */
+static void bend_end_cached(void)
+{
+    setup(); q_vparam p = dflt();
+    mod_set(0, &p, 120);
+    mod_note_on(0, 0);
+    mod_bend(0, B_FADEUP, 2, 3, 10);
+    for (int i = 0; i < 30; i++) blk(0, &p, 120);
+    assert(MV[0].bi == 11 && fabsf(mod_bend_now(0) - 2) < 0.001f);
+}
+
 int main(void)
 {
+    bend_shapes();
+    bend_holds_and_clears();
+    bend_draws_each_time();
+    bend_end_cached();
     adsr_default_is_gate(); adsr_times(); adsr_release_from_attack(); adsr_attack_from_current_level();
     filter_env_amount_and_accent(); env_dest(); lfo_shapes(); lfo_jumps_softened(); lfo_free_shared_phase(); lfo_trig_restarts(); lfo_phase_advances();
     lfo_sync_tempo_change_continuous(); lfo_level_depth(); lfo_pitch_range(); sh_changes_once_per_cycle(); lfo2_adds();

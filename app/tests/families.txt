@@ -21,8 +21,8 @@ tapkey b5
 expect stepslide_1 1
 tapkey b6
 expect stepaccent_1 1
-# a black key with no function does nothing (black key 10: kept for later)
-tapkey b9
+# a black key with no function does nothing (black key 11: kept for later)
+tapkey b10
 expect stepon_1 1
 expect attr 8
 tapkey b3

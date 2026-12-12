@@ -20,6 +20,7 @@ void pq_note_on(int v, float note, float vel);        /* MIDI note (tune include
 float pq_vel(int v);                                  /* the last note-on's vel */
 void pq_note_off(int v);                              /* the gate falls; the level follows the ADSR's release (mod_note_off) */
 void pq_glide_to(int v, float note);                  /* new pitch, no trigger: slides over the voice's glide */
+void pq_glide_from(int v, float semis);               /* the slide starts semis away (a BEND's offset, held over) */
 void pq_render(int v, float *out, unsigned n);        /* adds n mono samples in [-1, 1): 16-bit frames, never NaN */
 int  pq_silent(int v);                                /* 1: released, ADSR at 0 and under 1e-4 for 50 ms */
 unsigned pq_voice_bytes(void);                        /* bytes per voice (object + buffer) */

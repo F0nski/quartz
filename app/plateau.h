@@ -4,8 +4,8 @@
 #define QUARTZ_PLATEAU_H
 #include <stdint.h>
 
-typedef struct { uint8_t on, vel, extra, len, sel, rhy, pit; char name[4]; } q_pcell;   /* len: q_step.len (8 = one step); sel: selected;
-                                                                                rhy, pit: a RHYTHM, a PITCH step function */
+typedef struct { uint8_t on, vel, extra, len, sel, rhy, pit, ben; char name[4]; } q_pcell;   /* len: q_step.len (8 = one step); sel: selected;
+                                                                                rhy, pit, ben: a RHYTHM, a PITCH step function, a BEND */
 typedef struct {
     q_pcell c[16];
     uint16_t live;          /* bit i: cell i is inside LEN and X LEN x Y LEN */
@@ -13,8 +13,8 @@ typedef struct {
     int8_t cursor;          /* NOTES: the cursor's cell, playing too, else -1 */
     int8_t end;             /* the loop's last cell when the loop ends in the page, else -1 */
     int8_t held, attr;      /* held cell (a held step, a selection's reference, NOTES' cursor with SEL) or -1; the PRESET row 0..8 */
-    int8_t nrows;           /* held: the rows shown (9 the step's functions; RHYTHM's 3 or PITCH's 4, then the other's set) */
-    uint16_t pink;          /* held: the rows drawn in pink (the other family's) */
+    int8_t nrows;           /* held: the rows shown (9 the step's functions; the family picked, then the others' set) */
+    uint16_t pink;          /* held: the rows drawn in pink (the other families') */
     int8_t npath;           /* cells in path (0: no path shown) */
     uint8_t path[16];
     char top_l[8], top_r[6];         /* "STEP 05" or "17-32"; the playing note or "--" */

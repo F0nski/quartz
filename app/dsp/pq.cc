@@ -140,6 +140,7 @@ extern "C" void pq_note_off(int v) {
 }
 
 extern "C" void pq_glide_to(int v, float note) { slots[v]->target = note; }
+extern "C" void pq_glide_from(int v, float semis) { slots[v]->note += semis; }
 
 extern "C" void pq_render(int v, float* out, unsigned n) {
   Slot& s = *slots[v];

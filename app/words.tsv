@@ -853,3 +853,14 @@ FILL; LATCH; TO TRACK T1	fill, latch, to track 1
 FILL; LATCH; TO TRACK T2	fill, latch, to track 2
 FILL; LATCH; TO TRACK T3	fill, latch, to track 3
 FILL; LATCH; TO TRACK T4	fill, latch, to track 4
+BEND	bend
+DOWN UP	down up
+UP DOWN	up down
+BUMP DN	bump down
+BUMP UP	bump up
+SPR OUT	spring out
+SPR IN	spring in
+FADE DN	fade down
+FADE UP	fade up
+RND 1	random 1
+RND 2	random 2
