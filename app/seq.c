@@ -750,9 +750,11 @@ static void plan_notes(q_seq *s, const q_project *p, int t, const q_step *st, in
                 s->gat[t][c] = (uint32_t)a;
                 s->gcount[t]++;
             }
-            if (queue_push_on(q, (uint64_t)a, tie ? TIED : off > a ? (uint32_t)(off - a) : 0,
+            uint32_t gate = tie ? TIED : off > a ? (uint32_t)(off - a) : 0, g64 = tie ? 0 : gate / 64;
+            if (queue_push_on(q, (uint64_t)a, gate,
                     (q_event){ 0, (uint8_t)t, (uint8_t)note, (uint8_t)vel, 1, (uint8_t)tr->pat, (uint8_t)step,
-                               (uint8_t)((tr->tie ? EV_LEGATO : 0) | (acc >> i & 1 ? EV_ACCENT : 0) | (j ? EV_REPEAT : 0)), 0 })) {
+                               (uint8_t)((tr->tie ? EV_LEGATO : 0) | (acc >> i & 1 ? EV_ACCENT : 0) | (j ? EV_REPEAT : 0)), 0,
+                               (uint16_t)(g64 > 65535 ? 65535 : g64) })) {
                 tr->tie = 0;
                 hold |= tie;
             }

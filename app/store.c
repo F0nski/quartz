@@ -215,7 +215,7 @@ static void clamp_project(q_project *p)
             }
             for (int k = 0; k < Q_LOCKS; k++) {
                 q->locks[k].step = (uint8_t)clampi(q->locks[k].step, 0, Q_STEPS - 1);
-                q->locks[k].param = (uint8_t)clampi(q->locks[k].param, 0, LK_TONAL);
+                q->locks[k].param = (uint8_t)clampi(q->locks[k].param, 0, LK_BEND);
                 if (q->locks[k].param >= LK_PULSE)   /* a step function: never OFF (no lock is) */
                     q->locks[k].value = (uint8_t)clampi(q->locks[k].value, 1, SF_MAX(q->locks[k].param));
                 if (q->locks[k].param >= LK_N)

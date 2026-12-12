@@ -196,7 +196,7 @@ static const uint8_t BLACK[11] = PLAT_BLACK_KEYS;
 static const uint16_t KCOL[4] = {RGB(58, 109, 255), RGB(34, 213, 142), RGB(240, 240, 250), RGB(255, 122, 46)};
 
 typedef struct { uint8_t model, pat, playing, mute, level; int8_t pos, len; } q_trow;
-typedef struct { q_step st; uint8_t nlocks; q_lock lk[23]; } q_clip;   /* a step and its locks: its step functions (7), 16 p-locks
+typedef struct { q_step st; uint8_t nlocks; q_lock lk[24]; } q_clip;   /* a step and its locks: its step functions (8), 16 p-locks
                                                                           (lk[].step unused) */   /* pat, playing as in head */
 
 /* what is on the screen, part by part: a part is drawn again when its view changes */
@@ -1601,7 +1601,7 @@ static void clip_cut(int step)
     ui.clip.nlocks = 0;
     for (int rh = 1; rh >= 0; rh--)     /* its step functions first: they always fit */
         for (i = 0; i < t->nlocks; i++)
-            if (t->locks[i].step == step && (t->locks[i].param >= LK_PULSE) == rh && ui.clip.nlocks < 23)
+            if (t->locks[i].step == step && (t->locks[i].param >= LK_PULSE) == rh && ui.clip.nlocks < 24)
                 ui.clip.lk[ui.clip.nlocks++] = t->locks[i];
     step_clear(t, step);
     ui.dirty = 1;
@@ -2607,7 +2607,7 @@ static void key_down(int k)
                 step_clear(t, i);
         else if (k == BLACK[1])         /* the p-locks and punch-ins: the step functions stay */
             for (i = 0; i < t->nlocks;)
-                if (t->locks[i].param >= LK_PULSE && t->locks[i].param <= LK_TONAL)
+                if (t->locks[i].param >= LK_PULSE && t->locks[i].param <= LK_BEND)
                     i++;
                 else
                     lock_del(t, t->locks[i].step, t->locks[i].param);
@@ -5037,7 +5037,7 @@ int ui_expect(const char *what, int *got)
         }
         }
     } else if (!strncmp(what, "lock_", 5)) {     /* lock_P_N: LK_* P's lock on step N, -1 none */
-        int i = n >= 0 && n <= LK_TONAL && m >= 1 && m <= Q_STEPS ? lock_find(t, m - 1, n) : -1;
+        int i = n >= 0 && n <= LK_BEND && m >= 1 && m <= Q_STEPS ? lock_find(t, m - 1, n) : -1;
         *got = i < 0 ? -1 : (int8_t)t->locks[i].value;
     } else if (!strncmp(what, "scene_used_", 11)) *got = m >= 1 && m <= Q_SCENES ? ui.p->scene[m - 1].used : 0;
     else if (!strncmp(what, "song_scene_", 11)) *got = m >= 1 && m <= Q_SONG ? ui.p->song[m - 1].scene + 1 : 0;

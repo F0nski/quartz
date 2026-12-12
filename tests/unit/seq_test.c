@@ -2570,6 +2570,22 @@ static void pitch_prob_fail_keeps_counter(void)
     assert(nnote(0) == 60 && nnote(1) == 67 && nnote(2) == 72);
 }
 
+/* a note-on carries its gate, in 64 frames: the length the BEND curve runs over; a tied one 0 */
+static void note_carries_gate(void)
+{
+    setup();
+    only_step(0, 0);
+    run_to((uint64_t)at16(2, 0));
+    int i;
+    for (i = 0; i < NEV && !(EV[i].e.track == 0 && EV[i].e.on); i++) {}
+    assert(i < NEV && EV[i].e.gate == (uint16_t)(at16(0, 2400) / 64));
+    setup();
+    P.pat[0][0].steps[0].flags |= SF_SLIDE;
+    run_to((uint64_t)at16(2, 0));
+    for (i = 0; i < NEV && !(EV[i].e.track == 0 && EV[i].e.on); i++) {}
+    assert(i < NEV && EV[i].e.gate == 0);
+}
+
 int main(void)
 {
     seq_step_ratio(120, DIV_16, &N16, &D16);
@@ -2603,6 +2619,7 @@ int main(void)
     chord_ramps_together();
     pitch_kit_untouched();
     pitch_prob_fail_keeps_counter();
+    note_carries_gate();
     kit_default_char();
     marbles_timing_unchanged();
     marbles_notes_known_a_step_ahead();

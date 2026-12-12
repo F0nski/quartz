@@ -7,7 +7,9 @@
 #define SEQ_QUEUE 64                    /* per track */
 enum { EV_LEGATO = 1, EV_ACCENT = 2, EV_REPEAT = 8 };    /* EV_REPEAT: a ratchet's hits after the first; 4: EV_LATCH */
 /* from: an EV_LEGATO note-on's tied note, which it replaces; 0 otherwise */
-typedef struct { uint32_t offset; uint8_t track, note, vel, on, pat, step, flags, from; } q_event;
+/* gate: a planned note-on's length in 64 frames (the BEND curve's), 0 unknown (tied, the keyboard's) */
+typedef struct { uint32_t offset; uint8_t track, note, vel, on, pat, step, flags, from; uint16_t gate; } q_event;
+typedef char q_event_size[sizeof(q_event) == 16 ? 1 : -1];   /* the gate in the padding: the queues keep their size */
 
 /* Fields are private to seq.c. */
 typedef struct {
