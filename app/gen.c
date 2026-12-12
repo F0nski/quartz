@@ -225,12 +225,12 @@ int gen_quantize(int note, uint16_t allowed, int tonic, int steps)
 
 static int gen_round(float v) { return (int)(v < 0 ? v - 0.5f : v + 0.5f); }
 
-/* stmlib::Interpolate */
-static float interpolate(const float *table, float index, float size)
+/* stmlib::Interpolate, on a table of 0..1 in 16 bits (tables.h) */
+static float interpolate(const uint16_t *table, float index, float size)
 {
     index *= size;
     int i = (int)index;
-    return table[i] + (table[i + 1] - table[i]) * (index - i);
+    return ((float)table[i] + (float)(table[i + 1] - table[i]) * (index - i)) * (1.0f / 65535.0f);
 }
 
 /* BetaDistributionSample (distributions.h) */

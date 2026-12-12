@@ -2192,8 +2192,24 @@ static void chord_root(void)
     assert(gen_chord_root((const uint8_t[]){ 64, 0, 60, 67 }, 4, &q) == 60 && q == CQ_MAJ);   /* zeros skipped, any order */
 }
 
+/* FLEET's beta distributions, its tables in 16 bits: within 1e-5 of the values the original float tables give */
+static void beta_sample_16bit_tables(void)
+{
+    static const float C[][4] = {   /* uniform, spread, bias, beta_sample from the float tables */
+        { 0.30f, 0.50f, 0.50f, 0.3632530f }, { 0.02f, 0.10f, 0.20f, 0.1803360f }, { 0.97f, 0.90f, 0.80f, 0.9980345f },
+        { 0.50f, 0.00f, 0.00f, 0.0636917f }, { 0.71f, 0.33f, 0.62f, 0.6517660f }, { 0.04f, 0.75f, 0.45f, 0.0357619f },
+        { 0.99f, 0.20f, 0.05f, 0.5738630f },
+        { 0.98f, 0.90f, 0.50f, 0.9953125f }, { 0.97f, 0.60f, 0.30f, 0.8963558f },   /* near 1: the scale shows */
+    };
+    for (unsigned k = 0; k < sizeof C / sizeof C[0]; k++) {
+        float d = beta_sample(C[k][0], C[k][1], C[k][2]) - C[k][3];
+        assert(d < 1e-5f && d > -1e-5f);
+    }
+}
+
 int main(void)
 {
+    beta_sample_16bit_tables();
     chord_root();
     juke_notch_exact();
     juke_blend_stable_monotone();
