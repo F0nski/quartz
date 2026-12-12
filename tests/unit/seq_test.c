@@ -1816,6 +1816,21 @@ static uint32_t juke_written(int style, int g, int s)
     return m;
 }
 
+/* the fill on groove g's step s: the fill's hits but the hats, then the groove's hats (JUKE_PART 2), 3 at most */
+static uint32_t juke_fill_written(int style, int g, int s)
+{
+    uint32_t m = 0;
+    int c = 0;
+    for (int hat = 0; hat < 2; hat++) {
+        const q_juke_groove *gr = &JUKE[style][hat ? g : JUKE_GROOVES];
+        int t = hat ? s : s & 15;
+        for (int i = 0; i < gr->n && c < 3; i++)
+            if ((JUKE_PART[gr->lane[i].pad] == 2) == hat && gr->lane[i].lev[t >> 2] >> 2 * (t & 3) & 3)
+                m |= 1u << gr->lane[i].pad, c++;
+    }
+    return m;
+}
+
 /* FILL held on a JUKEBOX track with its FILL OFF: the fill from the next step, the groove again at release */
 static void juke_fill_held(void)
 {
@@ -1832,7 +1847,7 @@ static void juke_fill_held(void)
     S.fill = 0;
     run_to((uint64_t)at16(24, 0));
     for (int n = 0; n < 22; n++) {
-        uint32_t want = n >= 4 && n < 13 ? juke_written(0, 8, n & 15) : juke_written(0, 0, n);
+        uint32_t want = n >= 4 && n < 13 ? juke_fill_written(0, 0, n) : juke_written(0, 0, n);
         assert(juke_played(n) == want);
     }
 }
@@ -1911,7 +1926,7 @@ static void juke_fill_over_pattern_changes(void)
     run_to((uint64_t)at16(8, 0));
     P.pattern[0] = 1;                            /* from step 33 */
     run_to((uint64_t)at16(64, 0));
-    for (int k = 48; k < 62; k++) assert(juke_played(k) == juke_written(0, 8, k & 15));
+    for (int k = 48; k < 62; k++) assert(juke_played(k) == juke_fill_written(0, 0, k & 31));
 }
 
 /* FOLLOW: the lowest note-on of a track in step k (from frame FB), 0 none, and its velocity and flags */

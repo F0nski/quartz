@@ -1060,6 +1060,8 @@ int gen_juke_level(const q_jukebox *j, int pad, int step, uint32_t seed)
 
 int gen_juke_fill_level(const q_jukebox *j, int pad, int step, uint32_t seed)
 {
+    if (JUKE_PART[pad] == 2)            /* the hats keep the groove's: a drummer's foot stays on them through a fill */
+        return gen_juke_level(j, pad, step, seed);
     return juke_shape(j, juke_lev(&JUKE[j->style][JUKE_GROOVES], pad, step & 15), juke_w(pad, step, j->style, JUKE_GROOVES),
                       pad, step, seed, 1);
 }
@@ -1085,12 +1087,15 @@ static int jukebox_step(q_gen *g, const q_project *p, int track, const q_pattern
     if (step == 0 || !g->juke_seed) g->juke_seed = gen_rand(rng) | 1;
     int bar = (int)(n / 16), N = 1 << j->fill, fill = g->fill || (j->fill && bar % N == N - 1);
     const q_juke_groove *gs = JUKE[j->style], *fg = &gs[JUKE_GROOVES];
-    uint32_t pads = fill ? juke_pads(fg) : juke_pads(&gs[kk]) | juke_pads(&gs[kk + 1])
-                                           | (j->dens > 64 ? juke_pads(&gs[juke_above(kk, f)]) : 0);
+    const uint32_t HATS = 1u << 2 | 1u << 3 | 1u << 11 | 1u << 14 | 1u << 15;   /* JUKE_PART's HAT */
+    uint32_t pads = juke_pads(&gs[kk]) | juke_pads(&gs[kk + 1]) | (j->dens > 64 ? juke_pads(&gs[juke_above(kk, f)]) : 0);
+    if (fill)                           /* the fill's hits, then the groove's hats: a tom roll is never cut by a hat */
+        pads = (juke_pads(fg) & ~HATS) | (pads & HATS) << 16;
     int kit = p->sound[track].model == M_KIT, acc = 0, nn = 0, gvel = 0, top = 0, ghosts = 0;
-    for (int pad = 0; pad < 16 && nn < 3; pad++) {
-        if (!(pads >> pad & 1)) continue;
-        int w = juke_w(pad, step, j->style, fill ? JUKE_GROOVES : kk);
+    for (int i = 0; i < 32 && nn < 3; i++) {
+        int pad = i & 15;
+        if (!(pads >> i & 1)) continue;
+        int w = juke_w(pad, step, j->style, fill && i < 16 ? JUKE_GROOVES : kk);
         int lv = fill ? gen_juke_fill_level(j, pad, step, g->juke_seed) : gen_juke_level(j, pad, step, g->juke_seed);
         if (!lv) continue;
         if (!kit && JUKE_PART[pad] != j->part) continue;   /* a synth: PART's pads only */

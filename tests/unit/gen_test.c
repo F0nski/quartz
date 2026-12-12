@@ -1965,6 +1965,20 @@ static int same_notes(const q_step *st, int style, int g, int s)
     return n == 4 || !st->note[n];
 }
 
+/* the fill's notes on step s of its bar, as a KIT plays them: the fill's pads but the hats, then groove g's hats (HAT:
+   pads 3, 4, 12, 15, 16) on step s + 16, the 3 first */
+static int fill_notes(const q_step *st, int style, int g, int s)
+{
+    int n = 0;
+    for (int hat = 0; hat < 2; hat++)
+        for (int pad = 0; pad < 16; pad++) {
+            if ((JUKE_PART[pad] == 2) != hat || !(hat ? groove_lev(style, g, pad, s + 16) : groove_lev(style, 8, pad, s)))
+                continue;
+            if (n < 3 && st->note[n++] != KIT_NOTE + pad) return 0;
+        }
+    return n >= 3 || !st->note[n];
+}
+
 static q_pattern *juke_setup(int model)
 {
     project_defaults(&P);
@@ -2088,7 +2102,7 @@ static void juke_fill_every_n(void)
     for (int n = 0; n < 16 * 8; n++) {
         q_step st; int acc, fill = n / 16 % 4 == 3, k = n % 32;
         played(pt, k, &st, &acc);
-        assert(fill ? same_notes(&st, 0, 8, k & 15) : same_notes(&st, 0, 0, k));
+        assert(fill ? fill_notes(&st, 0, 0, k & 15) : same_notes(&st, 0, 0, k));
         fills += fill && !same_notes(&st, 0, 0, k);
     }
     assert(fills > 4);                          /* the fill differs from the groove */
@@ -2101,6 +2115,29 @@ static void juke_fill_every_n(void)
     }
 }
 
+/* the fill keeps the groove's hats, after its own hits: every style, a groove with hats, FILL every 2 bars */
+static void juke_fill_keeps_hats(void)
+{
+    for (int style = 0; style < JUKE_STYLES; style++) {
+        q_pattern *pt = juke_setup(M_KIT);
+        pt->jukebox.style = (uint8_t)style;
+        pt->jukebox.var = NOTCH[3];             /* groove 4 */
+        pt->jukebox.fill = 1;
+        int hats = 0;
+        for (int k = 0; k < 32; k++) {
+            q_step st; int acc;
+            played(pt, k, &st, &acc);
+            if (k < 16) continue;
+            assert(fill_notes(&st, style, 3, k - 16));
+            for (int n = 0; n < 3 && st.note[n]; n++) hats += JUKE_PART[st.note[n] - KIT_NOTE] == 2;
+            for (int pad = 0; pad < 16; pad++)  /* the scene's view: the same */
+                if (JUKE_PART[pad] == 2)
+                    assert(gen_juke_fill_level(&pt->jukebox, pad, k, 9) == gen_juke_level(&pt->jukebox, pad, k, 9));
+        }
+        assert(hats > 0);
+    }
+}
+
 /* SOURCE changed while playing: the groove's step is the sequencer's, and the bars count from the loop's start */
 static void juke_lines_up_on_k(void)
 {
@@ -2110,7 +2147,7 @@ static void juke_lines_up_on_k(void)
     for (int k = 10; k < 32; k++) {
         q_step st; int acc;
         played(pt, k, &st, &acc);
-        assert(k < 16 ? same_notes(&st, 0, 1, k) : same_notes(&st, 0, 8, k & 15));
+        assert(k < 16 ? same_notes(&st, 0, 1, k) : fill_notes(&st, 0, 1, k & 15));
     }
 }
 
@@ -2148,7 +2185,7 @@ static void juke_realigns_on_jump(void)
     for (int k = 0; k < 6; k++) played(pt, k, &st, &acc);
     for (int k = 20; k < 32; k++) {
         played(pt, k, &st, &acc);
-        assert(same_notes(&st, 0, 8, k & 15));
+        assert(fill_notes(&st, 0, 0, k & 15));
     }
 }
 
@@ -2218,6 +2255,7 @@ int main(void)
     juke_kit_step();
     juke_synth_part();
     juke_fill_every_n();
+    juke_fill_keeps_hats();
     juke_lines_up_on_k();
     juke_all_grooves_valid();
     juke_realigns_on_jump();

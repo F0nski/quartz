@@ -29,7 +29,9 @@ groove 3, DENSITY 64, CHAOS 0, FILL 4.
   `3/8`). Between two notches, each hit of the next groove comes in at its own point, always the same: the blend is
   the same whenever you come back to it.
 - FILL held (FX held + black key 1) plays the fill from the next step, whatever FILL is set to, until you let go.
-- At most three hits sound at once, the lowest pads first: the kick is never cut by a hat.
+- The fill keeps the groove's hats (HAT's pads 3, 4, 12, 15 and 16) going under its own hits.
+- At most three hits sound at once, the lowest pads first: the kick is never cut by a hat. In a fill, its own hits
+  first, then the hats: a tom roll is never cut by a hat.
 - Each groove has its own swing, on top of GLO's.
 
 ## The styles
