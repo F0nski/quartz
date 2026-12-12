@@ -36,6 +36,7 @@ void mod_slot_reset(int v);                          /* before a note-on on a sl
 void mod_note_off(int v);                            /* release from the current level */
 /* after mod_note_on: BEND shape (B_*) over blocks Plaits blocks, its highest up and lowest down semitones away */
 void mod_bend(int v, int shape, float up, float down, uint32_t blocks);
+float mod_bend_now(int v);                           /* the semitones BEND adds now */
 void mod_clock(int tempo, uint32_t n);               /* after each block: the FREE LFOs' clock */
 void mod_restart(void);                              /* at PLAY: the FREE LFOs from 0 */
 float mod_track_lfo(int shape, int trig, int rate, int lfo2, int v);

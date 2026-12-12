@@ -475,10 +475,35 @@ static void bend_holds_and_clears(void)
     assert(fabsf(blk(0, &p, 120).pitch) < 0.001f);
 }
 
+/* RND 2 draws anew at each bend, a tied one (no note-on) too */
+static void bend_draws_each_time(void)
+{
+    setup(); q_vparam p = dflt();
+    mod_set(0, &p, 120);
+    mod_note_on(0, 0);
+    mod_bend(0, B_RND2, 2, 3, 100);
+    float a = MV[0].blv[0], b = MV[0].blv[1];
+    mod_bend(0, B_RND2, 2, 3, 100);
+    assert(MV[0].blv[0] != a || MV[0].blv[1] != b);
+}
+
+/* past its end the curve is not computed again: its last offset kept */
+static void bend_end_cached(void)
+{
+    setup(); q_vparam p = dflt();
+    mod_set(0, &p, 120);
+    mod_note_on(0, 0);
+    mod_bend(0, B_FADEUP, 2, 3, 10);
+    for (int i = 0; i < 30; i++) blk(0, &p, 120);
+    assert(MV[0].bi == 11 && fabsf(mod_bend_now(0) - 2) < 0.001f);
+}
+
 int main(void)
 {
     bend_shapes();
     bend_holds_and_clears();
+    bend_draws_each_time();
+    bend_end_cached();
     adsr_default_is_gate(); adsr_times(); adsr_release_from_attack(); adsr_attack_from_current_level();
     filter_env_amount_and_accent(); env_dest(); lfo_shapes(); lfo_jumps_softened(); lfo_free_shared_phase(); lfo_trig_restarts(); lfo_phase_advances();
     lfo_sync_tempo_change_continuous(); lfo_level_depth(); lfo_pitch_range(); sh_changes_once_per_cycle(); lfo2_adds();

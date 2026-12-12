@@ -45,6 +45,7 @@ void pq_set_patch(int v, float h, float t, float m, float d, float g)
 static float chr[PQ_VOICES];          /* the last pq_set_char of each voice */
 void pq_set_char(int v, float c) { chr[v] = c; }
 void pq_glide_to(int v, float note) { logc('g', v, note, 0); }
+void pq_glide_from(int v, float semis) { logc('b', v, semis, 0); }
 static float VEL[Q_VOICES];
 void pq_note_on(int v, float note, float vel) { VEL[v] = vel; logc('n', v, note, 0); }
 float pq_vel(int v) { return VEL[v]; }
@@ -2276,10 +2277,60 @@ static void bend_kit_two_semitones(void)
     assert(v >= 0 && MV[v].bshape == B_DOWNUP && MV[v].bup == 2 && MV[v].bdown == 2);
 }
 
+/* a slide out of a FADE UP leaves from the pitch heard: the offset carried into the glide; the new step's BEND, or none */
+static void bend_slide_carries(void)
+{
+    for (int b = 0; b < 2; b++) {
+        setup();
+        for (int i = 0; i < Q_STEPS; i++) P.pat[0][0].steps[i].flags = 0;
+        P.pat[0][0].steps[0] = (q_step){ { 60 }, 100, 8, 20, 0, SF_ON | SF_SLIDE, 0 };
+        P.pat[0][0].steps[1] = (q_step){ { 62 }, 100, 4, 20, 0, SF_ON, 0 };
+        lock_set(&P.pat[0][0], 0, LK_BEND, B_FADEUP);
+        if (b) lock_set(&P.pat[0][0], 1, LK_BEND, B_DOWNUP);
+        audio_play(1);
+        int v = -1, k, on = -1;
+        float carried = 0;
+        for (k = 0; k < 64 && v < 0; k++) {
+            NLOG = 0;
+            block(256);
+            for (int i = 0; i < NLOG; i++) {
+                if (LOG[i].op == 'b') v = LOG[i].v, carried = LOG[i].a;
+                if (LOG[i].op == 'n' && on < 0) {           /* (pq_render is a stub here: the curve run by hand) */
+                    on = LOG[i].v;
+                    pq_mod m;
+                    for (int j = 0; j < 6000; j++) mod_voice_block(on, &m);
+                }
+            }
+        }
+        audio_play(0);
+        assert(v >= 0 && carried > 3.5f);           /* C's FADE UP ends 4 semitones up */
+        assert(MV[v].bshape == (b ? B_DOWNUP : 0));
+    }
+}
+
+/* a note-on that waits (a KIT's second pad needs its own engine) keeps its gate: both pads bend over the same length */
+static void bend_waiting_keeps_gate(void)
+{
+    setup();
+    set_model(1, M_KIT);
+    for (int i = 0; i < Q_STEPS; i++) P.pat[1][0].steps[i].flags = 0;
+    P.pat[1][0].steps[0] = (q_step){ { KIT_NOTE, KIT_NOTE + 1 }, 100, 4, 20, 0, SF_ON, 0 };
+    lock_set(&P.pat[1][0], 0, LK_BEND, B_FADEDN);
+    audio_play(1);
+    for (int k = 0; k < 8; k++) block(256);
+    audio_play(0);
+    int vs[2], n = 0;
+    for (int i = 0; i < NLOG && n < 2; i++)
+        if (LOG[i].op == 'n') vs[n++] = LOG[i].v;
+    assert(n == 2 && MV[vs[0]].bn == MV[vs[1]].bn && MV[vs[0]].bn < 5516 / MOD_BLK);
+}
+
 int main(void)
 {
     bend_armed_in_scale();
     bend_kit_two_semitones();
+    bend_slide_carries();
+    bend_waiting_keeps_gate();
     strum_waits();
     strum_none_at_zero();
     strum_cancelled();

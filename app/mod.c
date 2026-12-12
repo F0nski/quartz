@@ -14,9 +14,9 @@ typedef struct {
     uint32_t cyc, notes;                             /* S&H: cycle number (FREE: global, TRIG: own) and note counter */
     float ph2, inc2, lv2;                            /* LFO 2's, the same */
     uint32_t cyc2;
-    int bshape;                                      /* BEND (B_*, 0 none): its block bi of bn, up / down semitones; */
-    uint32_t bi, bn;                                 /* RND 2's three levels */
-    float bup, bdown, blv[3];
+    int bshape;                                      /* BEND (B_*, 0 none): its block bi of bn (1 / bn: binv), up / down */
+    uint32_t bi, bn, bseed;                          /* semitones, RND 2's three levels, its offset now (bnow); bseed: */
+    float bup, bdown, blv[3], binv, bnow;            /* a draw per bend, ties included */
 } mvoice;
 static mvoice MV[PQ_VOICES];
 /* the LFO's jumps (SAW's return, SQR's edges, S&H's steps) glided over ~2 ms: a one-pole of 1 - exp(-12 / Q_SR / 2 ms)
@@ -112,7 +112,7 @@ void mod_note_on(int v, int accent)
 {
     mvoice *s = &MV[v];
     s->acc = accent; s->stage = E_ATK; s->notes++;
-    s->bshape = 0;
+    s->bshape = 0; s->bnow = 0;
     s->astep = (1 - s->env) * (MOD_BLK / Q_SR) / env_time(s->p.atk);
     if (s->p.ltrig) { s->ph = 0; s->cyc = 0; }
     if (s->p.l2trig) { s->ph2 = 0; s->cyc2 = 0; }
@@ -121,13 +121,16 @@ void mod_note_on(int v, int accent)
 void mod_bend(int v, int shape, float up, float down, uint32_t blocks)
 {
     mvoice *s = &MV[v];
-    uint32_t seed = s->notes * 2654435761u + (uint32_t)v;
+    uint32_t seed = ++s->bseed * 2654435761u + (uint32_t)v;
     if (shape == B_RND1)                             /* one of the eight, anew each attack */
         shape = B_DOWNUP + (int)((hash_rnd(seed) + 1) * 4) % 8;
     for (int i = 0; i < 3; i++)
         s->blv[i] = hash_rnd(seed + 7u * (uint32_t)(i + 1));
     s->bshape = shape; s->bup = up; s->bdown = down; s->bi = 0; s->bn = blocks ? blocks : 1;
+    s->binv = 1.0f / (float)s->bn; s->bnow = 0;
 }
+
+float mod_bend_now(int v) { return MV[v].bnow; }
 
 /* a BEND shape at x (0..1): -1 the lowest, 1 the highest */
 static float bend_shape(const mvoice *s, float x)
@@ -202,11 +205,12 @@ void mod_voice_block(int v, pq_mod *m)
     lfo_apply(m, p->ldest, p->ldepth, s->lv, &semi, &res);
     if (p->l2depth)
         lfo_apply(m, p->l2dest, p->l2depth, s->lv2, &semi, &res);
-    if (s->bshape) {                                 /* BEND: its curve over the note, then where it ended */
-        float b = bend_shape(s, s->bi >= s->bn ? 1 : (float)s->bi / (float)s->bn);
-        m->pitch += b > 0 ? b * s->bup : b * s->bdown;
-        if (s->bi < s->bn) s->bi++;
+    if (s->bshape && s->bi <= s->bn) {               /* BEND: its curve over the note, then where it ended (kept) */
+        float b = bend_shape(s, (float)s->bi * s->binv);
+        s->bnow = b > 0 ? b * s->bup : b * s->bdown;
+        s->bi++;
     }
+    m->pitch += s->bnow;
     m->cutoff = clampf(440.f * fm_expf((semi - 69) * (0.69314718f / 12)) / Q_SR, 0.0001f, 0.45f);
     m->res = 0.5f * fm_powf(60.f, res);
 

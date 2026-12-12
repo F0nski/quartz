@@ -2578,7 +2578,7 @@ static void note_carries_gate(void)
     run_to((uint64_t)at16(2, 0));
     int i;
     for (i = 0; i < NEV && !(EV[i].e.track == 0 && EV[i].e.on); i++) {}
-    assert(i < NEV && EV[i].e.gate == (uint16_t)(at16(0, 2400) / 64));
+    assert(i < NEV && EV[i].e.gate == (uint16_t)((at16(0, 2400) + 63) / 64));
     setup();
     P.pat[0][0].steps[0].flags |= SF_SLIDE;
     run_to((uint64_t)at16(2, 0));

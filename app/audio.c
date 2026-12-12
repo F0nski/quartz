@@ -602,6 +602,7 @@ static int legato(const q_event *e)
     vparam(v, s, &q);
     mod_set(v, &q, prj->tempo);
     pq_glide_to(v, (float)(e->note + tune(v, s)));
+    pq_glide_from(v, mod_bend_now(v));  /* the slide leaves from the pitch heard, the old BEND's offset in it */
     arm_bend(v, e->track, e->note, e->pat, e->step, e->gate);   /* the new step's BEND, from its start */
     return 1;
 }
