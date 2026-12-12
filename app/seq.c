@@ -971,7 +971,7 @@ int seq_gen_notes(const q_seq *s, int track, uint32_t *seen, uint8_t *notes, uin
 static void emit(q_event *out, int *n, uint64_t now, const q_queued *q)
 {
     out[*n] = q->e;
-    out[(*n)++].offset = q->at < now ? 0 : (uint32_t)(q->at - now);
+    out[(*n)++].offset = (uint16_t)(q->at < now ? 0 : q->at - now);
 }
 
 int seq_block(q_seq *s, const q_project *p, uint32_t nframes, q_event *out, int max)
