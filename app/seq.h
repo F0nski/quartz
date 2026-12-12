@@ -5,7 +5,8 @@
 
 #define Q_CLICK_TRACK Q_TRACKS          /* q_event.track of a metronome click: note 1 on a bar's first beat */
 #define SEQ_QUEUE 64                    /* per track */
-enum { EV_LEGATO = 1, EV_ACCENT = 2, EV_REPEAT = 8 };    /* EV_REPEAT: a ratchet's hits after the first; 4: EV_LATCH */
+enum { EV_LEGATO = 1, EV_ACCENT = 2, EV_REPEAT = 8, EV_NOLOCK = 16, EV_NOCOMP = 32 };   /* EV_REPEAT: a ratchet's hits
+   after the first; 4: EV_LATCH; NOLOCK, NOCOMP: SPARK skips the step's p-locks, its BEND */
 /* from: an EV_LEGATO note-on's tied note, which it replaces; 0 otherwise */
 /* offset: in the block (shorter than 65536 frames); gate: a planned note-on's length in 64 frames (the BEND curve's),
    0 unknown (tied, the keyboard's) */
@@ -39,10 +40,11 @@ typedef struct {
     q_planned h[2];             /* the last two steps planned, [1] the newest */
     /* the RHYTHM step functions (a STEP pattern): the rank played is (steps since the anchor - drift) mod the loop; ak
        the rank without drift; rest: steps still to stay on the step entered, ri since its entry, hl its HOLD (an
-       attack every hl steps, 0 every step), ron its decision (COND, PROB); jmp: its JUMP, taken when leaving it */
+       attack every hl steps, 0 every step), ron its decision (COND, PROB); jmp: its JUMP, taken when leaving it; spk:
+       SPARK's on this pass, bit 0 its p-locks skipped, bit 1 its other functions */
     int32_t drift;
     int ak;
-    uint8_t rest, ri, hl, ron, jmp;
+    uint8_t rest, ri, hl, ron, jmp, spk;
 } q_seq_track;
 typedef struct {
     int running, click, beats, count;   /* beats since the start; count: beats of count-in */
@@ -60,6 +62,7 @@ typedef struct {
     q_clock beat;
     q_seq_track t[Q_TRACKS];
     uint8_t hits[Q_TRACKS][Q_STEPS];   /* a STEP step's hits since PLAY, mod 60: where its RAMP is */
+    uint16_t pass[Q_TRACKS][Q_STEPS];  /* its passes since PLAY, mod 2520 (every N of 2..9 divides it): SPARK's count */
     q_gen g[Q_TRACKS];              /* a generator pattern's state, per track */
     q_queue q[Q_TRACKS + 1];        /* [Q_CLICK_TRACK]: the clicks */
     /* a generator track's notes as they are decided (MARBLES a step ahead) with their frame: the last 16 per track, note n at
