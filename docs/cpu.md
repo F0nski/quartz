@@ -56,13 +56,14 @@ core's load and LOST BLOCKS; a step is validated only with zero lost blocks in i
 | Track punch-ins (image 575 284 B), worst_case.py on a new project, then SWEEP and DOWNSAMPLE latched on each of the four tracks (TRACK), probe.py 2 x 60 s. As first built, every track computing them: 97 % / 68 %, 87 lost/s (one track 83 %, 0.4/s; the same two on the mix 85 %, 4.2/s). Then a silent track's skipped after a block, no fade computed while held, SWEEP's cutoff every 64 frames | 82 % / 67 % | 0 |
 | RHYTHM step functions (image 575 428 B), worst_case.py on a new project, then PULSE 3 on step 1, HOLD 2 on step 3 and JUMP RND on step 4 of the track shown, set while stopped, probe.py 2 x 60 s; the same case without them 80 % / 67 % | 80 % / 67 % | 0 |
 | PITCH step functions (image 579 652 B), worst_case.py on a new project, then on the track shown RAMP UP 3/1OCT and PULSE 2 on step 1, RANDOM 6/1OCT and TONALITY SNAP100 on step 3, set while stopped, probe.py 2 x 60 s | 80 % / 67 % | 0 |
-| BEND step functions (image 579 768 B), worst_case.py on a new project, then on track 2 each of the 16 steps held in GRID and BEND SPR OUT set, GLO shown, probe.py 2 x 60 s | 87 % / 60 % | 0.5 a second |
-| The same gestures, each BEND set back to OFF (no BEND lock) | 87 % / 60 % | 0.4 a second |
-| worst_case.py alone, the same build | 79 % / 67 % | 0 |
+| BEND and SPARK step functions (image 579 796 B), worst_case.py on a new project, PLAY, then on track 2 each of the 16 steps held in GRID and BEND SPR OUT set, GLO shown, probe.py 2 x 60 s | 81 % / 67 % | 0 |
+| The same with PARAM RND and FUNC RND on the 16 steps in place of BEND | 81 % / 67 % | 0 |
+| worst_case.py alone, the same build | 81 % / 67 % | 0 |
+| worst_case.py, then the 16 steps of track 2 held in GRID while stopped, a BEND set and set back to OFF on each (no lock), then PLAY | 87-88 % / 60-61 % | 0.4-2 a second |
 
-Holding the 16 steps of track 2 in GRID while stopped shifts the load from core 2 to core 1 (most likely
-MODAL's voices, by far the costliest, landing on core 1): the same worst case then loses blocks without any BEND. BEND itself adds
-nothing measurable (the first two rows).
+Holding the steps of track 2 in GRID while stopped shifts the load from core 2 to core 1 (most likely MODAL's voices, by
+far the costliest, landing on core 1): the worst case then loses blocks without any step function. Step functions are
+measured with the steps held while playing.
 
 One Plaits voice costs 5 to 11 % of a core for the light models, 12 to 16 % for the common ones and 20 to 21 % for
 ADDITIVE and MODAL; the cost is linear in voices and the second core halves the wall time. The generators run once

@@ -10,6 +10,7 @@ static const uint16_t PL_DIM[3] = {RGB(0x4a, 0x44, 0x66), RGB(0x33, 0x2e, 0x4c),
 static const uint16_t PL_ORANGE[3] = {RGB(0xff, 0xc1, 0x96), RGB(0xff, 0x7a, 0x2e), RGB(0xa3, 0x41, 0x0c)};
 static const uint16_t PL_GREEN[3] = {RGB(0x8f, 0xf5, 0xc8), RGB(0x22, 0xd5, 0x8e), RGB(0x0f, 0x6d, 0x48)};
 static const uint16_t PL_BLUE[3] = {RGB(0x8f, 0xb4, 0xff), RGB(0x3a, 0x6d, 0xff), RGB(0x1c, 0x35, 0x90)};
+static const uint16_t PL_YELLOW[3] = {RGB(0xff, 0xf0, 0x9a), RGB(0xff, 0xd6, 0x2e), RGB(0x9a, 0x7c, 0x0c)};
 static const uint16_t PL_PINK[3] = {RGB(0xff, 0xb8, 0xdc), RGB(0xff, 0x2f, 0x8e), RGB(0x8a, 0x10, 0x50)};
 #define PL_BG RGB(0x07, 0x04, 0x1a)
 #define PL_RAY RGB(0x16, 0x0f, 0x36)
@@ -30,6 +31,7 @@ static const uint16_t PL_PINK[3] = {RGB(0xff, 0xb8, 0xdc), RGB(0xff, 0x2f, 0x8e)
 #define PL_BLUE_DIM RGB(0x2a, 0x33, 0x66)
 #define PL_PINK_DIM RGB(0x5a, 0x22, 0x44)
 #define PL_GREEN_DIM RGB(0x1d, 0x4a, 0x38)
+#define PL_YELLOW_DIM RGB(0x55, 0x4a, 0x1a)
 #define PL_RULE RGB(0x1a, 0x14, 0x33)
 #define PL_LABEL RGB(0x8b, 0x84, 0xa8)
 #define PL_TEXT RGB(0xf4, 0xf1, 0xff)
@@ -154,13 +156,13 @@ static void block(int i, int32_t oy, int held, int hot, float k)
     }
     quad(up(p3, lift), up(p2, lift), up(p2, h + lift), up(p3, h + lift), oy, T[1]);
     quad(up(p1, lift), up(p2, lift), up(p2, h + lift), up(p1, h + lift), oy, T[2]);
-    for (int f = 0; f < 3; f++)         /* a quarter of the height a family from the foot: RHYTHM blue, PITCH pink,
-                                           BEND green */
-        if (f == 2 ? c->ben : f ? c->pit : c->rhy) {
+    for (int f = 0; f < 4; f++)         /* a quarter of the height a family from the foot: RHYTHM blue, PITCH pink,
+                                           BEND green, SPARK yellow */
+        if (f == 3 ? c->spk : f == 2 ? c->ben : f ? c->pit : c->rhy) {
             float q0 = lift + h * (float)f / 4.0f, q1 = q0 + h / 4.0f;
             int dim = held && !is_held;
-            const uint16_t *C = f == 2 ? PL_GREEN : f ? PL_PINK : PL_BLUE;
-            uint16_t d = f == 2 ? PL_GREEN_DIM : f ? PL_PINK_DIM : PL_BLUE_DIM;
+            const uint16_t *C = f == 3 ? PL_YELLOW : f == 2 ? PL_GREEN : f ? PL_PINK : PL_BLUE;
+            uint16_t d = f == 3 ? PL_YELLOW_DIM : f == 2 ? PL_GREEN_DIM : f ? PL_PINK_DIM : PL_BLUE_DIM;
             quad(up(p3, q0), up(p2, q0), up(p2, q1), up(p3, q1), oy, dim ? d : C[1]);
             quad(up(p1, q0), up(p2, q0), up(p2, q1), up(p1, q1), oy, dim ? d : C[2]);
         }
@@ -239,7 +241,7 @@ static void path(int32_t oy)
 
 static void held_panel(int32_t oy)
 {
-    const int32_t x0 = 128, w = 106, rh = 17;
+    const int32_t x0 = 128, w = 106, rh = pl.v.nrows > 9 ? 15 : 17;   /* (every step function set: ten rows, closer) */
     for (int r = 0; r < pl.v.nrows; r++) {
         int32_t y = 8 + r * rh + oy;
         int sel = r == pl.v.attr;

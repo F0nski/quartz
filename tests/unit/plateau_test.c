@@ -137,6 +137,35 @@ static void bend_band_green(void)
     assert(count(0, PL_GREEN[2], 0, 240) + count(1, PL_GREEN[2], 0, 240) > before);
 }
 
+/* ten rows (every step function set): the last one whole in the plateau's zone, as the first */
+static void panel_ten_rows(void)
+{
+    int n[2];
+    for (int last = 0; last < 2; last++) {
+        base();
+        V.held = 5;
+        V.attr = 5;                                     /* (the row picked is not pink) */
+        V.nrows = 10;
+        V.pink = last ? 1u << 9 : 1u << 0;
+        for (int r = 0; r < 10; r++) { strcpy(V.rows[r][0], "BEND"); strcpy(V.rows[r][1], "X"); }
+        strcpy(V.held_name, "C4");
+        plateau_frame(&V, 0, 1000);
+        n[last] = count(0, PL_PINK[1], 128, 240) + count(1, PL_PINK[1], 128, 240);
+    }
+    assert(n[1] > 0 && n[1] == n[0]);
+}
+
+/* SPARK: yellow, the top quarter */
+static void spark_band_yellow(void)
+{
+    base();
+    plateau_frame(&V, 0, 1000);
+    int before = count(0, PL_YELLOW[2], 0, 240) + count(1, PL_YELLOW[2], 0, 240);
+    V.c[15].spk = 1;
+    plateau_frame(&V, 0, 1000);
+    assert(count(0, PL_YELLOW[2], 0, 240) + count(1, PL_YELLOW[2], 0, 240) > before);
+}
+
 /* the held panel: the other family's rows in pink */
 static void panel_pink_rows(void)
 {
@@ -395,6 +424,8 @@ int main(void)
     pitch_band_pink();
     panel_pink_rows();
     bend_band_green();
+    spark_band_yellow();
+    panel_ten_rows();
     hit_turns_pink();
     no_hit_on_arrival();
     path_drawn();

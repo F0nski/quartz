@@ -234,6 +234,11 @@ spin PRESET 5
 wait 200
 shot seq-held-bend.png
 spin PRESET -5
+tapkey b10
+spin PRESET 3
+wait 200
+shot seq-held-spark.png
+spin PRESET -3
 key w6 up
 press SEL
 wait 100

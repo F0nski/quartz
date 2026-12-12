@@ -4,8 +4,9 @@
 #define QUARTZ_PLATEAU_H
 #include <stdint.h>
 
-typedef struct { uint8_t on, vel, extra, len, sel, rhy, pit, ben; char name[4]; } q_pcell;   /* len: q_step.len (8 = one step); sel: selected;
-                                                                                rhy, pit, ben: a RHYTHM, a PITCH step function, a BEND */
+typedef struct { uint8_t on, vel, extra, len, sel, rhy, pit, ben, spk; char name[4]; } q_pcell;   /* len: q_step.len (8 = one step); sel: selected;
+                                                                                rhy, pit, ben, spk: a RHYTHM, a PITCH step function, a BEND,
+                                                                                a SPARK */
 typedef struct {
     q_pcell c[16];
     uint16_t live;          /* bit i: cell i is inside LEN and X LEN x Y LEN */
@@ -18,7 +19,7 @@ typedef struct {
     int8_t npath;           /* cells in path (0: no path shown) */
     uint8_t path[16];
     char top_l[8], top_r[6];         /* "STEP 05" or "17-32"; the playing note or "--" */
-    char rows[9][2][10];             /* held: label and value of each attribute, in ATTR_ROW order */
+    char rows[10][2][10];             /* held: label and value of each attribute, in ATTR_ROW order */
     char held_name[6];
 } q_plateau;
 

@@ -1,0 +1,52 @@
+# Black key 11 on a held step: PARAM, a press again FUNC (SPARK, step locks 50-51): OFF, 1/2..1/9, RND; on a KIT too
+wait 600
+tap SEQ
+tap REC
+tapkey w0
+key w0 down
+tapkey b10
+expect attr 17
+turn PRESET 1
+expect lock_50_1 1
+turn PRESET 20
+expect lock_50_1 9
+tapkey b10
+expect attr 18
+turn PRESET 3
+expect lock_51_1 3
+tapkey b7
+turn PRESET 2
+tapkey b9
+turn PRESET 4
+tapkey b10
+expect attr 17
+shot step_spark_held.png
+# every step function set: ten rows in the panel
+tapkey b7
+turn PRESET 1
+tapkey b7
+turn PRESET 2
+tapkey b7
+turn PRESET 1
+tapkey b8
+turn PRESET 1
+tapkey b8
+turn PRESET 2
+tapkey b8
+turn PRESET 3
+tapkey b8
+turn PRESET 1
+tapkey b10
+wait 200
+shot step_spark_all.png
+expect lock_44_1 1
+key w0 up
+wait 300
+shot step_spark_plateau.png
+# CLEAR LOCKS keeps them
+press REC
+key 3 down
+key 3 up
+release REC
+expect lock_50_1 9
+expect lock_51_1 3

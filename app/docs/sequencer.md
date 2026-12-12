@@ -104,7 +104,7 @@ the function picked before.
 | 8 | PULSE, then HOLD, then JUMP | RHYTHM: [below](#rhythm). |
 | 9 | RAMP UP, RAMP DOWN, RANDOM, then TONALITY | PITCH: [below](#pitch). |
 | 10 | BEND | BEND: [below](#bend). |
-| 11 | — | Kept for later. |
+| 11 | PARAM, then FUNC | SPARK: [below](#spark). |
 
 COND decides on which loops the step plays, before PROB:
 
@@ -157,8 +157,8 @@ functions, and the steps that have one show a blue band at their foot.
 
 Black key 9 changes the note a step plays, each time it plays: a press picks RAMP UP, the next ones RAMP DOWN
 (RAMP DN on the screen), RANDOM and TONALITY (TONAL). Only on a synth's track: on a KIT the key does nothing. The steps that
-have one show a pink band above RHYTHM's blue one, and the panel lists, in pink below, the RHYTHM and BEND
-functions the step has (RHYTHM's panel lists the PITCH and BEND ones).
+have one show a pink band above RHYTHM's blue one, and the panel lists, in pink below, the step's functions
+of the other families.
 
 | Function | Values | The step… |
 | --- | --- | --- |
@@ -181,7 +181,7 @@ Black key 10 bends the note a step plays while it sounds: PRESET picks one of te
 note's length (LEN, HOLD, or each RATCHET or PULSE hit); its highest point is two notes of the project's scale above
 the note, its lowest two below (a KIT: two semitones, pads have no scale). The glide is smooth, and each note of a
 chord bends from its own pitch. The steps that have one show a green band above PITCH's pink one, and the panel lists,
-in pink below, the RHYTHM and PITCH functions the step has.
+in pink below, the step's functions of the other families.
 
 | Value | The note… |
 | --- | --- |
@@ -200,6 +200,27 @@ in pink below, the RHYTHM and PITCH functions the step has.
 
 **Inspired by** the bend step component of the [OP-XY](https://teenage.engineering/guides/op-xy/step-components):
 its ten shapes, here two notes of the scale deep.
+
+### SPARK
+
+Black key 11 lets a step keep part of what it has for some of its passes only: a press picks PARAM, the next FUNC. A
+pass is each time the pattern reaches the step (a PULSE repeat or a RATCHET hit is not a new one), counted from PLAY
+and again from a new pattern's start. With the ARP on, the arp's notes follow their step's pass.
+The steps that have one show a yellow band at the top, and the panel lists, in pink below, the step's other functions.
+
+| Function | Values | The step… |
+| --- | --- | --- |
+| PARAM | OFF, 1/2 … 1/9, RND | Plays its p-locks (sound, pads, ARP, effects) on its first pass, then one pass in N; on the others, the track's settings. RND: on one pass in two, at random. The punch-ins stay. |
+| FUNC | The same | Plays its RHYTHM, PITCH and BEND functions on the same passes only; on the others, a plain step (a ramp waits). |
+
+- To play the step itself once in N passes, COND (black key 3, A:B) does it.
+- Works on a KIT as on a synth.
+
+![A held step: PARAM 1/4, its PULSE, JUMP and RAMP UP in pink below](img/seq-held-spark.png "SPARK")
+
+**Inspired by** the parameter spark and component spark step components of the
+[OP-Z](https://teenage.engineering/guides/op-z/step-components) and the
+[OP-XY](https://teenage.engineering/guides/op-xy/step-components).
 
 ## P-locks
 
@@ -283,7 +304,7 @@ REC (short) disarms and the pattern keeps playing. PLAY stops and disarms.
 | --- | --- | --- |
 | PLAY | LIVE, with the count-in or armed | — |
 | black key 1 | CLEAR: empties the pattern shown | — |
-| black key 2 | CLEAR LOCKS: removes its p-locks and punch-ins; the RHYTHM, PITCH and BEND functions stay | — |
+| black key 2 | CLEAR LOCKS: removes its p-locks and punch-ins; the step functions of black keys 8–11 stay | — |
 | black key 3 | UNDO: the last CLEAR, CLEAR LOCKS, draw, paste or take put back; again, done again | — |
 | black key 4 | VARY a STEP pattern: a few steps changed, the rest kept | — |
 | black key 5 | EUCLID on a STEP pattern; then PRESET, REC still held: more or fewer hits | — |

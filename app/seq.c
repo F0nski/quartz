@@ -427,6 +427,8 @@ static void reanchor(q_seq *s, const q_project *p, int t, const q_clock *b)
     tr->planned = tr->loops = tr->tie = tr->anchor = tr->jump = 0;
     tr->drift = tr->rest = tr->jmp = 0;
     tr->k = tr->row = -1;
+    if (sc->pat[t] != tr->pat)
+        __builtin_memset(s->pass[t], 0, sizeof s->pass[t]);
     tr->pat = tr->want = sc->pat[t];
     tr->path = p->pat[t][tr->pat].path;
     gen_reset(&s->g[t], &s->rng);
@@ -710,7 +712,7 @@ static void plan_notes(q_seq *s, const q_project *p, int t, const q_step *st, in
     int64_t f = 200 * st->micro + (tr->ak & 1 ? 96 * (p->swing - 50) : 0), from = tie_date(q);
     int strum = STRUM_TICKS[SF_STRUM(st)];     /* the notes one after the other (a STEP's: printed or recorded) */
     const q_pattern *pt = &p->pat[t][tr->pat];
-    int pv[4] = { 0, 0, 0, 0 }, pitch = !gen && p->sound[t].model != M_KIT;   /* PITCH: RAMP UP, RAMP DOWN, RANDOM, TONALITY */
+    int pv[4] = { 0, 0, 0, 0 }, pitch = !gen && p->sound[t].model != M_KIT && !(tr->spk & 2);   /* PITCH: RAMP UP, RAMP DOWN, RANDOM, TONALITY */
     uint16_t sc = gen_scale(p);
     if (pitch)
         for (int k = 0; k < 4; k++) pv[k] = pitch_lock(pt, step, LK_RAMPU + k);
@@ -753,7 +755,8 @@ static void plan_notes(q_seq *s, const q_project *p, int t, const q_step *st, in
             uint32_t gate = tie ? TIED : off > a ? (uint32_t)(off - a) : 0, g64 = tie ? 0 : (gate + 63) / 64;   /* (a gate under 64 frames: 1, not unknown) */
             if (queue_push_on(q, (uint64_t)a, gate,
                     (q_event){ 0, (uint8_t)t, (uint8_t)note, (uint8_t)vel, 1, (uint8_t)tr->pat, (uint8_t)step,
-                               (uint8_t)((tr->tie ? EV_LEGATO : 0) | (acc >> i & 1 ? EV_ACCENT : 0) | (j ? EV_REPEAT : 0)), 0,
+                               (uint8_t)((tr->tie ? EV_LEGATO : 0) | (acc >> i & 1 ? EV_ACCENT : 0) | (j ? EV_REPEAT : 0) |
+                                         (tr->spk & 1 ? EV_NOLOCK : 0) | (tr->spk & 2 ? EV_NOFUNC : 0)), 0,
                                (uint16_t)g64 })) {   /* (at most 10 steps of a bar at 40 BPM: 41 360) */
                 tr->tie = 0;
                 hold |= tie;
@@ -804,6 +807,16 @@ static int jump_rank(q_seq *s, int j, int k, int m, int len, int *fwd)
     }
 }
 
+/* a SPARK lock of the step: 1 if what it gates plays on pass c (from 0): OFF always, 1..8 the first of every 2..9,
+   RND one in two */
+static int spark(q_seq *s, const q_pattern *pt, int step, int param, int c)
+{
+    int i = lock_find(pt, step, param), v = i < 0 ? 0 : pt->locks[i].value;
+    if (!v || v > SPARK_RND)
+        return 1;
+    return v == SPARK_RND ? (int)(seq_rand(s) & 1u) : c % (v + 1) == 0;
+}
+
 /* a RHYTHM lock of the step: 0 OFF; RND drawn 1-9 */
 static int rh_lock(q_seq *s, const q_pattern *pt, int step, int param)
 {
@@ -839,8 +852,10 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
                 gen_reset(&s->g[t], &s->rng), tr->src = src + 1;
                 s->g[t].juke_n = jn;
             }
-            if (tr->want != tr->pat)    /* the drift goes with the pattern */
+            if (tr->want != tr->pat) {  /* the drift goes with the pattern; SPARK counts the new one's passes */
                 tr->drift = tr->rest = tr->jmp = 0;
+                __builtin_memset(s->pass[t], 0, sizeof s->pass[t]);
+            }
             tr->loops = tr->want != tr->pat ? 0 : tr->loops + 1;
             tr->pat = tr->want;
             tr->path = pt->path;
@@ -921,7 +936,14 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
             if (!s->printing) s->print = 0;
         }
         int hold = 0;
-        if (!gen && !stay) {            /* the step entered: its RHYTHM functions */
+        if (!gen && !stay) {            /* the step entered: its SPARK, then its RHYTHM functions */
+            int c = s->pass[t][step];
+            s->pass[t][step] = (uint16_t)((c + 1) % 2520);
+            tr->spk = (uint8_t)(!spark(s, pt, step, LK_SPARKP, c) | !spark(s, pt, step, LK_SPARKC, c) << 1);
+        } else if (gen) {
+            tr->spk = 0;
+        }
+        if (!gen && !stay && !(tr->spk & 2)) {
             int pu = rh_lock(s, pt, step, LK_PULSE);
             hold = rh_lock(s, pt, step, LK_HOLD);
             int total = pu + 1 > hold ? pu + 1 : hold;
@@ -929,6 +951,8 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
             tr->hl = (uint8_t)hold;
             tr->ri = 0;
             tr->jmp = (uint8_t)rh_lock(s, pt, step, LK_JUMP);
+        } else if (!gen && !stay) {     /* FUNC skipped: none this pass */
+            tr->rest = tr->hl = tr->ri = tr->jmp = 0;
         } else if (stay) {
             hold = tr->hl;
         }

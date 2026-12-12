@@ -244,7 +244,7 @@ static void store_clamps_fields(void)
     assert(store_load(&a) == 0);
     assert(a.tempo == 40 && a.sound[1].poly == 1 && a.sound[2].model == M_KIT);
     assert(a.pat[3][0].div == DIV_N - 1 && a.pat[3][0].len == 1);
-    assert(a.pat[1][2].nlocks == Q_LOCKS && a.pat[1][2].locks[3].step < Q_STEPS && a.pat[1][2].locks[3].param <= LK_BEND);
+    assert(a.pat[1][2].nlocks == Q_LOCKS && a.pat[1][2].locks[3].step < Q_STEPS && a.pat[1][2].locks[3].param <= LK_SPARKC);
     {
         const q_lock *l = a.pat[1][2].locks;
         assert(l[4].value == 75 && l[5].value == DIV_N - 1 && l[6].value == 1 && (int8_t)l[7].value == -64);
@@ -476,7 +476,7 @@ static void track_punch_lock_kept(void)
     memset(&a, 0xAA, sizeof a);
     assert(store_load(&a) == 0);
     assert(a.pat[1][0].locks[0].param == LK_TPUNCH_HI && a.pat[1][0].locks[0].value == 0x81);
-    assert(a.pat[1][0].locks[1].param == LK_BEND && a.pat[1][0].locks[1].value == B_RND2);   /* the last step function now: in its range */
+    assert(a.pat[1][0].locks[1].param == LK_SPARKC && a.pat[1][0].locks[1].value == SPARK_RND);   /* the last step function now: in its range */
 }
 
 /* a rhythm step function in flash: kept, RND (10) included */

@@ -215,7 +215,7 @@ after a STOP and a PLAY. A length changed then put back, a pattern changed then 
 step with the others. Two lengths, 16 against 7, still make a polyrhythm, counted from PLAY (or from the last scene
 launched). A pattern of 32 steps picked at the end of a 16-step loop in the second bar starts at its step 17.
 
-To clear the pattern shown, hold REC and press black key 1. To remove only its p-locks (the RHYTHM, PITCH and BEND step functions stay), hold REC and press black key 2.
+To clear the pattern shown, hold REC and press black key 1. To remove only its p-locks (the step functions of black keys 8–11 stay), hold REC and press black key 2.
 Hold REC and press black key 3 to undo either ([REC held](sequencer.html#rec-held)).
 
 To copy a pattern, hold SEQ and press black key 1 (`PATTERN COPIED`): its steps, p-locks, LEN, DIV, PATH and the
