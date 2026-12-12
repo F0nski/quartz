@@ -34,6 +34,12 @@ typedef struct {
     int jump;                   /* seq_jump: want is taken at the next step */
     int src;                    /* the source last played + 1, 0 none yet: another one starts its generator over */
     q_planned h[2];             /* the last two steps planned, [1] the newest */
+    /* the RHYTHM step functions (a STEP pattern): the rank played is (steps since the anchor - drift) mod the loop; ak
+       the rank without drift; rest: steps still to stay on the step entered, ri since its entry, hl its HOLD (an
+       attack every hl steps, 0 every step), ron its decision (COND, PROB); jmp: its JUMP, taken when leaving it */
+    int32_t drift;
+    int ak;
+    uint8_t rest, ri, hl, ron, jmp;
 } q_seq_track;
 typedef struct {
     int running, click, beats, count;   /* beats since the start; count: beats of count-in */
@@ -86,6 +92,7 @@ int  seq_block(q_seq *s, const q_project *p, uint32_t nframes, q_event *out, int
 int  seq_gen_notes(const q_seq *s, int track, uint32_t *seen, uint8_t *notes, uint32_t *at, int max);
 int  lock_find(const q_pattern *pt, int step, int param);              /* index, -1 none */
 int  lock_set(q_pattern *pt, int step, int param, int value);          /* 0; -1 full (nothing written) */
+void lock_del(q_pattern *pt, int step, int param);                   /* that lock, if any */
 void lock_clear_step(q_pattern *pt, int step);                         /* the main loop writes; the render reads */
 float seq_bar_frames(const q_seq *s);                         /* frames since the bar's first beat at the block's start; -1 stopped or counting in */
 int  seq_pos(const q_seq *s, int track);                      /* step whose grid span holds the block's start; -1 stopped or counting in */
