@@ -965,6 +965,16 @@ static void job2(uint32_t arg)
     sum2 += plat_ticks24() - t0;
 }
 
+/* core 2's share of the tracks' effects: the tracks of arg's mask (n above it). The summed buses are bus[0]'s,
+   bus[1]'s first is free for its scratch */
+static void job_fx(uint32_t arg)
+{
+    static float *const B[Q_TRACKS] = { bus[0][0], bus[0][1], bus[0][2], bus[0][3] };
+    uint32_t t0 = plat_ticks24();
+    qfx_tracks(arg & 15u, B, bus[1][0], arg >> 4);
+    sum2 += plat_ticks24() - t0;
+}
+
 /* each engine's cost per voice, % of a block on one core (measured on the FM-1, docs/cpu.md): the voices split by it */
 static const uint8_t MODEL_COST[M_KIT] = {11, 16, 13, 13, 13, 14, 15, 6, 14, 8, 13, 14,
                                           20, 11, 14, 5, 13, 16, 15, 15, 21, 12, 14, 13};
@@ -1162,7 +1172,25 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     seq_step_ratio(prj->tempo, prj->dtime, &num, &den);
     fm = (qfx_master){ (float)num / (float)den, prj->dfb, prj->rsize, prj->rtone, prj->comp, prj->duck, punch, fpb, bpos, (int8_t)owner };
     uint32_t tfx = plat_ticks24();
-    qfx_block(b, tr, &fm, duck_at, l, r, n);
+    qfx_begin(tr, &fm, duck_at, n);
+    /* core 2: every other track with an insert or a punch-in (the costly ones), in step with core 1 */
+    unsigned on2 = 0, busy = 0;
+    for (int t = 0; t < Q_TRACKS; t++)
+        if (tr[t].type != IT_OFF || tr[t].punch)
+            on2 |= (busy++ & 1u) << t;
+    int two = on2 && plat_cpu2_run(job_fx, on2 | n << 4);
+    qfx_tracks(two ? 15u & ~on2 : 15u, b, l, n);
+    if (two) {
+        uint32_t tw = plat_ticks24();
+        two = plat_cpu2_wait() == 0;
+        tw = plat_ticks24() - tw;   /* core 1 waiting is not its work */
+        sum1 -= tw;
+        sumfx -= tw;
+        if (!two)               /* given up: its share again here (what it did to a track's state stays: one block of
+                                   that insert off, once, as core 2 goes off) */
+            qfx_tracks(on2, b, l, n);
+    }
+    qfx_end(b, l, r, n);
     sumfx += plat_ticks24() - tfx;
     for (uint32_t i = 0; i < n; i++) {
         g += dg;

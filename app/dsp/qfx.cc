@@ -311,14 +311,16 @@ bool silent(const float* x, unsigned n) {
 
 // track t's insert, LEVEL, sends and PAN, added to l, r, dsum and fx's reverb send
 float wrap(float x, float q);
-void punches(Punch& P, uint16_t punch, bool loop, const qfx_master& m, float* l, float* r, unsigned n);
+void punches(Punch& P, uint16_t punch, bool loop, const qfx_master& m, float* l, float* r, unsigned n, float* d);
 void press(Punch& P, uint16_t punch);
 void advance(Punch& P, uint16_t punch, unsigned n);
 bool fading(const Punch& P);
 
-// track t into l and r, its sends into dsum and fx; its punch-ins after its insert (FREEZE left to the mix's),
-// the loop buffer's when it owns it
-void track(int t, const qfx_track& tr, const qfx_master& m, bool owns, float* x, float* l, float* r, unsigned n) {
+bool mixed[QFX_TRACKS];   // track_fx's answer to track_mix: the track has something to add
+
+// track t's insert, then its punch-ins (FREEZE left to the mix's, the loop buffer's when it owns it), in place on x.
+// Only track t's state and d, a scratch of n: the two cores run it on different tracks at once
+void track_fx(int t, const qfx_track& tr, const qfx_master& m, bool owns, float* x, unsigned n, float* d) {
   Mix& p = master->mix[t];
   Punch& P = master->trk[t];
   const uint16_t punch = tr.punch & ~(1u << P_FREEZE);
@@ -330,10 +332,10 @@ void track(int t, const qfx_track& tr, const qfx_master& m, bool owns, float* x,
   if (quiet && ((!punch && !fading(P)) || P.quiet)) {
     qfx_insert(t, IT_OFF, 0, 0, 0, 0, x, n);
     p = c;
-    master->tthrow |= punch >> P_THROW & 1;   // a THROW held keeps the echoes going
     for (int k = 0; k < 16; ++k)              // those let go: nothing to fade out on silence
       if (!(punch >> k & 1)) P.w[k] = 0.0f;
     advance(P, punch, n);
+    mixed[t] = false;
     return;
   }
   P.quiet = quiet;
@@ -341,11 +343,25 @@ void track(int t, const qfx_track& tr, const qfx_master& m, bool owns, float* x,
   if (tr.type == IT_OFF || (tr.mix == 0 && p.m == 0.0f)) {
     qfx_insert(t, tr.type, tr.p1, tr.p2, tr.p3, 0, x, n);
   } else {   // MIX is ramped here, the insert renders wet only
-    memcpy(dry, x, n * sizeof(float));
+    memcpy(d, x, n * sizeof(float));
     qfx_insert(t, tr.type, tr.p1, tr.p2, tr.p3, 127, x, n);
-    for (unsigned i = 0; i < n; ++i) x[i] = dry[i] + (x[i] - dry[i]) * (p.m + (c.m - p.m) * k * (i + 1));
+    for (unsigned i = 0; i < n; ++i) x[i] = d[i] + (x[i] - d[i]) * (p.m + (c.m - p.m) * k * (i + 1));
   }
-  if (punch || owns || fading(P)) punches(P, punch, owns, m, x, nullptr, n);
+  if (punch || owns || fading(P)) punches(P, punch, owns, m, x, nullptr, n, d);
+  mixed[t] = true;
+}
+
+// track t, track_fx's done, into l and r, its sends into dsum and fx
+void track_mix(int t, const qfx_track& tr, const qfx_master& m, const float* x, float* l, float* r, unsigned n) {
+  Mix& p = master->mix[t];
+  Punch& P = master->trk[t];
+  const uint16_t punch = tr.punch & ~(1u << P_FREEZE);
+  if (!mixed[t]) {
+    master->tthrow |= punch >> P_THROW & 1;   // a THROW held keeps the echoes going
+    return;
+  }
+  const Mix c = targets(tr);
+  const float k = 1.0f / n;
   // DELAY THROW: the track into the delay; AUTO-PAN: its balance, a cycle per beat. Both faded over a block
   const float tw0 = P.w[P_THROW], tw1 = punch >> P_THROW & 1 ? 1.0f : 0.0f;
   const float aw0 = P.w[P_PAN], aw1 = punch >> P_PAN & 1 ? 1.0f : 0.0f;
@@ -677,7 +693,7 @@ void loop_buffer(const Punch& P, uint16_t punch, const qfx_master& m, float* l, 
 // the punch-ins of mask punch on l and r (r null: a track, mono; AUTO-PAN is then its pan's), in their order, the
 // loop buffer first when it is P's; each fades in and out over a block. dry holds the dry l, dsum the dry r: the
 // mix's runs once the delay's sends are in
-void punches(Punch& P, uint16_t punch, bool loop, const qfx_master& m, float* l, float* r, unsigned n) {
+void punches(Punch& P, uint16_t punch, bool loop, const qfx_master& m, float* l, float* r, unsigned n, float* d) {
   static const int kOrder[] = {P_GATE, P_CRUSH, P_DOWN, P_LP, P_HP, P_SWEEP, P_PAN};
   if (loop) loop_buffer(P, punch, m, l, r ? r : l, n);
   for (int k : kOrder) {
@@ -692,12 +708,12 @@ void punches(Punch& P, uint16_t punch, bool loop, const qfx_master& m, float* l,
       punch_fx(P, k, m, l, r, n);
       continue;
     }
-    memcpy(dry, l, n * sizeof(float));
+    memcpy(d, l, n * sizeof(float));
     if (r) memcpy(dsum, r, n * sizeof(float));
     punch_fx(P, k, m, l, r, n);
     for (unsigned i = 0; i < n; ++i) {
       const float w = w0 + (w1 - w0) * (i + 1) / n;
-      l[i] = dry[i] + w * (l[i] - dry[i]);
+      l[i] = d[i] + w * (l[i] - d[i]);
       if (r) r[i] = dsum[i] + w * (r[i] - dsum[i]);
     }
     P.w[k] = w1;
@@ -770,8 +786,11 @@ extern "C" void qfx_reverb(void) {
   for (unsigned i = 0; i < M.rn; ++i) M.rpeak = fm_maxf(M.rpeak, fm_maxf(fm_fabsf(rio[i].l), fm_fabsf(rio[i].r)));
 }
 
-extern "C" void qfx_block(float* const bus[QFX_TRACKS], const qfx_track tr[QFX_TRACKS], const qfx_master* m,
-                          int duck_at, float* l, float* r, unsigned n) {
+qfx_track btr[QFX_TRACKS];   // the block's, from qfx_begin to qfx_end
+qfx_master bm;
+int bown;
+
+extern "C" void qfx_begin(const qfx_track tr[QFX_TRACKS], const qfx_master* m, int duck_at, unsigned n) {
   Master& M = *master;
   if (!M.primed) {   // no fade-in: the first block starts at its own settings
     for (int t = 0; t < QFX_TRACKS; ++t) M.mix[t] = targets(tr[t]);
@@ -780,10 +799,11 @@ extern "C" void qfx_block(float* const bus[QFX_TRACKS], const qfx_track tr[QFX_T
     M.primed = true;
   }
   for (unsigned i = 0; i < n; ++i) {
-    l[i] = r[i] = dsum[i] = 0.0f;
+    dsum[i] = 0.0f;
     fx[i].l = 0.0f;
   }
-  qfx_master mm = *m;   // a track's FREEZE is the mix's: there is one reverb
+  qfx_master& mm = bm;
+  mm = *m;   // a track's FREEZE is the mix's: there is one reverb
   for (int t = 0; t < QFX_TRACKS; ++t) mm.punch |= tr[t].punch & 1u << P_FREEZE;
   // the loop buffer's owner; one let go of its LOOP keeps it for its fade out
   const uint16_t kBuf = 0x000F | 1u << P_TAPE | 1u << P_STUT | 1u << P_SGATE;
@@ -797,7 +817,21 @@ extern "C" void qfx_block(float* const bus[QFX_TRACKS], const qfx_track tr[QFX_T
   }
   duck(mm.duck, duck_at, n);
   M.tthrow = false;
-  for (int t = 0; t < QFX_TRACKS; ++t) track(t, tr[t], mm, t == own, bus[t], l, r, n);
+  bown = own;
+  for (int t = 0; t < QFX_TRACKS; ++t) btr[t] = tr[t];
+}
+
+extern "C" void qfx_tracks(unsigned mask, float* const bus[QFX_TRACKS], float* scratch, unsigned n) {
+  for (int t = 0; t < QFX_TRACKS; ++t)
+    if (mask >> t & 1) track_fx(t, btr[t], bm, t == bown, bus[t], n, scratch);
+}
+
+extern "C" void qfx_end(float* const bus[QFX_TRACKS], float* l, float* r, unsigned n) {
+  Master& M = *master;
+  const qfx_master& mm = bm;
+  const int own = bown;
+  for (unsigned i = 0; i < n; ++i) l[i] = r[i] = 0.0f;
+  for (int t = 0; t < QFX_TRACKS; ++t) track_mix(t, btr[t], mm, bus[t], l, r, n);
   press(M.pmix, mm.punch);
   {   // DELAY THROW: the tracks' mix into the delay, faded
     const float w0 = M.pmix.w[P_THROW], w1 = mm.punch >> P_THROW & 1 ? 1.0f : 0.0f;
@@ -817,19 +851,26 @@ extern "C" void qfx_block(float* const bus[QFX_TRACKS], const qfx_track tr[QFX_T
     rio[i].l = rio[i].r = send;   // the reverb's input is mono
   }
   M.rn = n;
-  M.rsize = m->rsize;
-  M.rtone = m->rtone;
+  M.rsize = mm.rsize;
+  M.rtone = mm.rtone;
   delay(mm, n);
   for (unsigned i = 0; i < n; ++i) {
     l[i] += fx[i].l * dg[i];
     r[i] += fx[i].r * dg[i];
   }
-  punches(M.pmix, mm.punch, own < 0, mm, l, r, n);
+  punches(M.pmix, mm.punch, own < 0, mm, l, r, n, dry);
   advance(M.pmix, mm.punch, n);
 
   if (mm.comp) compress(mm.comp, l, r, n);
   else M.comp = 1.0f;
   limit(l, r, n);
+}
+
+extern "C" void qfx_block(float* const bus[QFX_TRACKS], const qfx_track tr[QFX_TRACKS], const qfx_master* m,
+                          int duck_at, float* l, float* r, unsigned n) {
+  qfx_begin(tr, m, duck_at, n);
+  qfx_tracks((1u << QFX_TRACKS) - 1, bus, dry, n);
+  qfx_end(bus, l, r, n);
 }
 
 extern "C" void qfx_insert(int t, int type, int p1, int p2, int p3, int mix, float* buf, unsigned n) {
