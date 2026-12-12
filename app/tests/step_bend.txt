@@ -1,0 +1,47 @@
+# Black key 10 on a held step: BEND (step lock 49), on a KIT too; the panel shows the RHYTHM and PITCH functions set on
+# the step in pink below
+wait 600
+# a KIT (track 1): BEND works
+tap EDIT
+spin PRESET -30
+spin PRESET 24
+expect model 24
+tap SEQ
+tap REC
+key w0 down
+tapkey b9
+expect attr 16
+turn PRESET 1
+expect lock_49_1 1
+turn PRESET -1
+expect locks 0
+key w0 up
+# a synth (track 2), GRID still on
+turn ALGO 1
+expect track 2
+tapkey w0
+key w0 down
+tapkey b7
+turn PRESET 2
+tapkey b8
+turn PRESET 3
+tapkey b9
+expect attr 16
+turn PRESET 5
+expect lock_49_1 5
+shot step_bend_held.png
+turn PRESET 20
+expect lock_49_1 10
+turn PRESET -5
+expect lock_49_1 5
+tapkey b9
+expect attr 16
+key w0 up
+wait 300
+shot step_bend_plateau.png
+# CLEAR LOCKS keeps it
+press REC
+key 3 down
+key 3 up
+release REC
+expect lock_49_1 5
