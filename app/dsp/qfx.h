@@ -8,6 +8,7 @@
 
 #define QFX_TRACKS 4
 #define QFX_BLOCK 256   /* the most frames qfx_block takes */
+#define QFX_PUNCH_MIX (1u << 11 | 1u << 12 | 1u << 13)   /* AUTO-PAN, THROW, FREEZE: done in the mix, not a track's work */
 
 /* a track's settings for the block, locks applied; duck 1: the track is ducked (not a KIT) */
 /* punch: the punch-ins on this track alone, bit k = white key k + 1 (FREEZE: the whole reverb, as the mix's) */

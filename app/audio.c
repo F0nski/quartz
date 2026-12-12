@@ -498,6 +498,13 @@ static int taken(int track, int note, int step)
                            pool.v[v].model != m) ? v : -1;
 }
 
+/* a KIT's ghost note whose voice still sounds (not only fading): left out rather than steal it */
+static int ghost_out(int track, int note, int step, int fl)
+{
+    int v;
+    return fl & EV_GHOST && rmodel[track] == M_KIT && (v = taken(track, note, step)) >= 0 && !fading[v];
+}
+
 static int steals(int track, int note, int step)
 {
     int v = taken(track, note, step);
@@ -528,8 +535,8 @@ static void event(int track, int note, int vel, int on, int pat, int step, int f
     if (on) {
         if (pick(track, note, step) < 0)
             return;
-        if (fl & EV_GHOST && rmodel[track] == M_KIT && taken(track, note, step) >= 0)
-            return;                 /* every voice taken: a KIT's ghost hit is left out rather than steal one */
+        if (ghost_out(track, note, step, fl))
+            return;
         if (waits(track) || (switched && needs_switch(track, note, step)) || steals(track, note, step)) {
             if (n_later < LATER_N)
                 later[n_later++] = (q_later){ (uint8_t)track, (uint8_t)note, (uint8_t)vel, (uint8_t)pat, (uint8_t)fl, (int8_t)step,
@@ -558,8 +565,8 @@ static void start_later(void)
     int n = 0, held = 0;
     for (int i = 0; i < n_later; i++) {
         q_later e = later[i];
-        if (!(held >> e.track & 1) && pick(e.track, e.note, e.step) < 0)
-            continue;                   /* dropped meanwhile (voices_pick) */
+        if (!(held >> e.track & 1) && (pick(e.track, e.note, e.step) < 0 || ghost_out(e.track, e.note, e.step, e.fl)))
+            continue;                   /* dropped meanwhile (voices_pick), or a ghost that would steal */
         if (!(held >> e.track & 1) && !(switched && needs_switch(e.track, e.note, e.step)) &&
             !steals(e.track, e.note, e.step)) {
             note_on(e.track, e.note, e.vel, e.pat, e.step, e.fl, e.gate);
@@ -1184,7 +1191,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     /* core 2: every other track with an insert or a punch-in (the costly ones), in step with core 1 */
     unsigned on2 = 0, busy = 0;
     for (int t = 0; t < Q_TRACKS; t++)
-        if (tr[t].type != IT_OFF || tr[t].punch)
+        if (tr[t].type != IT_OFF || tr[t].punch & ~QFX_PUNCH_MIX)
             on2 |= (busy++ & 1u) << t;
     int two = on2 && plat_cpu2_run(job_fx, on2 | n << 4);
     qfx_tracks(two ? 15u & ~on2 : 15u, b, l, n);
@@ -1194,8 +1201,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         tw = plat_ticks24() - tw;   /* core 1 waiting is not its work */
         sum1 -= tw;
         sumfx -= tw;
-        if (!two)               /* given up: its share again here (what it did to a track's state stays: one block of
-                                   that insert off, once, as core 2 goes off) */
+        if (!two)               /* given up: its share again here, on what it may already have processed in place, its
+                                   state moved on (a loop owner's clock too): one block of that insert off, once, as
+                                   core 2 goes off */
             qfx_tracks(on2, b, l, n);
     }
     qfx_end(b, l, r, n);

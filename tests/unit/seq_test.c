@@ -1832,6 +1832,26 @@ static uint32_t juke_fill_written(int style, int g, int s)
     return m;
 }
 
+/* JUKEBOX's ghost notes reach the voices marked EV_GHOST, its hits not */
+static void juke_ghosts_marked(void)
+{
+    setup();
+    P.sound[0].model = M_KIT;
+    q_pattern *pt = &P.pat[0][0];
+    pt->src = SRC_JUKEBOX;
+    pt->jukebox = (q_jukebox){ 0, 127, 64, 0, 0, 0, 36 };   /* HOUSE groove 8: ghosts */
+    seq_start(&S, &P, 0);
+    run_to((uint64_t)at16(32, 0));
+    int ghosts = 0, hits = 0;
+    for (int j = 0; j < NEV; j++)
+        if (EV[j].e.on) {
+            int g = EV[j].e.vel <= 40;
+            assert(!!(EV[j].e.flags & EV_GHOST) == g);
+            ghosts += g, hits += !g;
+        }
+    assert(ghosts > 0 && hits > 0);
+}
+
 /* FILL held on a JUKEBOX track with its FILL OFF: the fill from the next step, the groove again at release */
 static void juke_fill_held(void)
 {
@@ -2777,6 +2797,7 @@ int main(void)
     pad_mutes();
     print_ghost();
     juke_fill_held();
+    juke_ghosts_marked();
     print_juke_ghosts();
     print_juke_all_ghosts();
     juke_fill_over_pattern_changes();

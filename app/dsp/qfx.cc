@@ -110,6 +110,7 @@ struct Master {
 };
 
 enum { P_TAPE = 4, P_LP, P_HP, P_SWEEP, P_CRUSH, P_DOWN, P_GATE, P_PAN, P_THROW, P_FREEZE, P_STUT, P_SGATE };
+static_assert(QFX_PUNCH_MIX == (1u << P_PAN | 1u << P_THROW | 1u << P_FREEZE), "qfx.h QFX_PUNCH_MIX");
 
 alignas(Master) char mstorage[sizeof(Master)];
 Master* master;

@@ -198,6 +198,18 @@ static void fx_tracks_split(void)
         assert(fx_runs[0] == 1 && fx_runs[1] == 1 && fx_runs[3] == 1 && fx_runs[2] == RUNS[mode]);
         assert(!fx_core[0] && !fx_core[1] && !fx_core[3] && fx_core[2] == (mode == 1));
     }
+    setup();                                      /* a THROW or AUTO-PAN alone costs the mix, not the track: not counted */
+    cpu2_mode = 1;
+    P.sound[0].itype = P.sound[2].itype = IT_PHASER;
+    P.sound[0].imix = P.sound[2].imix = 127;
+    uint16_t tp[Q_TRACKS] = { 0, 1u << 12 | 1u << 11, 0, 0 };
+    audio_tpunch(tp);
+    block(256);
+    memset(fx_runs, 0, sizeof fx_runs);
+    block(256);
+    assert(fx_core[2] && !fx_core[0] && !fx_core[1] && !fx_core[3]);
+    tp[1] = 0;
+    audio_tpunch(tp);
     setup();
     cpu2_mode = 1;
     P.sound[1].itype = IT_PHASER;                 /* one: no job for it */
@@ -957,6 +969,25 @@ static void kit_ghost_steals_nothing(void)
     for (int v = 0; v < Q_VOICES; v++) assert(pool.v[v].track != 2);
     event(2, KIT_NOTE + 2, 95, 1, 0, 0, 0, 0);
     assert(audio_load().steals == n0 + 1);
+    for (int k = 0; k < 4; k++) block(32);
+    /* a ghost waiting its turn (behind its track's notes) whose voice sounds then: left out too */
+    later[n_later++] = (q_later){ 2, KIT_NOTE + 1, 20, 0, EV_GHOST, 0, 0 };
+    assert(pick(2, KIT_NOTE + 1, 0) >= 0 && taken(2, KIT_NOTE + 1, 0) >= 0 && !fading[taken(2, KIT_NOTE + 1, 0)]);
+    block(32);
+    assert(n_later == 0 && audio_load().steals == n0 + 1);
+    /* its voice only fading (no new steal): the ghost waits for it, as a hit would */
+    setup();
+    set_model(2, M_KIT);
+    frames(6);
+    six_notes_two_tracks();
+    for (int k = 0; k < 4; k++) block(256);
+    int f = pick(2, KIT_NOTE + 2, 0);
+    fade_out(f, 1.0f / STEAL_FADE);
+    n0 = audio_load().steals;
+    event(2, KIT_NOTE + 2, 20, 1, 0, 0, EV_GHOST, 0);
+    assert(n_later == 1);
+    for (int k = 0; k < 4; k++) block(32);
+    assert(audio_load().steals == n0 && pool.v[f].track == 2);
     setup();
     set_model(2, M_KIT);
     frames(6);
