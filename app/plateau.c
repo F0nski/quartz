@@ -28,6 +28,7 @@ static const uint16_t PL_PINK[3] = {RGB(0xff, 0xb8, 0xdc), RGB(0xff, 0x2f, 0x8e)
 #define PL_STRIP_DIM RGB(0x1f, 0x3a, 0x33)
 #define PL_MARK_DIM RGB(0x4a, 0x3a, 0x22)
 #define PL_BLUE_DIM RGB(0x2a, 0x33, 0x66)
+#define PL_PINK_DIM RGB(0x5a, 0x22, 0x44)
 #define PL_RULE RGB(0x1a, 0x14, 0x33)
 #define PL_LABEL RGB(0x8b, 0x84, 0xa8)
 #define PL_TEXT RGB(0xf4, 0xf1, 0xff)
@@ -152,12 +153,15 @@ static void block(int i, int32_t oy, int held, int hot, float k)
     }
     quad(up(p3, lift), up(p2, lift), up(p2, h + lift), up(p3, h + lift), oy, T[1]);
     quad(up(p1, lift), up(p2, lift), up(p2, h + lift), up(p1, h + lift), oy, T[2]);
-    if (c->rhy) {                       /* RHYTHM: the lower quarter blue */
-        float q = h / 4.0f;
-        int dim = held && !is_held;
-        quad(up(p3, lift), up(p2, lift), up(p2, q + lift), up(p3, q + lift), oy, dim ? PL_BLUE_DIM : PL_BLUE[1]);
-        quad(up(p1, lift), up(p2, lift), up(p2, q + lift), up(p1, q + lift), oy, dim ? PL_BLUE_DIM : PL_BLUE[2]);
-    }
+    for (int f = 0; f < 2; f++)         /* a quarter of the height a family from the foot: RHYTHM blue, PITCH pink */
+        if (f ? c->pit : c->rhy) {
+            float q0 = lift + h * (float)f / 4.0f, q1 = q0 + h / 4.0f;
+            int dim = held && !is_held;
+            const uint16_t *C = f ? PL_PINK : PL_BLUE;
+            uint16_t d = f ? PL_PINK_DIM : PL_BLUE_DIM;
+            quad(up(p3, q0), up(p2, q0), up(p2, q1), up(p3, q1), oy, dim ? d : C[1]);
+            quad(up(p1, q0), up(p2, q0), up(p2, q1), up(p1, q1), oy, dim ? d : C[2]);
+        }
     quad(up(p0, h + lift), up(p1, h + lift), up(p2, h + lift), up(p3, h + lift), oy, T[0]);
     outline(up(p0, h + lift), up(p1, h + lift), up(p2, h + lift), up(p3, h + lift), oy, T[2]);
     top = up(at(gx + 0.5f, gy + 0.5f), h + lift);
@@ -245,8 +249,9 @@ static void held_panel(int32_t oy)
         } else {
             cv_rect(x0, y + rh - 2, w, 1, PL_RULE);
         }
-        cv_text(x0 + 8, y + 1, &FONT_XS, pl.v.rows[r][0], sel ? PL_INK : PL_LABEL);
-        cv_text(x0 + w - 6 - text_w(&FONT_S, pl.v.rows[r][1]), y, &FONT_S, pl.v.rows[r][1], sel ? PL_INK : PL_TEXT);
+        int pink = pl.v.pink >> r & 1u;     /* the other family's, set on the step */
+        cv_text(x0 + 8, y + 1, &FONT_XS, pl.v.rows[r][0], sel ? PL_INK : pink ? PL_PINK[1] : PL_LABEL);
+        cv_text(x0 + w - 6 - text_w(&FONT_S, pl.v.rows[r][1]), y, &FONT_S, pl.v.rows[r][1], sel ? PL_INK : pink ? PL_PINK[0] : PL_TEXT);
     }
     text_c(64, 150, &FONT_M, pl.v.held_name, PL_ORANGE[0], oy);
 }

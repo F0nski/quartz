@@ -225,6 +225,10 @@ tapkey b7
 spin PRESET 6
 wait 200
 shot seq-held-rhythm.png
+tapkey b8
+spin PRESET 2
+wait 200
+shot seq-held-pitch.png
 key w6 up
 press SEL
 wait 100

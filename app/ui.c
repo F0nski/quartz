@@ -26,7 +26,8 @@ enum { P_ENGINE, P_SOUND, P_STEPS, P_TEMPO, P_SCALE, P_CPU, P_XY, P_TRACKS, P_SO
    note starts LIVE */
 enum { R_OFF, R_GRID, R_NOTES, R_LIVE, R_ARM, R_LISTEN };   /* LISTEN: a MIMIC pattern learns from the keyboard */
 enum { A_VEL, A_RATCHET, A_PROB, A_COND, A_SLIDE, A_ACCENT, A_NOTE, A_LEN, A_MICRO, A_N,
-       A_PULSE = A_N, A_HOLD, A_JUMP };   /* RHYTHM: step locks LK_PULSE.., not q_step fields */
+       A_PULSE = A_N, A_HOLD, A_JUMP, A_RAMPU, A_RAMPD, A_RAND, A_TONAL };   /* RHYTHM, PITCH: step locks LK_PULSE.. in this
+                                                                                order, not q_step fields */
 #define COND_N 42                    /* NONE, FIRST, !FIRST, PRE, !PRE, FILL, !FILL, then A:B for B = 2..8, A = 1..B */
 
 static const uint8_t DOMAIN_PAGES[ND][5] = {{P_ENGINE, P_SOUND}, {P_STEPS, P_XY}, {P_TEMPO, P_SCALE, P_KEYS, P_GFX, P_CPU}, {P_TRACKS, P_SONG},
@@ -180,9 +181,12 @@ static const uint8_t ATTR_ROW[A_N] = {A_RATCHET, A_VEL, A_PROB, A_COND, A_NOTE, 
 /* each black key's family of step functions, 0xFF none: a press picks the first, a press again the next (the empty ones
    are kept for the step components) */
 #define X 0xFF
-static const uint8_t FAMILY[11][3] = {{A_RATCHET, X, X}, {A_VEL, X, X}, {A_PROB, A_COND, X}, {A_NOTE, X, X}, {A_LEN, A_MICRO, X},
-                                      {A_SLIDE, X, X}, {A_ACCENT, X, X}, {A_PULSE, A_HOLD, A_JUMP}, {X, X, X}, {X, X, X}, {X, X, X}};
-static const char *const RH_NAME[3] = {"PULSE", "HOLD", "JUMP"};
+static const uint8_t FAMILY[11][4] = {{A_RATCHET, X, X, X}, {A_VEL, X, X, X}, {A_PROB, A_COND, X, X}, {A_NOTE, X, X, X},
+                                      {A_LEN, A_MICRO, X, X}, {A_SLIDE, X, X, X}, {A_ACCENT, X, X, X}, {A_PULSE, A_HOLD, A_JUMP, X},
+                                      {A_RAMPU, A_RAMPD, A_RAND, A_TONAL}, {X, X, X, X}, {X, X, X, X}};
+static const char *const SF_NAME[7] = {"PULSE", "HOLD", "JUMP", "RAMP UP", "RAMP DN", "RANDOM", "TONALITY"};   /* A_PULSE.. */
+static const char *const TONAL_NAME[T_SNAP100 + 1] = {"OFF", "IGNORE", "OCT", "5TH", "3RD", "+1", "-1", "SNAP 33", "SNAP 66",
+                                                      "SNAP 100"};
 static const char *const JUMP_NAME[J_RND + 1] = {"OFF", "START", "STEP 5", "STEP 9", "STEP 13", "FWD", "BACK", "FWD/BACK", "STAY",
                                                  "ALIGN", "RND"};
 #undef X
@@ -209,8 +213,8 @@ typedef struct {
         uint16_t sel;                           /* the page's steps selected */
         uint16_t notes;                         /* NOTES: the allowed pitch classes */
         q_step hst;                             /* the held step */
-        uint8_t hrh[3];                         /* its PULSE, HOLD, JUMP (0 OFF) */
-        uint16_t rhy;                           /* the page's steps that have a RHYTHM function */
+        uint8_t hrh[7];                         /* its step functions, A_PULSE.. order (0 OFF) */
+        uint16_t rhy, pit;                      /* the page's steps that have a RHYTHM, a PITCH function */
         int16_t v[4];
         uint8_t model, pad;                     /* pad: KIT, the pad its knobs set */
         uint8_t eng[Q_PADS];                    /* KIT: the pads' engines */
@@ -1152,7 +1156,7 @@ static void lock_turn(int step, int k, int d)
     ui.dirty = 1;
 }
 
-/* a RHYTHM function of the step turned by d: OFF (no lock), 1-9, RND */
+/* a RHYTHM or PITCH function of the step turned by d: OFF (no lock), 1-10 */
 static void rh_turn(int step, int a, int d)
 {
     q_pattern *t = pat();
@@ -1638,8 +1642,8 @@ static void family_key(int b, q_step *s)
         s->flags ^= f[0] == A_SLIDE ? SF_SLIDE : SF_ACCENT;
     else if (f[0] != 0xFF) {            /* the next of the family, or its first */
         int i;
-        for (i = 0; i < 3 && f[i] != ui.attr; i++) {}
-        ui.attr = i < 2 && f[i + 1] != 0xFF ? f[i + 1] : f[0];
+        for (i = 0; i < 4 && f[i] != ui.attr; i++) {}
+        ui.attr = i < 3 && f[i + 1] != 0xFF ? f[i + 1] : f[0];
     }
 }
 
@@ -2741,7 +2745,7 @@ static void key_down(int k)
             for (b = 0; b < 11 && BLACK[b] != k; b++) {}
             if (w < 16) {
                 sel_key(w);
-            } else if (ui.sel_ref >= 0 && FAMILY[b][0] != A_PULSE) {   /* (RHYTHM: one step at a time) */
+            } else if (ui.sel_ref >= 0 && (FAMILY[b][0] < A_PULSE || FAMILY[b][0] == 0xFF)) {   /* (RHYTHM, PITCH: one step at a time) */
                 s = &t->steps[ui.spage * 16 + ui.sel_ref];
                 family_key(b, s);
                 if (FAMILY[b][0] == A_SLIDE || FAMILY[b][0] == A_ACCENT) {
@@ -2769,7 +2773,8 @@ static void key_down(int k)
         s = &t->steps[ui.held - 1];
         if (w == 16) {
             for (b = 0; b < 11 && BLACK[b] != k; b++) {}
-            family_key(b, s);
+            if (!(kit() && FAMILY[b][0] == A_RAMPU))   /* a KIT's notes are pads: no PITCH */
+                family_key(b, s);
             return;
         }
     }
@@ -3779,12 +3784,14 @@ static void view_now(q_view *v)
             v->scene.hst = t->steps[hs - 1];
         for (k = 0; k < t->nlocks; k++) {
             const q_lock *l = &t->locks[k];
-            int rh = l->param >= LK_PULSE && l->param <= LK_JUMP;
-            if (rh && l->step == hs - 1)
+            int fn = l->param >= LK_PULSE && l->param <= LK_TONAL;
+            if (fn && l->step == hs - 1)
                 v->scene.hrh[l->param - LK_PULSE] = l->value;
             if (l->step / 16 == ui.spage) {
-                if (rh)
+                if (fn && l->param <= LK_JUMP)
                     v->scene.rhy |= (uint16_t)(1u << (l->step % 16));
+                else if (fn)
+                    v->scene.pit |= (uint16_t)(1u << (l->step % 16));
                 else
                     v->scene.locks |= (uint16_t)(1u << (l->step % 16));
             }
@@ -3860,6 +3867,25 @@ static void view_now(q_view *v)
     }
 }
 
+/* a step function's panel row: its name, its value x (0 OFF) */
+static void sf_row(int f, int x, char row[2][10])
+{
+    const char *n = !x ? "OFF" : f == 2 ? JUMP_NAME[x <= J_RND ? x : 0] : f == 6 ? TONAL_NAME[x <= T_SNAP100 ? x : 0]
+                  : f < 2 && x == RH_RND ? "RND" : 0;
+    int k;
+    for (k = 0; SF_NAME[f][k]; k++)
+        row[0][k] = SF_NAME[f][k];
+    if (n) {
+        for (k = 0; n[k]; k++)
+            row[1][k] = n[k];
+    } else if (f < 2) {
+        int_text(x, row[1]);
+    } else {                            /* a ramp: "N/OOCT", N notes over O octaves */
+        row[1][0] = (char)('2' + (x - 1) % 5);
+        __builtin_memcpy(row[1] + 1, x <= 5 ? "/1OCT" : "/3OCT", 6);
+    }
+}
+
 /* the plateau's view of the SEQ page: its cells, texts and marks, from what the page shows */
 static void plateau_view(const q_view *v, q_plateau *p)
 {
@@ -3875,6 +3901,7 @@ static void plateau_view(const q_view *v, q_plateau *p)
         c->len = st->len;
         c->sel = v->scene.sel >> i & 1u;
         c->rhy = v->scene.rhy >> i & 1u;
+        c->pit = v->scene.pit >> i & 1u;
         c->extra = STEP_RATCHET(st) > 1 || st->prob < 20 || st->cond || st->flags & (SF_SLIDE | SF_ACCENT) || st->micro ||
                    (v->scene.locks >> i & 1u);
         if (v->scene.model == M_KIT)        /* its first pad */
@@ -3910,20 +3937,18 @@ static void plateau_view(const q_view *v, q_plateau *p)
         p->top_l[k++] = '-';
         int_text(first + 16, p->top_l + k);
     }
-    if (p->held >= 0 && v->scene.attr >= A_PULSE) {   /* RHYTHM picked: its three functions */
-        p->nrows = 3;
-        p->attr = (int8_t)(v->scene.attr - A_PULSE);
-        for (i = 0; i < 3; i++) {
-            int x = v->scene.hrh[i];
-            const char *n = i == 2 ? JUMP_NAME[x <= J_RND ? x : 0] : !x ? "OFF" : x == RH_RND ? "RND" : 0;
-            for (k = 0; RH_NAME[i][k]; k++)
-                p->rows[i][0][k] = RH_NAME[i][k];
-            if (n)
-                for (k = 0; n[k]; k++)
-                    p->rows[i][1][k] = n[k];
-            else
-                int_text(x, p->rows[i][1]);
-        }
+    if (p->held >= 0 && v->scene.attr >= A_PULSE) {   /* RHYTHM or PITCH picked: its functions, then the other family's
+                                                         set on the step, in pink */
+        int pitch = v->scene.attr >= A_RAMPU, f0 = pitch ? 3 : 0, n0 = pitch ? 4 : 3, o0 = pitch ? 0 : 3, on = pitch ? 3 : 4;
+        p->attr = (int8_t)(v->scene.attr - A_PULSE - f0);
+        for (i = 0; i < n0; i++)
+            sf_row(i + f0, v->scene.hrh[i + f0], p->rows[i]);
+        p->nrows = (int8_t)n0;
+        for (i = o0; i < o0 + on; i++)
+            if (v->scene.hrh[i]) {
+                p->pink |= (uint16_t)(1u << p->nrows);
+                sf_row(i, v->scene.hrh[i], p->rows[p->nrows++]);
+            }
     } else if (p->held >= 0) {
         p->nrows = A_N;
         for (i = 0; i < A_N; i++) {

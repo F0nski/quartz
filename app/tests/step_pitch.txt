@@ -1,0 +1,50 @@
+# Black key 9 on a held step of a synth: RAMP UP, RAMP DOWN, RANDOM, TONALITY (step locks 45-48); the panel shows the
+# RHYTHM functions set on the step in pink below; on a KIT the key does nothing
+wait 600
+# a KIT (track 1): black key 9 does nothing
+tap EDIT
+spin PRESET -30
+spin PRESET 24
+expect model 24
+tap SEQ
+tap REC
+key w0 down
+expect attr 0
+tapkey b8
+expect attr 0
+key w0 up
+# a synth (track 2), GRID still on
+turn ALGO 1
+expect track 2
+tapkey w0
+key w0 down
+tapkey b7
+turn PRESET 2
+tapkey b8
+expect attr 12
+turn PRESET 2
+expect lock_45_1 2
+tapkey b8
+expect attr 13
+tapkey b8
+expect attr 14
+tapkey b8
+expect attr 15
+turn PRESET 3
+expect lock_48_1 3
+tapkey b8
+expect attr 12
+tapkey b8
+turn PRESET 10
+expect lock_46_1 10
+shot step_pitch_held.png
+key w0 up
+wait 300
+shot step_pitch_plateau.png
+# CLEAR LOCKS keeps them
+press REC
+key 3 down
+key 3 up
+release REC
+expect lock_45_1 2
+expect lock_48_1 3

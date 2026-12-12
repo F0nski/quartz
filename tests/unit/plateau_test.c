@@ -113,6 +113,36 @@ static void rhythm_band_blue(void)
     assert(count(0, PL_BLUE[2], 0, 240) + count(1, PL_BLUE[2], 0, 240) > 0);
 }
 
+/* a PITCH step function: the block's second quarter pink, over RHYTHM's blue */
+static void pitch_band_pink(void)
+{
+    base();
+    plateau_frame(&V, 0, 1000);
+    int before = count(0, PL_PINK[2], 0, 240) + count(1, PL_PINK[2], 0, 240);
+    V.c[15].pit = 1;
+    V.c[15].rhy = 1;
+    plateau_frame(&V, 0, 1000);
+    assert(count(0, PL_PINK[2], 0, 240) + count(1, PL_PINK[2], 0, 240) > before);
+    assert(count(0, PL_BLUE[2], 0, 240) + count(1, PL_BLUE[2], 0, 240) > 0);
+}
+
+/* the held panel: the other family's rows in pink */
+static void panel_pink_rows(void)
+{
+    base();
+    V.held = 5;
+    V.attr = 0;
+    V.nrows = 4;
+    V.pink = 1u << 3;
+    for (int r = 0; r < 4; r++) { strcpy(V.rows[r][0], "PULSE"); strcpy(V.rows[r][1], "2"); }
+    strcpy(V.held_name, "C4");
+    plateau_frame(&V, 0, 1000);
+    int pink = count(0, PL_PINK[1], 128, 240) + count(1, PL_PINK[1], 128, 240);
+    V.pink = 0;
+    plateau_frame(&V, 0, 1000);
+    assert(pink > count(0, PL_PINK[1], 128, 240) + count(1, PL_PINK[1], 128, 240));
+}
+
 static void held_is_orange(void)
 {
     base();
@@ -351,6 +381,8 @@ int main(void)
     extra_marker();
     held_is_orange();
     rhythm_band_blue();
+    pitch_band_pink();
+    panel_pink_rows();
     hit_turns_pink();
     no_hit_on_arrival();
     path_drawn();

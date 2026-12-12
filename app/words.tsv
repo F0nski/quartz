@@ -83,6 +83,27 @@ BACK	back
 FWD/BACK	forward or back
 STAY	stay
 ALIGN	align
+RAMP UP	ramp up
+RAMP DN	ramp down
+TONALITY	tonality
+IGNORE	ignore
+5TH	fifth
+3RD	third
++1	plus 1
+-1	minus 1
+SNAP 33	snap 33
+SNAP 66	snap 66
+SNAP 100	snap 100
+2/1OCT	2 notes over 1 octave
+2/3OCT	2 notes over 3 octaves
+3/1OCT	3 notes over 1 octave
+3/3OCT	3 notes over 3 octaves
+4/1OCT	4 notes over 1 octave
+4/3OCT	4 notes over 3 octaves
+5/1OCT	5 notes over 1 octave
+5/3OCT	5 notes over 3 octaves
+6/1OCT	6 notes over 1 octave
+6/3OCT	6 notes over 3 octaves
 SLIDE	slide
 ACCENT	accent
 NONE	none
