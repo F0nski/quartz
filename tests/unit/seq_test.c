@@ -2321,6 +2321,69 @@ static void rhythm_ignored_on_generator(void)
     for (int i = 0; i < na; i++) assert(a[i].at == EV[i].at && a[i].e.note == EV[i].e.note && a[i].e.on == EV[i].e.on);
 }
 
+/* PATH RANDOM: a pulsed step repeats itself, not a new random step */
+static void pulse_random_path(void)
+{
+    setup();
+    P.pat[0][0].len = 8;
+    P.pat[0][0].path = PATH_RANDOM;
+    seq_start(&S, &P, 0);               /* the path is taken at the start */
+    for (int i = 0; i < 8; i++) rh(i, LK_PULSE, 2);
+    run_to((uint64_t)at16(30, 0));
+    int got[30];
+    played(0, 30, got);
+    for (int i = 0; i < 30; i += 3) assert(got[i] == got[i + 1] && got[i] == got[i + 2]);
+}
+
+/* PINGPONG: FWD skips the next step of the bounce (LEN 4: 0 1 2 3 2 1 ...) */
+static void pingpong_jump_fwd(void)
+{
+    setup();
+    P.pat[0][0].len = 4;
+    P.pat[0][0].path = PATH_PINGPONG;
+    seq_start(&S, &P, 0);
+    rh(2, LK_JUMP, J_FWD);
+    run_to((uint64_t)at16(10, 0));
+    static const int want[] = { 0, 1, 2, 2, 0, 1, 2, 2, 0 };
+    expect_order(want, 9);
+}
+
+/* LIVE's swing (seq_locate's swung) follows the grid, as the notes do, on a drifted track */
+static void drift_keeps_grid_rank(void)
+{
+    setup();
+    rh(0, LK_PULSE, 1);
+    run_to((uint64_t)at16(2, 2400));
+    assert(S.t[0].h[1].rank == S.t[0].ak && S.t[0].ak == S.t[0].k + 1);   /* one step of drift */
+}
+
+/* a source switched to a generator during a HOLD: the generator plays at once, in line */
+static void generator_after_hold(void)
+{
+    setup();
+    rh(0, LK_HOLD, 9);
+    run_to((uint64_t)at16(2, 0));
+    P.pat[0][0].src = SRC_GRIDS;
+    for (int i = 0; i < 3; i++) P.pat[0][0].grids.dens[i] = 127;
+    run_to((uint64_t)at16(10, 0));
+    int n = 0;
+    for (int i = 0; i < NEV; i++)
+        if (EV[i].e.track == 0 && EV[i].e.on && EV[i].at >= (uint64_t)at16(3, 0)) n++;
+    assert(n > 0);
+    assert(S.t[0].drift == 0 && S.t[0].rest == 0);
+}
+
+/* a RHYTHM lock's value out of range (a damaged flash, a lock swapped in meanwhile) is OFF */
+static void rhythm_value_bounded(void)
+{
+    setup();
+    rh(0, LK_PULSE, 200);
+    rh(1, LK_JUMP, 77);
+    run_to((uint64_t)at16(4, 0));
+    static const int want[] = { 0, 1, 2, 3 };
+    expect_order(want, 4);
+}
+
 int main(void)
 {
     seq_step_ratio(120, DIV_16, &N16, &D16);
@@ -2335,6 +2398,11 @@ int main(void)
     cond_counts_natural_wraps();
     prob_decided_once();
     rhythm_ignored_on_generator();
+    pulse_random_path();
+    pingpong_jump_fwd();
+    drift_keeps_grid_rank();
+    generator_after_hold();
+    rhythm_value_bounded();
     kit_default_char();
     marbles_timing_unchanged();
     marbles_notes_known_a_step_ahead();

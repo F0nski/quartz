@@ -255,7 +255,6 @@ int lock_set(q_pattern *pt, int step, int param, int value)
     return 0;
 }
 
-/* Swap the last entry in, then shrink: the render may read a lock twice for a moment, never half of one. */
 void lock_del(q_pattern *pt, int step, int param)
 {
     int i = lock_find(pt, step, param);
@@ -265,6 +264,8 @@ void lock_del(q_pattern *pt, int step, int param)
     pt->nlocks--;
 }
 
+/* Swap the last entry in, then shrink: the render may read a lock twice for a moment, never half of one (lock_del
+   likewise). */
 void lock_clear_step(q_pattern *pt, int step)
 {
     for (int i = 0; i < pt->nlocks;) {
@@ -727,8 +728,8 @@ static int wraps(const q_seq_track *tr, const q_pattern *pt, int src)
     return !tr->rest && !tr->jmp && imod((int64_t)n - tr->drift, len) <= tr->k;   /* a stay or a jump is no new loop */
 }
 
-/* the rank a JUMP goes to from rank k, the next step being the n-th; -1: ALIGN */
-static int jump_rank(q_seq *s, int j, int k, uint32_t n, int len)
+/* the place in the play order a JUMP goes to from place k, in a cycle of len places; -1: ALIGN */
+static int jump_rank(q_seq *s, int j, int k, int len)
 {
     switch (j) {
     case J_START: return 0;
@@ -740,7 +741,7 @@ static int jump_rank(q_seq *s, int j, int k, uint32_t n, int len)
     case J_FB: return seq_rand(s) & 1 ? (k + 2) % len : imod(k - 1, len);
     case J_STAY: return k;
     case J_RND: return (int)(seq_rand(s) % (uint32_t)len);
-    default: (void)n; return -1;
+    default: return -1;
     }
 }
 
@@ -748,6 +749,8 @@ static int jump_rank(q_seq *s, int j, int k, uint32_t n, int len)
 static int rh_lock(q_seq *s, const q_pattern *pt, int step, int param)
 {
     int i = lock_find(pt, step, param), v = i < 0 ? 0 : pt->locks[i].value;
+    if (v > (param == LK_JUMP ? J_RND : RH_RND))   /* out of range (a damaged flash; another lock swapped in by lock_del): OFF */
+        return 0;
     return v == RH_RND && param != LK_JUMP ? 1 + (int)(seq_rand(s) % 9u) : v;
 }
 
@@ -786,13 +789,16 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
         }
         uint32_t n = tr->pos / DIV96[pt->div];
         int len = loop_len(tr, pt, src), stay = 0;
+        if (src != SRC_STEP)            /* a generator: no RHYTHM, in line */
+            tr->drift = tr->rest = tr->jmp = 0;
         if (tr->rest) {                 /* PULSE, HOLD: the same step again, the track one step behind */
             tr->rest--;
             tr->ri++;
             tr->drift++;
             stay = 1;
         } else if (tr->jmp) {
-            int r = jump_rank(s, tr->jmp, tr->k, n, len);
+            int m = tr->path == PATH_PINGPONG && len > 1 ? 2 * len - 2 : len;   /* the places of a pass */
+            int r = jump_rank(s, tr->jmp, imod((int64_t)n - 1 - tr->drift, m), m);
             tr->drift = r < 0 ? 0 : (int32_t)((int64_t)n - r);
             tr->jmp = 0;
         }
@@ -802,9 +808,10 @@ static void plan(q_seq *s, const q_project *p, int t, uint64_t end, const q_cloc
            whole number of 96ths of a bar. A row starting with the X step applies to it */
         tr->row = (int)(tr->pos / DIV96[pt->ydiv] % pt->ylen);
         tr->pos += DIV96[pt->div];
-        int gen = src != SRC_STEP, step = gen ? tr->k : step_at(s, tr, pt, n), acc = 0;
+        int gen = src != SRC_STEP, step = gen ? tr->k : stay ? tr->h[1].step : step_at(s, tr, pt, n), acc = 0;   /* (RANDOM,
+                                                                     XY: a repeat is the step again, not a new pick) */
         tr->h[0] = tr->h[1];
-        tr->h[1] = (q_planned){ step, tr->pat, tr->k, tr->x };
+        tr->h[1] = (q_planned){ step, tr->pat, tr->ak, tr->x };    /* rank: the grid's, which the swing follows */
         /* a muted step still decides: it counts for PRE (and draws its probability); a generator still computes its
            step, so its state moves on. A generator's step has no condition nor probability. */
         q_step g;
