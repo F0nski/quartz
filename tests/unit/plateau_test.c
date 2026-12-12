@@ -137,6 +137,17 @@ static void bend_band_green(void)
     assert(count(0, PL_GREEN[2], 0, 240) + count(1, PL_GREEN[2], 0, 240) > before);
 }
 
+/* SPARK: yellow, the top quarter */
+static void spark_band_yellow(void)
+{
+    base();
+    plateau_frame(&V, 0, 1000);
+    int before = count(0, PL_YELLOW[2], 0, 240) + count(1, PL_YELLOW[2], 0, 240);
+    V.c[15].spk = 1;
+    plateau_frame(&V, 0, 1000);
+    assert(count(0, PL_YELLOW[2], 0, 240) + count(1, PL_YELLOW[2], 0, 240) > before);
+}
+
 /* the held panel: the other family's rows in pink */
 static void panel_pink_rows(void)
 {
@@ -395,6 +406,7 @@ int main(void)
     pitch_band_pink();
     panel_pink_rows();
     bend_band_green();
+    spark_band_yellow();
     hit_turns_pink();
     no_hit_on_arrival();
     path_drawn();

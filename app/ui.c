@@ -26,7 +26,8 @@ enum { P_ENGINE, P_SOUND, P_STEPS, P_TEMPO, P_SCALE, P_CPU, P_XY, P_TRACKS, P_SO
    note starts LIVE */
 enum { R_OFF, R_GRID, R_NOTES, R_LIVE, R_ARM, R_LISTEN };   /* LISTEN: a MIMIC pattern learns from the keyboard */
 enum { A_VEL, A_RATCHET, A_PROB, A_COND, A_SLIDE, A_ACCENT, A_NOTE, A_LEN, A_MICRO, A_N,
-       A_PULSE = A_N, A_HOLD, A_JUMP, A_RAMPU, A_RAMPD, A_RAND, A_TONAL, A_BEND };   /* RHYTHM, PITCH, BEND: step locks LK_PULSE.. in this
+       A_PULSE = A_N, A_HOLD, A_JUMP, A_RAMPU, A_RAMPD, A_RAND, A_TONAL, A_BEND, A_SPARKP, A_SPARKC };   /* RHYTHM, PITCH, BEND,
+                                                                                SPARK: step locks LK_PULSE.. in this
                                                                                 order, not q_step fields */
 #define COND_N 42                    /* NONE, FIRST, !FIRST, PRE, !PRE, FILL, !FILL, then A:B for B = 2..8, A = 1..B */
 
@@ -183,8 +184,9 @@ static const uint8_t ATTR_ROW[A_N] = {A_RATCHET, A_VEL, A_PROB, A_COND, A_NOTE, 
 #define X 0xFF
 static const uint8_t FAMILY[11][4] = {{A_RATCHET, X, X, X}, {A_VEL, X, X, X}, {A_PROB, A_COND, X, X}, {A_NOTE, X, X, X},
                                       {A_LEN, A_MICRO, X, X}, {A_SLIDE, X, X, X}, {A_ACCENT, X, X, X}, {A_PULSE, A_HOLD, A_JUMP, X},
-                                      {A_RAMPU, A_RAMPD, A_RAND, A_TONAL}, {A_BEND, X, X, X}, {X, X, X, X}};
-static const char *const SF_NAME[8] = {"PULSE", "HOLD", "JUMP", "RAMP UP", "RAMP DN", "RANDOM", "TONAL", "BEND"};   /* A_PULSE.. */
+                                      {A_RAMPU, A_RAMPD, A_RAND, A_TONAL}, {A_BEND, X, X, X}, {A_SPARKP, A_SPARKC, X, X}};
+static const char *const SF_NAME[10] = {"PULSE", "HOLD", "JUMP", "RAMP UP", "RAMP DN", "RANDOM", "TONAL", "BEND", "PARAM",
+                                        "FUNC"};   /* A_PULSE.. */
 static const char *const BEND_NAME[B_RND2 + 1] = {"OFF", "DOWN UP", "UP DOWN", "BUMP DN", "BUMP UP", "SPR OUT",
                                                   "SPR IN", "FADE DN", "FADE UP", "RND 1", "RND 2"};
 static const char *const TONAL_NAME[T_SNAP100 + 1] = {"OFF", "IGNORE", "OCT", "5TH", "3RD", "+1", "-1", "SNAP33", "SNAP66",
@@ -198,7 +200,7 @@ static const uint8_t BLACK[11] = PLAT_BLACK_KEYS;
 static const uint16_t KCOL[4] = {RGB(58, 109, 255), RGB(34, 213, 142), RGB(240, 240, 250), RGB(255, 122, 46)};
 
 typedef struct { uint8_t model, pat, playing, mute, level; int8_t pos, len; } q_trow;
-typedef struct { q_step st; uint8_t nlocks; q_lock lk[24]; } q_clip;   /* a step and its locks: its step functions (8), 16 p-locks
+typedef struct { q_step st; uint8_t nlocks; q_lock lk[26]; } q_clip;   /* a step and its locks: its step functions (10), 16 p-locks
                                                                           (lk[].step unused) */   /* pat, playing as in head */
 
 /* what is on the screen, part by part: a part is drawn again when its view changes */
@@ -215,8 +217,8 @@ typedef struct {
         uint16_t sel;                           /* the page's steps selected */
         uint16_t notes;                         /* NOTES: the allowed pitch classes */
         q_step hst;                             /* the held step */
-        uint8_t hrh[8];                         /* its step functions, A_PULSE.. order (0 OFF) */
-        uint16_t rhy, pit, ben;                 /* the page's steps that have a RHYTHM, a PITCH function, a BEND */
+        uint8_t hrh[10];                        /* its step functions, A_PULSE.. order (0 OFF) */
+        uint16_t rhy, pit, ben, spk;            /* the page's steps that have a RHYTHM, a PITCH function, a BEND, a SPARK */
         int16_t v[4];
         uint8_t model, pad;                     /* pad: KIT, the pad its knobs set */
         uint8_t eng[Q_PADS];                    /* KIT: the pads' engines */
@@ -1603,7 +1605,7 @@ static void clip_cut(int step)
     ui.clip.nlocks = 0;
     for (int rh = 1; rh >= 0; rh--)     /* its step functions first: they always fit */
         for (i = 0; i < t->nlocks; i++)
-            if (t->locks[i].step == step && (t->locks[i].param >= LK_PULSE) == rh && ui.clip.nlocks < 24)
+            if (t->locks[i].step == step && (t->locks[i].param >= LK_PULSE) == rh && ui.clip.nlocks < 26)
                 ui.clip.lk[ui.clip.nlocks++] = t->locks[i];
     step_clear(t, step);
     ui.dirty = 1;
@@ -2609,7 +2611,7 @@ static void key_down(int k)
                 step_clear(t, i);
         else if (k == BLACK[1])         /* the p-locks and punch-ins: the step functions stay */
             for (i = 0; i < t->nlocks;)
-                if (t->locks[i].param >= LK_PULSE && t->locks[i].param <= LK_BEND)
+                if (t->locks[i].param >= LK_PULSE && t->locks[i].param <= LK_SPARKC)
                     i++;
                 else
                     lock_del(t, t->locks[i].step, t->locks[i].param);
@@ -3786,7 +3788,7 @@ static void view_now(q_view *v)
             v->scene.hst = t->steps[hs - 1];
         for (k = 0; k < t->nlocks; k++) {
             const q_lock *l = &t->locks[k];
-            int fn = l->param >= LK_PULSE && l->param <= LK_BEND;
+            int fn = l->param >= LK_PULSE && l->param <= LK_SPARKC;
             if (fn && l->param >= LK_RAMPU && l->param <= LK_TONAL && v->scene.model == M_KIT)
                 continue;               /* a KIT's PITCH locks do nothing: not shown */
             if (fn && l->step == hs - 1)
@@ -3794,6 +3796,8 @@ static void view_now(q_view *v)
             if (l->step / 16 == ui.spage) {
                 if (fn && l->param <= LK_JUMP)
                     v->scene.rhy |= (uint16_t)(1u << (l->step % 16));
+                else if (fn && l->param >= LK_SPARKP)
+                    v->scene.spk |= (uint16_t)(1u << (l->step % 16));
                 else if (fn && l->param == LK_BEND)
                     v->scene.ben |= (uint16_t)(1u << (l->step % 16));
                 else if (fn)
@@ -3877,7 +3881,7 @@ static void view_now(q_view *v)
 static void sf_row(int f, int x, char row[2][10])
 {
     const char *n = !x ? "OFF" : f == 2 ? JUMP_NAME[x <= J_RND ? x : 0] : f == 6 ? TONAL_NAME[x <= T_SNAP100 ? x : 0]
-                  : f == 7 ? BEND_NAME[x <= B_RND2 ? x : 0] : f < 2 && x == RH_RND ? "RND" : 0;
+                  : f == 7 ? BEND_NAME[x <= B_RND2 ? x : 0] : f >= 8 && x >= SPARK_RND ? "RND" : f < 2 && x == RH_RND ? "RND" : 0;
     int k;
     for (k = 0; SF_NAME[f][k]; k++)
         row[0][k] = SF_NAME[f][k];
@@ -3886,6 +3890,8 @@ static void sf_row(int f, int x, char row[2][10])
             row[1][k] = n[k];
     } else if (f < 2) {
         int_text(x, row[1]);
+    } else if (f >= 8) {                /* SPARK: one pass in x + 1 */
+        row[1][0] = '1', row[1][1] = '/', row[1][2] = (char)('1' + x);
     } else {                            /* a ramp: "N/OOCT", N notes over O octaves */
         row[1][0] = (char)('2' + (x - 1) % 5);
         __builtin_memcpy(row[1] + 1, x <= 5 ? "/1OCT" : "/3OCT", 6);
@@ -3909,6 +3915,7 @@ static void plateau_view(const q_view *v, q_plateau *p)
         c->rhy = v->scene.rhy >> i & 1u;
         c->pit = v->scene.pit >> i & 1u;
         c->ben = v->scene.ben >> i & 1u;
+        c->spk = v->scene.spk >> i & 1u;
         c->extra = STEP_RATCHET(st) > 1 || st->prob < 20 || st->cond || st->flags & (SF_SLIDE | SF_ACCENT) || st->micro ||
                    (v->scene.locks >> i & 1u);
         if (v->scene.model == M_KIT)        /* its first pad */
@@ -3946,12 +3953,12 @@ static void plateau_view(const q_view *v, q_plateau *p)
     }
     if (p->held >= 0 && v->scene.attr >= A_PULSE) {   /* RHYTHM, PITCH or BEND picked: its functions, then the other
                                                          families' set on the step, in pink */
-        static const uint8_t FAM[4] = {0, 3, 7, 8};    /* each family's first function, A_PULSE.. order */
-        int a = v->scene.attr - A_PULSE, fam = a >= FAM[2] ? 2 : a >= FAM[1] ? 1 : 0;
+        static const uint8_t FAM[5] = {0, 3, 7, 8, 10};    /* each family's first function, A_PULSE.. order */
+        int a = v->scene.attr - A_PULSE, fam = a >= FAM[3] ? 3 : a >= FAM[2] ? 2 : a >= FAM[1] ? 1 : 0;
         p->attr = (int8_t)(a - FAM[fam]);
         for (i = FAM[fam]; i < FAM[fam + 1]; i++)
             sf_row(i, v->scene.hrh[i], p->rows[p->nrows++]);
-        for (i = 0; i < 8; i++)
+        for (i = 0; i < 10; i++)
             if ((i < FAM[fam] || i >= FAM[fam + 1]) && v->scene.hrh[i]) {
                 p->pink |= (uint16_t)(1u << p->nrows);
                 sf_row(i, v->scene.hrh[i], p->rows[p->nrows++]);
@@ -5042,7 +5049,7 @@ int ui_expect(const char *what, int *got)
         }
         }
     } else if (!strncmp(what, "lock_", 5)) {     /* lock_P_N: LK_* P's lock on step N, -1 none */
-        int i = n >= 0 && n <= LK_BEND && m >= 1 && m <= Q_STEPS ? lock_find(t, m - 1, n) : -1;
+        int i = n >= 0 && n <= LK_SPARKC && m >= 1 && m <= Q_STEPS ? lock_find(t, m - 1, n) : -1;
         *got = i < 0 ? -1 : (int8_t)t->locks[i].value;
     } else if (!strncmp(what, "scene_used_", 11)) *got = m >= 1 && m <= Q_SCENES ? ui.p->scene[m - 1].used : 0;
     else if (!strncmp(what, "song_scene_", 11)) *got = m >= 1 && m <= Q_SONG ? ui.p->song[m - 1].scene + 1 : 0;

@@ -21,10 +21,10 @@ tapkey b5
 expect stepslide_1 1
 tapkey b6
 expect stepaccent_1 1
-# a black key with no function does nothing (black key 11: kept for later)
+# black key 11: SPARK's PARAM
 tapkey b10
 expect stepon_1 1
-expect attr 8
+expect attr 17
 tapkey b3
 expect attr 6
 tapkey b0
