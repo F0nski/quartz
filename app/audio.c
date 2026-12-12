@@ -47,8 +47,8 @@ static q_voices pool;
 static uint8_t fading[Q_VOICES];    /* a model change, a stolen voice: faded out, then freed at the block's end */
 static float fade[Q_VOICES], fstep[Q_VOICES];   /* its level left, 1 down to 0, and its fall a frame */
 /* one engine switch per block in the render: the note-ons needing another wait here, in order */
-typedef struct { uint8_t track, note, vel, pat, accent; int8_t step; uint16_t gate; } q_later;   /* step -1: the keyboard's;
-                                                                                          gate: q_event's */
+typedef struct { uint8_t track, note, vel, pat, fl; int8_t step; uint16_t gate; } q_later;   /* step -1: the keyboard's; fl:
+                                                                                          q_event's flags; gate: its */
 static q_later later[LATER_N];
 typedef struct { uint8_t track, note, on, key; uint32_t due; } q_strum;   /* due: the frame (now's count); key: the
                                                                              chord's white key 1-7 */
@@ -453,7 +453,7 @@ static void arm_bend(int v, int track, int note, int pat, int step, int gate)
 }
 
 /* step -1: the keyboard's, no locks. A KIT's pad sounds at 48 + its tune */
-static void note_on(int track, int note, int vel, int pat, int step, int accent, int gate)
+static void note_on(int track, int note, int vel, int pat, int step, int fl, int gate)
 {
     const q_sound *s = &prj->sound[track];
     q_vparam q;
@@ -467,12 +467,12 @@ static void note_on(int track, int note, int vel, int pat, int step, int accent,
         switched = 1;
     }
     vpad[v] = (int8_t)(kit ? note - KIT_NOTE : -1);
-    take_locks(v, track, pat, step);
+    take_locks(v, track, pat, fl & EV_NOLOCK ? -1 : step);   /* (SPARK: the track's settings this pass) */
     set_patch(v, s);
     vparam(v, s, &q);
     mod_set(v, &q, prj->tempo);
-    mod_note_on(v, accent);
-    arm_bend(v, track, note, pat, step, gate);
+    mod_note_on(v, fl & EV_ACCENT ? 1 : 0);
+    arm_bend(v, track, note, pat, fl & EV_NOCOMP ? -1 : step, gate);
     pq_note_on(v, (float)(kit ? 48 + (int8_t)param(v, LK_PTUNE, (uint8_t)prj->kit[track][vpad[v]].tune) + s->tune
                               : note + tune(v, s)), vel / 127.0f);
     hits[track]++;
@@ -515,7 +515,7 @@ static int waits(int track)
 
 /* A note-on needing a switch once this block made one, or stealing a voice, waits for the next block, and the
  * track's next note-ons wait behind it, in order. A note-off for a waiting note-on cancels it; the others go to the voices. */
-static void event(int track, int note, int vel, int on, int pat, int step, int accent, int gate)
+static void event(int track, int note, int vel, int on, int pat, int step, int fl, int gate)
 {
     if (no_pad(track, note))
         return;
@@ -524,10 +524,10 @@ static void event(int track, int note, int vel, int on, int pat, int step, int a
             return;
         if (waits(track) || (switched && needs_switch(track, note, step)) || steals(track, note, step)) {
             if (n_later < LATER_N)
-                later[n_later++] = (q_later){ (uint8_t)track, (uint8_t)note, (uint8_t)vel, (uint8_t)pat, (uint8_t)accent, (int8_t)step,
+                later[n_later++] = (q_later){ (uint8_t)track, (uint8_t)note, (uint8_t)vel, (uint8_t)pat, (uint8_t)fl, (int8_t)step,
                                               (uint16_t)gate };
         } else {
-            note_on(track, note, vel, pat, step, accent, gate);
+            note_on(track, note, vel, pat, step, fl, gate);
         }
         return;
     }
@@ -554,7 +554,7 @@ static void start_later(void)
             continue;                   /* dropped meanwhile (voices_pick) */
         if (!(held >> e.track & 1) && !(switched && needs_switch(e.track, e.note, e.step)) &&
             !steals(e.track, e.note, e.step)) {
-            note_on(e.track, e.note, e.vel, e.pat, e.step, e.accent, e.gate);
+            note_on(e.track, e.note, e.vel, e.pat, e.step, e.fl, e.gate);
         } else {
             held |= 1 << e.track;
             later[n++] = e;
@@ -589,7 +589,7 @@ static int legato(const q_event *e)
 {
     for (int i = n_later - 1; i >= 0; i--)
         if (later[i].track == e->track && later[i].note == e->from) {
-            later[i] = (q_later){ e->track, e->note, e->vel, e->pat, (uint8_t)(e->flags >> 1 & 1), (int8_t)e->step, e->gate };
+            later[i] = (q_later){ e->track, e->note, e->vel, e->pat, e->flags, (int8_t)e->step, e->gate };
             return 1;
         }
     int v = voices_retarget(&pool, e->track, e->from, e->note);
@@ -597,13 +597,14 @@ static int legato(const q_event *e)
         return 0;
     const q_sound *s = &prj->sound[e->track];
     q_vparam q;
-    take_locks(v, e->track, e->pat, e->step);
+    take_locks(v, e->track, e->pat, e->flags & EV_NOLOCK ? -1 : e->step);
     set_patch(v, s);
     vparam(v, s, &q);
     mod_set(v, &q, prj->tempo);
     pq_glide_to(v, (float)(e->note + tune(v, s)));
     pq_glide_from(v, mod_bend_now(v));  /* the slide leaves from the pitch heard, the old BEND's offset in it */
-    arm_bend(v, e->track, e->note, e->pat, e->step, e->gate);   /* the new step's BEND, from its start */
+    arm_bend(v, e->track, e->note, e->pat, e->flags & EV_NOCOMP ? -1 : e->step, e->gate);   /* the new step's BEND, from
+                                                                                                    its start */
     return 1;
 }
 
@@ -617,7 +618,7 @@ static void fx_take(const q_event *e)
     fxl_mask[t] = 0;
     fxl_step[t] = e->step;
     fxl_seen[t] = fxl_pos[t] == e->step;    /* late by its micro, in the block where the next step begins */
-    for (int k = 0; k < FX_N; k++) {
+    for (int k = 0; k < FX_N && !(e->flags & EV_NOLOCK); k++) {
         int i = lock_find(pt, e->step, LK_I1 + k);
         if (i >= 0) {
             fxl_mask[t] |= (uint8_t)(1u << k);
@@ -668,9 +669,9 @@ static void apply(const q_event *e)
         /* a pad does not glide (a retargeted voice could stay on another pad's engine): the tied note, whose
          * note-off is gone, ends, and the new one strikes */
         event(e->track, e->from, 0, 0, e->pat, e->step, 0, 0);
-        event(e->track, e->note, e->vel, 1, e->pat, e->step, e->flags & EV_ACCENT ? 1 : 0, e->gate);
+        event(e->track, e->note, e->vel, 1, e->pat, e->step, e->flags, e->gate);
     } else if (!(e->on && (e->flags & EV_LEGATO) && legato(e))) {
-        event(e->track, e->note, e->vel, e->on, e->pat, (int8_t)e->step, e->flags & EV_ACCENT ? 1 : 0, e->gate);   /* 255, the
+        event(e->track, e->note, e->vel, e->on, e->pat, (int8_t)e->step, e->flags, e->gate);   /* 255, the
                                                                                                     keyboard's: -1 */
     }
 }
@@ -723,7 +724,7 @@ static void arp_feed(const q_event *e)
 {
     if (e->on) {
         apat[e->track] = e->pat;
-        astep[e->track] = (int8_t)e->step;   /* 255, the keyboard's: -1 */
+        astep[e->track] = (int8_t)(e->flags & EV_NOLOCK ? -1 : e->step);   /* 255, the keyboard's: -1; SPARK: no locks */
     }
     arp_input(&arp[e->track], e);
 }

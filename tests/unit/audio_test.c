@@ -2325,12 +2325,45 @@ static void bend_waiting_keeps_gate(void)
     assert(n == 2 && MV[vs[0]].bn == MV[vs[1]].bn && MV[vs[0]].bn < 5516 / MOD_BLK);
 }
 
+/* track 0's step 0 played twice (two passes of the pattern), its locks and SPARK lock k set to 1/2: f called at each
+   note-on with its voice and the pass */
+static void two_passes(int k, void (*f)(int v, int pass))
+{
+    setup();
+    for (int i = 0; i < Q_STEPS; i++) P.pat[0][0].steps[i].flags = 0;
+    P.pat[0][0].steps[0] = (q_step){ { 60 }, 100, 4, 20, 0, SF_ON, 0 };
+    lock_set(&P.pat[0][0], 0, LK_CUT, 30);
+    lock_set(&P.pat[0][0], 0, LK_BEND, B_FADEUP);
+    lock_set(&P.pat[0][0], 0, k, 1);
+    audio_play(1);
+    int pass = 0;
+    for (int b = 0; b < 800 && pass < 2; b++) {
+        NLOG = 0;
+        block(256);
+        for (int i = 0; i < NLOG; i++)
+            if (LOG[i].op == 'n') f(LOG[i].v, pass++);
+    }
+    audio_play(0);
+    assert(pass == 2);
+}
+
+static void param_seen(int v, int pass) { assert(!(lk_mask[v] >> LK_CUT & 1) == (pass == 1) && MV[v].bshape == B_FADEUP); }
+static void comp_seen(int v, int pass) { assert((MV[v].bshape == B_FADEUP) == (pass == 0) && lk_mask[v] >> LK_CUT & 1); }
+
+/* SPARK PARAM 1/2: the 2nd pass plays the track's settings, its BEND kept; COMP 1/2: its BEND skipped, its locks kept */
+static void spark_param_and_comp(void)
+{
+    two_passes(LK_SPARKP, param_seen);
+    two_passes(LK_SPARKC, comp_seen);
+}
+
 int main(void)
 {
     bend_armed_in_scale();
     bend_kit_two_semitones();
     bend_slide_carries();
     bend_waiting_keeps_gate();
+    spark_param_and_comp();
     strum_waits();
     strum_none_at_zero();
     strum_cancelled();
