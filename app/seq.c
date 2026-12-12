@@ -668,6 +668,35 @@ static int transposed(const q_seq *s, const q_project *p, int t, int note)
     return note < 1 ? 1 : note > 127 ? 127 : note;
 }
 
+/* a PITCH lock of the step, 0 OFF (out of range too) */
+static int pitch_lock(const q_pattern *pt, int step, int param)
+{
+    int i = lock_find(pt, step, param), v = i < 0 ? 0 : pt->locks[i].value;
+    return v > SF_MAX(param) ? 0 : v;
+}
+
+/* the note TONALITY v makes of note, in the scale sc */
+static int tonal(q_seq *s, int note, int v, uint16_t sc)
+{
+    switch (v) {
+    case T_OCT: note += 12; break;
+    case T_5TH: return gen_degrees(note, sc, 4);
+    case T_3RD: return gen_degrees(note, sc, 2);
+    case T_UP: note++; break;
+    case T_DOWN: note--; break;
+    case T_SNAP33:
+    case T_SNAP66:
+    case T_SNAP100:                     /* to the nearest note of the scale, down on a tie, so many hits in 100 */
+        if (!(sc >> note % 12 & 1) && (v == T_SNAP100 || (int)(seq_rand(s) % 100u) < (v == T_SNAP33 ? 33 : 66)))
+            for (int d = 1; d < 12; d++) {
+                if (sc >> (note - d + 120) % 12 & 1) { note -= d; break; }
+                if (sc >> (note + d) % 12 & 1) { note += d; break; }
+            }
+        break;
+    }
+    return note < 1 ? 1 : note > 127 ? 127 : note;
+}
+
 /* A tie pending from the step before: the first note-on queued is its legato. A slide ties the first note of the
    last repetition. A legato or tied note-on comes no earlier than the last one queued, so they leave the queue in
    the order planned (micro-timing can otherwise put a step's notes before the step before's) and a legato removes
@@ -680,8 +709,24 @@ static void plan_notes(q_seq *s, const q_project *p, int t, const q_step *st, in
     int r = STEP_RATCHET(st), g = r > 1 && st->len > 8 ? 8 : st->len, hold = 0;
     int64_t f = 200 * st->micro + (tr->ak & 1 ? 96 * (p->swing - 50) : 0), from = tie_date(q);
     int strum = STRUM_TICKS[SF_STRUM(st)];     /* the notes one after the other (a STEP's: printed or recorded) */
+    const q_pattern *pt = &p->pat[t][tr->pat];
+    int pv[4] = { 0, 0, 0, 0 }, pitch = !gen && p->sound[t].model != M_KIT;   /* PITCH: RAMP UP, RAMP DOWN, RANDOM, TONALITY */
+    uint16_t sc = gen_scale(p);
+    if (pitch)
+        for (int k = 0; k < 4; k++) pv[k] = pitch_lock(pt, step, LK_RAMPU + k);
     if (st->flags & SF_ACCENT) acc |= 15;
     for (int j = 0; j < r; j++) {
+        int deg = 0;                    /* this hit's place on its ramps, in degrees of the scale */
+        if (pitch) {
+            int h = s->hits[t][step];
+            s->hits[t][step] = (uint8_t)((h + 1) % 60);   /* (60: every ramp's length divides it) */
+            for (int k = 0; k < 3; k++)
+                if (pv[k]) {
+                    int n = 2 + (pv[k] - 1) % 5, oct = pv[k] <= 5 ? 1 : 3, x = k == 2 ? (int)(seq_rand(s) % (uint32_t)n) : h % n;
+                    int off = (2 * x * oct * __builtin_popcount(sc) + n - 1) / (2 * (n - 1));
+                    deg += k == 1 ? -off : off;
+                }
+        }
         for (int i = 0; i < 4; i++) {
             int64_t on = date(&tr->x, f + 4800 * j / r + strum * i), off = date(&tr->x, f + 4800 * j / r + 600 * g / r + strum * i);
             if (tr->hl && !gen && j == r - 1)   /* HOLD: the last hit held to its end, whatever RATCHET */
@@ -689,7 +734,12 @@ static void plan_notes(q_seq *s, const q_project *p, int t, const q_step *st, in
             if (on < (int64_t)s->now) on = (int64_t)s->now;     /* dated before this block: at its start */
             if (!st->note[i]) continue;
             if (p->sound[t].model == M_KIT && s->padmute[t] >> ((st->note[i] - KIT_NOTE) & 15) & 1) continue;   /* PAD MUTES */
-            int note = transposed(s, p, t, st->note[i]);
+            int note = st->note[i];
+            if (pitch) {
+                note = gen_degrees(note, sc, deg);
+                if (pv[3] && pv[3] != T_IGNORE) note = tonal(s, note, pv[3], sc);
+            }
+            if (pv[3] != T_IGNORE) note = transposed(s, p, t, note);
             int vel = acc >> (4 + i) & 1 ? acc >> 8 : acc >> i & 1 ? st->vel + 32 : st->vel;
             if (vel > 127) vel = 127;
             int tie = (st->flags & SF_SLIDE) && j == r - 1 && !hold;

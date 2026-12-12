@@ -55,6 +55,7 @@ core's load and LOST BLOCKS; a step is validated only with zero lost blocks in i
 | FOLLOW (image 575 172 B), worst_case.py on a new project, then track 3 a synth on ATLAS following track 1, probe.py 2 x 60 s | 82 % / 63 % (stolen 3.1/s) | 0 |
 | Track punch-ins (image 575 284 B), worst_case.py on a new project, then SWEEP and DOWNSAMPLE latched on each of the four tracks (TRACK), probe.py 2 x 60 s. As first built, every track computing them: 97 % / 68 %, 87 lost/s (one track 83 %, 0.4/s; the same two on the mix 85 %, 4.2/s). Then a silent track's skipped after a block, no fade computed while held, SWEEP's cutoff every 64 frames | 82 % / 67 % | 0 |
 | RHYTHM step functions (image 575 428 B), worst_case.py on a new project, then PULSE 3 on step 1, HOLD 2 on step 3 and JUMP RND on step 4 of the track shown, set while stopped, probe.py 2 x 60 s; the same case without them 80 % / 67 % | 80 % / 67 % | 0 |
+| PITCH step functions (image 579 652 B), worst_case.py on a new project, then on the track shown RAMP UP 3/1OCT and PULSE 2 on step 1, RANDOM 6/1OCT and TONALITY SNAP100 on step 3, set while stopped, probe.py 2 x 60 s | 80 % / 67 % | 0 |
 
 One Plaits voice costs 5 to 11 % of a core for the light models, 12 to 16 % for the common ones and 20 to 21 % for
 ADDITIVE and MODAL; the cost is linear in voices and the second core halves the wall time. The generators run once

@@ -244,7 +244,7 @@ static void store_clamps_fields(void)
     assert(store_load(&a) == 0);
     assert(a.tempo == 40 && a.sound[1].poly == 1 && a.sound[2].model == M_KIT);
     assert(a.pat[3][0].div == DIV_N - 1 && a.pat[3][0].len == 1);
-    assert(a.pat[1][2].nlocks == Q_LOCKS && a.pat[1][2].locks[3].step < Q_STEPS && a.pat[1][2].locks[3].param <= LK_JUMP);
+    assert(a.pat[1][2].nlocks == Q_LOCKS && a.pat[1][2].locks[3].step < Q_STEPS && a.pat[1][2].locks[3].param <= LK_TONAL);
     {
         const q_lock *l = a.pat[1][2].locks;
         assert(l[4].value == 75 && l[5].value == DIV_N - 1 && l[6].value == 1 && (int8_t)l[7].value == -64);
@@ -476,7 +476,7 @@ static void track_punch_lock_kept(void)
     memset(&a, 0xAA, sizeof a);
     assert(store_load(&a) == 0);
     assert(a.pat[1][0].locks[0].param == LK_TPUNCH_HI && a.pat[1][0].locks[0].value == 0x81);
-    assert(a.pat[1][0].locks[1].param == LK_JUMP && a.pat[1][0].locks[1].value == J_RND);   /* a JUMP now: in its range */
+    assert(a.pat[1][0].locks[1].param == LK_TONAL && a.pat[1][0].locks[1].value == T_SNAP100);   /* the last step function now: in its range */
 }
 
 /* a rhythm step function in flash: kept, RND (10) included */
@@ -499,6 +499,24 @@ static void rhythm_lock_kept(void)
     write_raw(&b);
     assert(store_load(&a) == 0);
     assert(a.pat[2][0].locks[0].value == J_RND && a.pat[2][0].locks[1].value == 1);
+}
+
+/* a PITCH step function in flash: kept, bounded to 1..10 */
+static void pitch_lock_kept(void)
+{
+    static q_project a, b;
+    project_defaults(&a);
+    store_save(&a);
+    b = a;
+    lock_set(&b.pat[0][1], 7, LK_TONAL, 200);
+    lock_set(&b.pat[0][1], 7, LK_RAMPU, 0);
+    lock_set(&b.pat[0][1], 8, LK_RAND, 6);
+    write_raw(&b);
+    memset(&a, 0xAA, sizeof a);
+    assert(store_load(&a) == 0);
+    assert(a.pat[0][1].locks[0].param == LK_TONAL && a.pat[0][1].locks[0].value == T_SNAP100);
+    assert(a.pat[0][1].locks[1].param == LK_RAMPU && a.pat[0][1].locks[1].value == 1);
+    assert(a.pat[0][1].locks[2].param == LK_RAND && a.pat[0][1].locks[2].value == 6);
 }
 
 /* lock_del: the one lock goes, the step's others stay */
@@ -764,6 +782,7 @@ int main(void)
     follow_clamped_on_load();
     track_punch_lock_kept();
     rhythm_lock_kept();
+    pitch_lock_kept();
     lock_del_removes_one();
     roundtrip();
     roundtrip_full_project();

@@ -2421,6 +2421,155 @@ static void pingpong_absolute_target(void)
     expect_order(want, 8);
 }
 
+/* ---- PITCH step functions (RAMP UP, RAMP DOWN, RANDOM, TONALITY) ---- */
+
+/* the k-th note-on's note on track 0 */
+static int nnote(int k)
+{
+    for (int i = 0; i < NEV; i++)
+        if (EV[i].e.track == 0 && EV[i].e.on && k-- == 0) return EV[i].e.note;
+    return -1;
+}
+
+/* the ramp's note i of n over oct octaves, from note, in the project's scale */
+static int ramp_note(int note, int i, int n, int oct, int down)
+{
+    uint16_t sc = gen_scale(&P);
+    int dpo = __builtin_popcount(sc), off = (2 * i * oct * dpo + n - 1) / (2 * (n - 1));
+    return gen_degrees(note, sc, down ? -off : off);
+}
+
+static void pitch_one_step(void)
+{
+    setup();
+    P.pat[0][0].len = 1;
+}
+
+static void ramp_up_major(void)
+{
+    pitch_one_step();
+    rh(0, LK_RAMPU, 2);                 /* 3 notes over 1 octave */
+    run_to((uint64_t)at16(7, 0));
+    for (int k = 0; k < 7; k++) assert(nnote(k) == ramp_note(60, k % 3, 3, 1, 0));
+    assert(nnote(1) == 67 && nnote(2) == 72);       /* C major: C G C */
+}
+
+static void ramp_down(void)
+{
+    pitch_one_step();
+    rh(0, LK_RAMPD, 4);                 /* 5 notes over 1 octave */
+    run_to((uint64_t)at16(6, 0));
+    for (int k = 0; k < 6; k++) assert(nnote(k) == ramp_note(60, k % 5, 5, 1, 1));
+    assert(nnote(4) == 48);
+}
+
+static void ramp_three_octaves(void)
+{
+    pitch_one_step();
+    rh(0, LK_RAMPU, 6);                 /* 2 notes over 3 octaves */
+    run_to((uint64_t)at16(4, 0));
+    assert(nnote(0) == 60 && nnote(1) == 96 && nnote(2) == 60);
+}
+
+static void random_in_range(void)
+{
+    pitch_one_step();
+    rh(0, LK_RAND, 5);                  /* one of 6 notes over 1 octave */
+    run_to((uint64_t)at16(60, 0));
+    int seen = 0;
+    for (int k = 0; k < 60; k++) {
+        int i, n = nnote(k);
+        for (i = 0; i < 6 && ramp_note(60, i, 6, 1, 0) != n; i++) {}
+        assert(i < 6);
+        seen |= 1 << i;
+    }
+    assert(seen == 63);
+}
+
+static void tonality_values(void)
+{
+    static const struct { int v, want; } c[] = { { T_OCT, 72 }, { T_5TH, 67 }, { T_3RD, 64 }, { T_UP, 61 }, { T_DOWN, 59 } };
+    for (unsigned i = 0; i < sizeof c / sizeof *c; i++) {
+        pitch_one_step();
+        rh(0, LK_TONAL, c[i].v);
+        run_to((uint64_t)at16(2, 0));
+        assert(nnote(0) == c[i].want && nnote(1) == c[i].want);
+    }
+}
+
+/* SNAP 100: an off-scale note to the nearest of the scale, down on a tie; on the scale, kept */
+static void snap_brings_in(void)
+{
+    pitch_one_step();
+    P.pat[0][0].steps[0].note[0] = 61;  /* C# in C major */
+    rh(0, LK_TONAL, T_SNAP100);
+    run_to((uint64_t)at16(2, 0));
+    assert(nnote(0) == 60);
+    pitch_one_step();
+    rh(0, LK_TONAL, T_SNAP100);
+    run_to((uint64_t)at16(2, 0));
+    assert(nnote(0) == 60);
+}
+
+/* IGNORE: the live transposition leaves the step */
+static void ignore_skips_transpose(void)
+{
+    setup();
+    P.pat[0][0].len = 2;
+    S.transpose = 2;
+    rh(0, LK_TONAL, T_IGNORE);
+    run_to((uint64_t)at16(2, 0));
+    assert(nnote(0) == 60 && nnote(1) == 62);
+}
+
+/* PULSE + RAMP: an arpeggio; RATCHET's hits too */
+static void pulse_and_ratchet_ramp(void)
+{
+    pitch_one_step();
+    rh(0, LK_PULSE, 2);
+    rh(0, LK_RAMPU, 2);
+    run_to((uint64_t)at16(3, 0));
+    assert(nnote(0) == 60 && nnote(1) == 67 && nnote(2) == 72);
+    pitch_one_step();
+    P.pat[0][0].steps[0].flags |= 2 << 3;  /* ratchet 3 */
+    rh(0, LK_RAMPU, 2);
+    run_to((uint64_t)at16(1, 0));
+    assert(nnote(0) == 60 && nnote(1) == 67 && nnote(2) == 72);
+}
+
+static void chord_ramps_together(void)
+{
+    pitch_one_step();
+    P.pat[0][0].steps[0].note[1] = 64;
+    rh(0, LK_RAMPU, 1);                 /* 2 notes over 1 octave */
+    run_to((uint64_t)at16(2, 0));
+    assert(nnote(0) == 60 && nnote(1) == 64 && nnote(2) == 72 && nnote(3) == 76);
+}
+
+static void pitch_kit_untouched(void)
+{
+    pitch_one_step();
+    P.sound[0].model = M_KIT;
+    P.pat[0][0].steps[0].note[0] = KIT_NOTE + 2;
+    rh(0, LK_RAMPU, 2);
+    rh(0, LK_TONAL, T_OCT);
+    run_to((uint64_t)at16(3, 0));
+    for (int k = 0; k < 3; k++) assert(nnote(k) == KIT_NOTE + 2);
+}
+
+/* a step that does not play does not move its ramp */
+static void pitch_prob_fail_keeps_counter(void)
+{
+    setup();
+    P.pat[0][0].len = 2;
+    P.pat[0][0].steps[0].prob = 0;
+    rh(0, LK_RAMPU, 2);
+    rh(1, LK_RAMPU, 2);
+    run_to((uint64_t)at16(6, 0));
+    assert(S.hits[0][0] == 0 && S.hits[0][1] == 3);
+    assert(nnote(0) == 60 && nnote(1) == 67 && nnote(2) == 72);
+}
+
 int main(void)
 {
     seq_step_ratio(120, DIV_16, &N16, &D16);
@@ -2443,6 +2592,17 @@ int main(void)
     jump_start_counts_loop();
     hold_with_ratchet();
     pingpong_absolute_target();
+    ramp_up_major();
+    ramp_down();
+    ramp_three_octaves();
+    random_in_range();
+    tonality_values();
+    snap_brings_in();
+    ignore_skips_transpose();
+    pulse_and_ratchet_ramp();
+    chord_ramps_together();
+    pitch_kit_untouched();
+    pitch_prob_fail_keeps_counter();
     kit_default_char();
     marbles_timing_unchanged();
     marbles_notes_known_a_step_ahead();

@@ -67,7 +67,7 @@ Black keys are numbered 1–11 and white keys 1–16 from the left; `#3` is blac
 | --- | --- | --- |
 | PLAY | LIVE (above). | [LIVE](sequencer.html#live) |
 | #1 | CLEAR the pattern shown. | [REC held](sequencer.html#rec-held) |
-| #2 | CLEAR LOCKS: its p-locks only (the RHYTHM functions stay). | [REC held](sequencer.html#rec-held) |
+| #2 | CLEAR LOCKS: its p-locks only (the RHYTHM and PITCH functions stay). | [REC held](sequencer.html#rec-held) |
 | #3 | UNDO the last clear, draw, paste, take, PRINT…; again, REDO. | [REC held](sequencer.html#rec-held) |
 | #4 | VARY a STEP pattern: a few steps changed. | [REC held](sequencer.html#rec-held) |
 | #5, then PRESET | EUCLID on a STEP pattern; PRESET for more or fewer hits. | [REC held](sequencer.html#rec-held) |
@@ -114,6 +114,7 @@ Black keys are numbered 1–11 and white keys 1–16 from the left; `#3` is blac
 | #1 … #5, then PRESET | Picks a function, PRESET sets it: #1 RATCHET, #2 VEL, #3 PROB then COND, #4 NOTE, #5 LEN then MICRO. | [Step functions](sequencer.html#step-functions) |
 | #6 / #7 | SLIDE / ACCENT on or off. | [Step functions](sequencer.html#step-functions) |
 | #8, then PRESET | PULSE, a press again HOLD, then JUMP. | [RHYTHM](sequencer.html#rhythm) |
+| #9, then PRESET | RAMP UP, then RAMP DOWN, RANDOM, TONALITY (a synth). | [PITCH](sequencer.html#pitch) |
 | OCT+ / OCT- | One step longer or shorter, up to 8 steps. | [A held step](sequencer.html#a-held-step) |
 | K1–K4 | P-locks of the page shown; SELECT turns the pages. | [P-locks](sequencer.html#p-locks) |
 

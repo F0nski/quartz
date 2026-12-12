@@ -102,7 +102,8 @@ the function picked before.
 | 6 | SLIDE | On or off: the note is tied to the next step's, which plays without a new attack (and glides to it with GLIDE). |
 | 7 | ACCENT | On or off: the velocity goes up by 32 and the envelope moves the filter 1.5 times as far. |
 | 8 | PULSE, then HOLD, then JUMP | RHYTHM: [below](#rhythm). |
-| 9–11 | — | Kept for later. |
+| 9 | RAMP UP, RAMP DOWN, RANDOM, then TONALITY | PITCH: [below](#pitch). |
+| 10–11 | — | Kept for later. |
 
 COND decides on which loops the step plays, before PROB:
 
@@ -150,6 +151,28 @@ functions, and the steps that have one show a blue band at their foot.
 
 **Inspired by** the step components of the [OP-Z](https://teenage.engineering/guides/op-z) and the
 [OP-XY](https://teenage.engineering/guides/op-xy/step-components) by teenage engineering: pulse, pulse hold and jump.
+
+### PITCH
+
+Black key 9 changes the note a step plays, each time it plays: a press picks RAMP UP, the next ones RAMP DOWN
+(RAMP DN on the screen), RANDOM and TONALITY (TONAL). Only on a synth's track: on a KIT the key does nothing. The steps that
+have one show a pink band above RHYTHM's blue one, and the panel lists, in pink below, the RHYTHM functions the
+step has (RHYTHM's panel lists the PITCH ones).
+
+| Function | Values | The step… |
+| --- | --- | --- |
+| RAMP UP | OFF, 2/1OCT … 6/1OCT, 2/3OCT … 6/3OCT | Climbs N notes spread from its note to 1 or 3 octaves higher, in the project's scale: each time it plays, the next one, then from the start again. |
+| RAMP DOWN | The same | Goes down the same way. |
+| RANDOM | The same | Plays one of those N notes at random. |
+| TONALITY | OFF, IGNORE, OCT, 5TH, 3RD, +1, -1, SNAP33, SNAP66, SNAP100 | IGNORE: the live transposition (GLO held) leaves it. OCT: an octave up. 5TH, 3RD: a fifth, a third up in the scale. +1, -1: a semitone. SNAP: a note out of the scale goes to the nearest one in it (down when two are as near), a third, two thirds or all of the times. |
+
+- Each time it plays counts: the step reached, each PULSE repeat, each RATCHET hit. PULSE with a RAMP makes an
+  arpeggio. A chord moves as a block. The ramps start over at PLAY.
+- Several of RAMP UP, RAMP DOWN and RANDOM on a step add up.
+
+![A held step: RAMP UP 3/1OCT, its PULSE in pink below](img/seq-held-pitch.png "PITCH")
+
+**Inspired by** the same step components: ramp up, ramp down, random and tonality, in the current scale as on the OP-XY.
 
 ## P-locks
 
@@ -233,7 +256,7 @@ REC (short) disarms and the pattern keeps playing. PLAY stops and disarms.
 | --- | --- | --- |
 | PLAY | LIVE, with the count-in or armed | — |
 | black key 1 | CLEAR: empties the pattern shown | — |
-| black key 2 | CLEAR LOCKS: removes its p-locks and punch-ins; the RHYTHM functions stay | — |
+| black key 2 | CLEAR LOCKS: removes its p-locks and punch-ins; the RHYTHM and PITCH functions stay | — |
 | black key 3 | UNDO: the last CLEAR, CLEAR LOCKS, draw, paste or take put back; again, done again | — |
 | black key 4 | VARY a STEP pattern: a few steps changed, the rest kept | — |
 | black key 5 | EUCLID on a STEP pattern; then PRESET, REC still held: more or fewer hits | — |
