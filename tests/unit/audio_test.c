@@ -183,6 +183,21 @@ static void cores_get_their_voices(void)
     assert(on2 == 3);
 }
 
+/* a voice whose fade has ended is not rendered: it weighs nothing in the split */
+static void cores_skip_faded(void)
+{
+    setup();
+    six_notes();
+    block(256);
+    for (int v = 0; v < Q_VOICES; v++) pool.v[v].model = (int8_t)(v < 3 ? 20 : 2);
+    fading[0] = 1, fade[0] = 0;
+    NLOG = 0;
+    block(256);
+    int n2 = 0;
+    for (int i = 0; i < NLOG; i++) n2 += LOG[i].op == 'r' && LOG[i].core;
+    assert(count('r', 0) == 0 && n2 == 3);       /* MODAL, 6-OP, 6-OP on core 2; MODAL, 6-OP on core 1 */
+}
+
 /* the voices split by their models' cost, whatever their slots: of three MODAL and three 6-OP A, core 2 (which has
    nothing else to do) takes two MODAL and one 6-OP */
 static void cores_split_by_cost(void)
@@ -2373,6 +2388,7 @@ int main(void)
     splits_block_at_events();
     cores_get_their_voices();
     cores_split_by_cost();
+    cores_skip_faded();
     render_without_cpu2();
     core2_dropped_after_adding();
     core2_jobs();

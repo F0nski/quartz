@@ -56,11 +56,13 @@ core's load and LOST BLOCKS; a step is validated only with zero lost blocks in i
 | Track punch-ins (image 575 284 B), worst_case.py on a new project, then SWEEP and DOWNSAMPLE latched on each of the four tracks (TRACK), probe.py 2 x 60 s. As first built, every track computing them: 97 % / 68 %, 87 lost/s (one track 83 %, 0.4/s; the same two on the mix 85 %, 4.2/s). Then a silent track's skipped after a block, no fade computed while held, SWEEP's cutoff every 64 frames | 82 % / 67 % | 0 |
 | RHYTHM step functions (image 575 428 B), worst_case.py on a new project, then PULSE 3 on step 1, HOLD 2 on step 3 and JUMP RND on step 4 of the track shown, set while stopped, probe.py 2 x 60 s; the same case without them 80 % / 67 % | 80 % / 67 % | 0 |
 | PITCH step functions (image 579 652 B), worst_case.py on a new project, then on the track shown RAMP UP 3/1OCT and PULSE 2 on step 1, RANDOM 6/1OCT and TONALITY SNAP100 on step 3, set while stopped, probe.py 2 x 60 s | 80 % / 67 % | 0 |
-| BEND step functions (image 579 768 B), worst_case.py on a new project, PLAY, then on track 2 each of the 16 steps held in GRID and BEND SPR OUT set, GLO shown, probe.py 2 x 60 s | 81 % / 67 % | 0 |
+| BEND step functions (measured with the SPARK build, image 579 796 B), worst_case.py on a new project, PLAY, then on track 2 each of the 16 steps held in GRID and BEND SPR OUT set, GLO shown, probe.py 2 x 60 s | 81 % / 67 % | 0 |
 | Voices split by cost (image 579 784 B): worst_case.py alone | 80 % / 67 % | 0 |
 | The same, then the 16 steps of track 2 held in GRID while stopped, a BEND set and set back to OFF on each, then PLAY (with the voices split by slot: 87 % / 60 %, 0.4-2 lost a second) | 80 % / 67 % | 0 |
 
-The voices split between the cores by their engines' cost (audio.c MODEL_COST, the table below), the costliest first,
+The voices split between the cores by their engines' cost (audio.c MODEL_COST: % of a block per voice on one core,
+measured before the voice's filter and LFOs: ORATOR 5, ARCADE 6, PRISM 8, SWEEP and PIPE 11, BASS DRUM 12, HEX, MOON,
+CROWD and HI-HAT 13, the others 14-16, FACETS 20, CHLADNI 21), the costliest first,
 each to the core with less so far, core 2 on a tie: core 1 also has the rest of the block (the sequencer, the effects,
 the mix). Split by slot (0-2 core 1, 3-5 core 2), the split was the one the first notes made, as an engine stays on its
 slot: worst_case.py's MODAL and 6-OP voices measured 56 % on core 1 and 58 % + 6 % of reverb on core 2 (0 lost), or,

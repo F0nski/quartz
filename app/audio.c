@@ -925,9 +925,9 @@ static void commands(void)
     }
 }
 
-/* voices [from, from + 3) of the segment, each into its track's bus of b */
 static uint8_t core_of[Q_VOICES];   /* the segment's split: 1 the voice renders on core 2 (render_segment) */
 
+/* the segment's voices render_segment gave core (0: core 1, 1: core 2), each into its track's bus of b */
 static void render_voices(int core, float (*b)[APP_BLOCK], float *tmp)
 {
     for (int v = 0; v < Q_VOICES; v++) {
@@ -993,7 +993,7 @@ static void render_segment(void)
     for (;;) {
         int best = -1;
         for (int v = 0; v < Q_VOICES; v++)
-            if (sounding(v) && !(done >> v & 1) &&
+            if (sounding(v) && !(fading[v] && fade[v] == 0) && !(done >> v & 1) &&   /* (a fade ended: not rendered) */
                 (best < 0 || MODEL_COST[pool.v[v].model] > MODEL_COST[pool.v[best].model]))
                 best = v;
         if (best < 0)
