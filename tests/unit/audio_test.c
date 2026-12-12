@@ -1335,7 +1335,7 @@ static void kit_velocity_level(void)
 {
     kit_setup();
     P.sound[0].level = 127;
-    event(0, KIT_NOTE + 4, 30, 1, 0, 0, 0);   /* RIM at VEL 30 */
+    event(0, KIT_NOTE + 4, 30, 1, 0, 0, 0, 0);   /* RIM at VEL 30 */
     block(256);
     int v = track_slot(0);
     assert(v >= 0);
@@ -2244,8 +2244,42 @@ static void held_key_survives_the_pattern(void)
     for (int v = 0; v < Q_VOICES; v++) assert(!(pool.v[v].state == V_ON && pool.v[v].note == 72));
 }
 
+/* the first note-on's voice on the log, after playing track t's step 0 (note n) */
+static int bend_voice(int t, int n, int bend, int kit)
+{
+    setup();
+    if (kit) set_model(t, M_KIT);
+    for (int i = 0; i < Q_STEPS; i++) P.pat[t][0].steps[i].flags = 0;
+    P.pat[t][0].steps[0] = (q_step){ { (uint8_t)n }, 100, 4, 20, 0, SF_ON, 0 };
+    if (bend) lock_set(&P.pat[t][0], 0, LK_BEND, bend);
+    audio_play(1);
+    for (int k = 0; k < 8; k++) block(256);
+    audio_play(0);
+    for (int i = 0; i < NLOG; i++)
+        if (LOG[i].op == 'n') return LOG[i].v;
+    return -1;
+}
+
+/* BEND: the curve armed on the step's voice, 2 degrees of the scale each way, over its gate */
+static void bend_armed_in_scale(void)
+{
+    int v = bend_voice(0, 60, B_FADEUP, 0);  /* C major: up to E (4), down to A (3) */
+    assert(v >= 0 && MV[v].bshape == B_FADEUP && MV[v].bup == 4 && MV[v].bdown == 3);
+    assert(MV[v].bn > 0 && MV[v].bn < 5516 / MOD_BLK);          /* LEN 4: half a step */
+    v = bend_voice(0, 60, 0, 0);
+    assert(v >= 0 && MV[v].bshape == 0);
+}
+
+static void bend_kit_two_semitones(void)
+{
+    int v = bend_voice(1, KIT_NOTE, B_DOWNUP, 1);
+    assert(v >= 0 && MV[v].bshape == B_DOWNUP && MV[v].bup == 2 && MV[v].bdown == 2);
+}
+
 int main(void)
 {
+    bend_armed_in_scale();
+    bend_kit_two_semitones();
     strum_waits();
     strum_none_at_zero();
     strum_cancelled();

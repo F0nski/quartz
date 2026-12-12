@@ -4,7 +4,6 @@
 #include "dsp/pq.h"
 #include "fastmath.h"            /* libm is slow on the device: 128 voice blocks per audio block call these */
 
-#define MOD_BLK 12                                   /* frames per Plaits block */
 enum { E_IDLE, E_ATK, E_DEC, E_REL };
 
 typedef struct {
@@ -15,6 +14,9 @@ typedef struct {
     uint32_t cyc, notes;                             /* S&H: cycle number (FREE: global, TRIG: own) and note counter */
     float ph2, inc2, lv2;                            /* LFO 2's, the same */
     uint32_t cyc2;
+    int bshape;                                      /* BEND (B_*, 0 none): its block bi of bn, up / down semitones; */
+    uint32_t bi, bn;                                 /* RND 2's three levels */
+    float bup, bdown, blv[3];
 } mvoice;
 static mvoice MV[PQ_VOICES];
 /* the LFO's jumps (SAW's return, SQR's edges, S&H's steps) glided over ~2 ms: a one-pole of 1 - exp(-12 / Q_SR / 2 ms)
@@ -110,9 +112,42 @@ void mod_note_on(int v, int accent)
 {
     mvoice *s = &MV[v];
     s->acc = accent; s->stage = E_ATK; s->notes++;
+    s->bshape = 0;
     s->astep = (1 - s->env) * (MOD_BLK / Q_SR) / env_time(s->p.atk);
     if (s->p.ltrig) { s->ph = 0; s->cyc = 0; }
     if (s->p.l2trig) { s->ph2 = 0; s->cyc2 = 0; }
+}
+
+void mod_bend(int v, int shape, float up, float down, uint32_t blocks)
+{
+    mvoice *s = &MV[v];
+    uint32_t seed = s->notes * 2654435761u + (uint32_t)v;
+    if (shape == B_RND1)                             /* one of the eight, anew each attack */
+        shape = B_DOWNUP + (int)((hash_rnd(seed) + 1) * 4) % 8;
+    for (int i = 0; i < 3; i++)
+        s->blv[i] = hash_rnd(seed + 7u * (uint32_t)(i + 1));
+    s->bshape = shape; s->bup = up; s->bdown = down; s->bi = 0; s->bn = blocks ? blocks : 1;
+}
+
+/* a BEND shape at x (0..1): -1 the lowest, 1 the highest */
+static float bend_shape(const mvoice *s, float x)
+{
+    const float pi = 3.14159265f;
+    switch (s->bshape) {
+    case B_DOWNUP: return -fm_sinf(pi * x);
+    case B_UPDOWN: return fm_sinf(pi * x);
+    case B_BUMPDN: return x < 0.3f ? -fm_sinf(pi * x / 0.3f) : 0;
+    case B_BUMPUP: return x < 0.3f ? fm_sinf(pi * x / 0.3f) : 0;
+    case B_SPROUT: return x * fm_sinf(8 * pi * x);
+    case B_SPRIN: return (1 - x) * fm_sinf(8 * pi * x);
+    case B_FADEDN: return -x;
+    case B_FADEUP: return x;
+    default: {                                       /* RND 2: four segments through its levels, back to 0 */
+        float y = x * 4, a = y < 1 ? 0 : s->blv[(int)y - 1 < 2 ? (int)y - 1 : 2], b = y >= 3 ? 0 : s->blv[(int)y];
+        float f = y - (float)(int)y;
+        return x >= 1 ? 0 : a + (b - a) * f;
+    }
+    }
 }
 
 /* static: clang places a static function where it is first used, here the screen's code, after the render (app.h
@@ -167,6 +202,11 @@ void mod_voice_block(int v, pq_mod *m)
     lfo_apply(m, p->ldest, p->ldepth, s->lv, &semi, &res);
     if (p->l2depth)
         lfo_apply(m, p->l2dest, p->l2depth, s->lv2, &semi, &res);
+    if (s->bshape) {                                 /* BEND: its curve over the note, then where it ended */
+        float b = bend_shape(s, s->bi >= s->bn ? 1 : (float)s->bi / (float)s->bn);
+        m->pitch += b > 0 ? b * s->bup : b * s->bdown;
+        if (s->bi < s->bn) s->bi++;
+    }
     m->cutoff = clampf(440.f * fm_expf((semi - 69) * (0.69314718f / 12)) / Q_SR, 0.0001f, 0.45f);
     m->res = 0.5f * fm_powf(60.f, res);
 
