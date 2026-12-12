@@ -168,15 +168,37 @@ static void six_notes_two_tracks(void)
     }
 }
 
+/* each voice rendered once, on one core: six of one model, three on each */
 static void cores_get_their_voices(void)
 {
     setup();
     six_notes();
     block(256);
+    int on2 = 0;
     for (int v = 0; v < Q_VOICES; v++) {
         assert(count('r', v) == 1);
         for (int i = 0; i < NLOG; i++)
-            if (LOG[i].op == 'r' && LOG[i].v == v) assert(LOG[i].core == (v >= 3));
+            if (LOG[i].op == 'r' && LOG[i].v == v) on2 += LOG[i].core;
+    }
+    assert(on2 == 3);
+}
+
+/* the voices split by their models' cost, whatever their slots: of three MODAL and three 6-OP A, core 2 (which has
+   nothing else to do) takes two MODAL and one 6-OP */
+static void cores_split_by_cost(void)
+{
+    static const int modal[2][Q_VOICES] = { { 1, 0, 1, 0, 0, 1 }, { 0, 0, 0, 1, 1, 1 } };
+    for (int k = 0; k < 2; k++) {
+        setup();
+        six_notes();
+        block(256);
+        for (int v = 0; v < Q_VOICES; v++) pool.v[v].model = (int8_t)(modal[k][v] ? 20 : 2);
+        NLOG = 0;
+        block(256);
+        int m2 = 0, n2 = 0;
+        for (int i = 0; i < NLOG; i++)
+            if (LOG[i].op == 'r' && LOG[i].core) n2++, m2 += modal[k][LOG[i].v];
+        assert(n2 == 3 && m2 == 2);
     }
 }
 
@@ -211,7 +233,14 @@ static void core2_dropped_after_adding(void)
     cpu2_mode = 3;
     six_notes();
     block(256);
-    for (int v = 3; v < Q_VOICES; v++) assert(count('r', v) == 2);   /* on core 2, then again on core 1 */
+    int again = 0;                      /* core 2's voices: on core 2, then again on core 1 */
+    for (int v = 0; v < Q_VOICES; v++) {
+        int on2 = 0;
+        for (int i = 0; i < NLOG; i++) on2 |= LOG[i].op == 'r' && LOG[i].v == v && LOG[i].core;
+        assert(count('r', v) == 1 + on2);
+        again += on2;
+    }
+    assert(again == 3);
     assert(!memcmp(ref, LR, sizeof ref));
 }
 
@@ -1649,7 +1678,8 @@ static void voices_reach_their_track_bus(void)
         cpu2_mode = mode;
         block(256);
         for (int i = 0; i < 256; i++) {
-            assert(QBUS[0][i] == bus_of(0) && QBUS[2][i] == bus_of(2));
+            assert(fabsf(QBUS[0][i] - bus_of(0)) < 1e-6f && fabsf(QBUS[2][i] - bus_of(2)) < 1e-6f);   /* (summed in the
+                                                                                                cores' order) */
             assert(QBUS[1][i] == 0 && QBUS[3][i] == 0);
         }
     }
@@ -2342,6 +2372,7 @@ int main(void)
     reverb_on_core2_once_per_block();
     splits_block_at_events();
     cores_get_their_voices();
+    cores_split_by_cost();
     render_without_cpu2();
     core2_dropped_after_adding();
     core2_jobs();
