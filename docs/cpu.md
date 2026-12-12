@@ -24,8 +24,8 @@ The log keeps how each was measured.
 
 A block's time on core 1 is the sequencer, then the longer of the two cores' voices, then the effects: the waiting
 counts. The worst case (worst_case.py) runs at ~80 % on core 1 on average and ~98 % in its slowest blocks.
-The firmware's code ends ~40 bytes before the 4 KiB boundary its constants start from (fm1.toml o2_first): code that
-grows past it moves the image 4 KiB up, over the app slot (581 564 B).
+The constants start from a 4 KiB boundary after the code (fm1.toml o2_first): code that grows past one moves the image
+4 KiB up. The app slot is 581 564 B; FLEET's tables in 16 bits brought the image to 545 012 B.
 
 | Case | Core 1 / core 2 | Lost blocks |
 |---|---|---|
@@ -87,6 +87,7 @@ grows past it moves the image 4 KiB up, over the app slot (581 564 B).
 | Main ea0dddb, worst_case.py, then track 3 a KIT on JUKEBOX: BREAKS groove 8, CHAOS 64 (18 stolen/s), probe.py 2 x 60 s, three runs | 82 % / 62 % | 1.6-3 a second |
 | The tracks' inserts split across the cores (image 579 828 B): the same KIT case, three runs | 79-80 % / 65 % | 0, 0.1, 0.2 a second |
 | The same build: worst_case.py alone; then with the steps held while stopped | 79 % / 68-70 % | 0 |
+| Spike, not kept: the last voice of the split cut in time, its first part on core 2 (core 1's cost weighted 5/4): the KIT case 79-80 % / 66-67 %, 0.6-0.8 lost/s; weighted 1: 84 % / 62 %, 1.3 lost/s | | |
 | Spikes, not kept: the reverb on core 2 with the tracks' inserts (after the voices): the KIT case 80 % / 66 %, 0.6-0.7 lost/s; core 1 given a 15-point head start in the voices' split: 72 % / 71 %, 33 lost/s (its effects run after the wait, not beside it); the reverb counted in the split: the KIT case 0.9 lost/s but worst_case.py alone 88 % / 61 %, 0.2 lost/s | | |
 
 The voices split between the cores by their engines' cost (audio.c MODEL_COST: % of a block per voice on one core,
