@@ -56,6 +56,7 @@ typedef struct {
     int entry, started;             /* the song entry playing, -1 none; the scene launched + 1, 0 none */
     q_clock beat;
     q_seq_track t[Q_TRACKS];
+    uint8_t hits[Q_TRACKS][Q_STEPS];   /* a STEP step's hits since PLAY, mod 60: where its RAMP is */
     q_gen g[Q_TRACKS];              /* a generator pattern's state, per track */
     q_queue q[Q_TRACKS + 1];        /* [Q_CLICK_TRACK]: the clicks */
     /* a generator track's notes as they are decided (MARBLES a step ahead) with their frame: the last 16 per track, note n at
