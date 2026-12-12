@@ -87,6 +87,8 @@ The constants start from a 4 KiB boundary after the code (fm1.toml o2_first): co
 | Main ea0dddb, worst_case.py, then track 3 a KIT on JUKEBOX: BREAKS groove 8, CHAOS 64 (18 stolen/s), probe.py 2 x 60 s, three runs | 82 % / 62 % | 1.6-3 a second |
 | The tracks' inserts split across the cores (image 579 828 B): the same KIT case, three runs | 79-80 % / 65 % | 0, 0.1, 0.2 a second |
 | The same build: worst_case.py alone; then with the steps held while stopped | 79 % / 68-70 % | 0 |
+| A kit's ghost note left out rather than steal a voice (image 549 108 B): the KIT case, three runs (13.7-14.3 stolen/s, was ~19) | 78-79 % / 66 % | 0 |
+| The same build, worst_case.py alone | 78 % / 70 % | 0 |
 | Spike, not kept: the last voice of the split cut in time, its first part on core 2 (core 1's cost weighted 5/4): the KIT case 79-80 % / 66-67 %, 0.6-0.8 lost/s; weighted 1: 84 % / 62 %, 1.3 lost/s | | |
 | Spikes, not kept: the reverb on core 2 with the tracks' inserts (after the voices): the KIT case 80 % / 66 %, 0.6-0.7 lost/s; core 1 given a 15-point head start in the voices' split: 72 % / 71 %, 33 lost/s (its effects run after the wait, not beside it); the reverb counted in the split: the KIT case 0.9 lost/s but worst_case.py alone 88 % / 61 %, 0.2 lost/s | | |
 
@@ -102,7 +104,7 @@ renders (18 % for a 6-OP A, 14-15 % otherwise; 25 % for a MODAL, 22-23 %).
 One Plaits voice costs 5 to 11 % of a core for the light models, 12 to 16 % for the common ones and 20 to 21 % for
 ADDITIVE and MODAL; the cost is linear in voices and the second core halves the wall time. The generators run once
 per step, not per block: their cost does not show on the CPU page. A third track's kit playing a dense groove on top of the worst case
-loses blocks whatever its source (the same groove as STEP steps loses as many): its hits start voices the pool steals.
+holds with the tracks' inserts split across the cores and its ghost notes left out when they would steal a voice.
 
 The screen is drawn by the main loop, outside the cores' figures, which measure the render only: the CPU page's
 SCENE FPS shows what a scene gets (30 at most), measured over the last second spent on one.
