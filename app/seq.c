@@ -756,7 +756,8 @@ static void plan_notes(q_seq *s, const q_project *p, int t, const q_step *st, in
             if (queue_push_on(q, (uint64_t)a, gate,
                     (q_event){ 0, (uint8_t)t, (uint8_t)note, (uint8_t)vel, 1, (uint8_t)tr->pat, (uint8_t)step,
                                (uint8_t)((tr->tie ? EV_LEGATO : 0) | (acc >> i & 1 ? EV_ACCENT : 0) | (j ? EV_REPEAT : 0) |
-                                         (tr->spk & 1 ? EV_NOLOCK : 0) | (tr->spk & 2 ? EV_NOFUNC : 0)), 0,
+                                         (tr->spk & 1 ? EV_NOLOCK : 0) | (tr->spk & 2 ? EV_NOFUNC : 0) |
+                                         (acc >> (4 + i) & 1 ? EV_GHOST : 0)), 0,
                                (uint16_t)g64 })) {   /* (at most 10 steps of a bar at 40 BPM: 41 360) */
                 tr->tie = 0;
                 hold |= tie;

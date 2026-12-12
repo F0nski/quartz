@@ -303,7 +303,8 @@ key 4 twice on the other track (section 5).
   tracks share six voices; when they are all busy, a new note takes a released note first, whatever its track, then
   its own track's oldest (on a kit, another drum's), and only then another track's held note: a kit's hits spare the
   chords. On a kit, a hit takes only a pad of its number or above: the kick (pad 1) is never cut by a hat; a hat with
-  only lower pads sounding is left out. A voice taken from another track fades out over 1.5 ms first, so the new note starts up to 7 ms late.
+  only lower pads sounding is left out; so is a kit's ghost note (ATLAS, JUKEBOX) that would take a sounding voice.
+  A voice taken from another track fades out over 1.5 ms first, so the new note starts up to 7 ms late.
 
 The model's name shows in the header of ENGINE and SOUND, and under MODEL in SOUND's footer.
 

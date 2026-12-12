@@ -1965,6 +1965,20 @@ static int same_notes(const q_step *st, int style, int g, int s)
     return n == 4 || !st->note[n];
 }
 
+/* the fill's notes on step s of its bar, as a KIT plays them: the fill's pads but the hats, then groove g's hats (HAT:
+   pads 3, 4, 12, 15, 16) on step s + 16, the 3 first */
+static int fill_notes(const q_step *st, int style, int g, int s)
+{
+    int n = 0;
+    for (int hat = 0; hat < 2; hat++)
+        for (int pad = 0; pad < 16; pad++) {
+            if ((JUKE_PART[pad] == 2) != hat || !(hat ? groove_lev(style, g, pad, s + 16) : groove_lev(style, 8, pad, s)))
+                continue;
+            if (n < 3 && st->note[n++] != KIT_NOTE + pad) return 0;
+        }
+    return n >= 3 || !st->note[n];
+}
+
 static q_pattern *juke_setup(int model)
 {
     project_defaults(&P);
@@ -2088,7 +2102,7 @@ static void juke_fill_every_n(void)
     for (int n = 0; n < 16 * 8; n++) {
         q_step st; int acc, fill = n / 16 % 4 == 3, k = n % 32;
         played(pt, k, &st, &acc);
-        assert(fill ? same_notes(&st, 0, 8, k & 15) : same_notes(&st, 0, 0, k));
+        assert(fill ? fill_notes(&st, 0, 0, k & 15) : same_notes(&st, 0, 0, k));
         fills += fill && !same_notes(&st, 0, 0, k);
     }
     assert(fills > 4);                          /* the fill differs from the groove */
@@ -2101,6 +2115,29 @@ static void juke_fill_every_n(void)
     }
 }
 
+/* the fill keeps the groove's hats, after its own hits: every style, a groove with hats, FILL every 2 bars */
+static void juke_fill_keeps_hats(void)
+{
+    for (int style = 0; style < JUKE_STYLES; style++) {
+        q_pattern *pt = juke_setup(M_KIT);
+        pt->jukebox.style = (uint8_t)style;
+        pt->jukebox.var = NOTCH[3];             /* groove 4 */
+        pt->jukebox.fill = 1;
+        int hats = 0;
+        for (int k = 0; k < 32; k++) {
+            q_step st; int acc;
+            played(pt, k, &st, &acc);
+            if (k < 16) continue;
+            assert(fill_notes(&st, style, 3, k - 16));
+            for (int n = 0; n < 3 && st.note[n]; n++) hats += JUKE_PART[st.note[n] - KIT_NOTE] == 2;
+            for (int pad = 0; pad < 16; pad++)  /* the scene's view: the same */
+                if (JUKE_PART[pad] == 2)
+                    assert(gen_juke_fill_level(&pt->jukebox, pad, k, 9) == gen_juke_level(&pt->jukebox, pad, k, 9));
+        }
+        assert(hats > 0);
+    }
+}
+
 /* SOURCE changed while playing: the groove's step is the sequencer's, and the bars count from the loop's start */
 static void juke_lines_up_on_k(void)
 {
@@ -2110,7 +2147,7 @@ static void juke_lines_up_on_k(void)
     for (int k = 10; k < 32; k++) {
         q_step st; int acc;
         played(pt, k, &st, &acc);
-        assert(k < 16 ? same_notes(&st, 0, 1, k) : same_notes(&st, 0, 8, k & 15));
+        assert(k < 16 ? same_notes(&st, 0, 1, k) : fill_notes(&st, 0, 1, k & 15));
     }
 }
 
@@ -2148,7 +2185,7 @@ static void juke_realigns_on_jump(void)
     for (int k = 0; k < 6; k++) played(pt, k, &st, &acc);
     for (int k = 20; k < 32; k++) {
         played(pt, k, &st, &acc);
-        assert(same_notes(&st, 0, 8, k & 15));
+        assert(fill_notes(&st, 0, 0, k & 15));
     }
 }
 
@@ -2192,8 +2229,24 @@ static void chord_root(void)
     assert(gen_chord_root((const uint8_t[]){ 64, 0, 60, 67 }, 4, &q) == 60 && q == CQ_MAJ);   /* zeros skipped, any order */
 }
 
+/* FLEET's beta distributions, its tables in 16 bits: within 1e-5 of the values the original float tables give */
+static void beta_sample_16bit_tables(void)
+{
+    static const float C[][4] = {   /* uniform, spread, bias, beta_sample from the float tables */
+        { 0.30f, 0.50f, 0.50f, 0.3632530f }, { 0.02f, 0.10f, 0.20f, 0.1803360f }, { 0.97f, 0.90f, 0.80f, 0.9980345f },
+        { 0.50f, 0.00f, 0.00f, 0.0636917f }, { 0.71f, 0.33f, 0.62f, 0.6517660f }, { 0.04f, 0.75f, 0.45f, 0.0357619f },
+        { 0.99f, 0.20f, 0.05f, 0.5738630f },
+        { 0.98f, 0.90f, 0.50f, 0.9953125f }, { 0.97f, 0.60f, 0.30f, 0.8963558f },   /* near 1: the scale shows */
+    };
+    for (unsigned k = 0; k < sizeof C / sizeof C[0]; k++) {
+        float d = beta_sample(C[k][0], C[k][1], C[k][2]) - C[k][3];
+        assert(d < 1e-5f && d > -1e-5f);
+    }
+}
+
 int main(void)
 {
+    beta_sample_16bit_tables();
     chord_root();
     juke_notch_exact();
     juke_blend_stable_monotone();
@@ -2202,6 +2255,7 @@ int main(void)
     juke_kit_step();
     juke_synth_part();
     juke_fill_every_n();
+    juke_fill_keeps_hats();
     juke_lines_up_on_k();
     juke_all_grooves_valid();
     juke_realigns_on_jump();

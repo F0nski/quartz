@@ -1,13 +1,14 @@
 /* The track effects (qfx.cc): the four per-track inserts, mono, and the mix behind them (LEVEL, PAN, sends,
  * ping-pong delay, reverb, ducking, the punch-ins, compressor, limiter), behind a C interface.
  * Threading: qfx_insert(t, ...) must be serialized with every other call for track t and with qfx_init;
- * qfx_block with every other call. */
+ * qfx_block with every other call, but qfx_tracks: two calls at once, one per core, on different tracks. */
 #pragma once
 
 #include <stdint.h>
 
 #define QFX_TRACKS 4
 #define QFX_BLOCK 256   /* the most frames qfx_block takes */
+#define QFX_PUNCH_MIX (1u << 11 | 1u << 12 | 1u << 13)   /* AUTO-PAN, THROW, FREEZE: done in the mix, not a track's work */
 
 /* a track's settings for the block, locks applied; duck 1: the track is ducked (not a KIT) */
 /* punch: the punch-ins on this track alone, bit k = white key k + 1 (FREEZE: the whole reverb, as the mix's) */
@@ -31,6 +32,11 @@ void qfx_insert(int t, int type, int p1, int p2, int p3, int mix, float *buf, un
    change since the last block are ramped over this one; the first block after qfx_init starts at its own. */
 void qfx_block(float *const bus[QFX_TRACKS], const qfx_track tr[QFX_TRACKS], const qfx_master *m,
                int duck_at, float *l, float *r, unsigned n);
+/* qfx_block in three, for the two cores to share the tracks' inserts: qfx_begin, then qfx_tracks for each set of
+   tracks (mask: bit t track t; scratch: n floats of its own), then qfx_end; together, every track once */
+void qfx_begin(const qfx_track tr[QFX_TRACKS], const qfx_master *m, int duck_at, unsigned n);
+void qfx_tracks(unsigned mask, float *const bus[QFX_TRACKS], float *scratch, unsigned n);
+void qfx_end(float *const bus[QFX_TRACKS], float *l, float *r, unsigned n);
 /* The reverb, apart so that the second core can run it: once per block, before qfx_block and never during it, it
    turns the sends qfx_block left into the returns the next qfx_block mixes: the reverb is one block late. */
 void qfx_reverb(void);

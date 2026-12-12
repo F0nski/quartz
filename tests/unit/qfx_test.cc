@@ -1159,6 +1159,43 @@ static void track_freeze_is_global(void)
     for (unsigned i = 0; i < kPB * kBlock; i++) assert(fabsf(pl[i] - ql[i]) <= 1e-6f && fabsf(pr[i] - qr[i]) <= 1e-6f);
 }
 
+// qfx_block in three, the tracks shared out in two sets with their own scratch, as the two cores run them: the same
+// output, inserts, a track's LOW-PASS, and a THROW held on a silent track
+static void split_tracks_equal_block(void)
+{
+    static float out[2][2][40 * kBlock];
+    float sa[kBlock], sb[kBlock];
+    for (int pass = 0; pass < 2; pass++) {
+        qfx_init();
+        defaults();
+        tr[0].type = tr[2].type = IT_PHASER;
+        tr[1].type = IT_DRIVE;
+        tr[0].mix = tr[1].mix = tr[2].mix = 127;
+        tr[3].dsend = 127;
+        unsigned seed = 7;
+        for (unsigned k = 0; k < 40; k++) {
+            saw(bus[0], kBlock);
+            saw(bus[1], kBlock);
+            for (unsigned i = 0; i < kBlock; i++) seed = seed * 1664525u + 1013904223u, bus[2][i] = 0.3f * ((seed >> 9) / 4194304.0f - 1.0f);
+            memset(bus[3], 0, sizeof bus[3]);
+            const bool held = k >= 5 && k < 30;
+            tr[1].punch = held ? 1u << 5 : 0;      // LOW-PASS
+            tr[3].punch = held ? 1u << 12 : 0;     // THROW
+            float *L = out[pass][0] + k * kBlock, *R = out[pass][1] + k * kBlock;
+            qfx_reverb();
+            if (!pass) {
+                qfx_block(busp, tr, &ms, -1, L, R, kBlock);
+            } else {
+                qfx_begin(tr, &ms, -1, kBlock);
+                qfx_tracks(0xA, busp, sa, kBlock);
+                qfx_tracks(0x5, busp, sb, kBlock);
+                qfx_end(busp, L, R, kBlock);
+            }
+        }
+    }
+    assert(!memcmp(out[0], out[1], sizeof out[0]));
+}
+
 int main(void)
 {
     fold_gentle_and_level();
@@ -1207,6 +1244,7 @@ int main(void)
     track_punch_two_tracks();
     track_punch_loop();
     track_throw();
+    split_tracks_equal_block();
     track_freeze_is_global();
     track_punch_silent_skipped();
     track_throw_held_tail();

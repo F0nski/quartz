@@ -3,6 +3,30 @@
 Measured on the author's FM-1 (360 MHz, two cores, 256-frame blocks at 44.1 kHz). The GLO CPU page shows each
 core's load and LOST BLOCKS; a step is validated only with zero lost blocks in its worst case.
 
+## Costs by function
+
+What each part of a block costs, in % of a 256-frame block on one core (5.8 ms), from the measurements logged below.
+The log keeps how each was measured.
+
+| Part | Where | Cost |
+|---|---|---|
+| A voice, by engine (audio.c MODEL_COST) | split across the cores | ORATOR 5, ARCADE 6, PRISM 8, SWEEP and PIPE 11, BASS DRUM 12, HEX, MOON, CROWD and HI-HAT 13, the others 14-16, FACETS 20, CHLADNI 21; the voices core 1 renders cost ~10-20 % more (a 6-OP 15-18, a CHLADNI 22-25) |
+| A voice's filter, envelopes, LFOs | with the voice | inside the figures above |
+| A voice's engine change (a KIT pad, a steal) | core 1, between segments | 1 on average, 4 at most |
+| The knobs reaching the voices (set_patch, vparam, mod_set) | core 1, before the voices | 1 for six voices |
+| The sequencer (seq_block, the sources, arp, the events' sort) | core 1, before the voices | ~5 on average, ~10 on a block that starts steps |
+| Reverb | core 2, beside the voices (first segment) | 6 |
+| The tracks' inserts and punch-ins (two PHASERs) | split across the cores, after the voices | ~10 on one core; ~5 each split |
+| Delay | core 1, after the voices | 1 |
+| The mix's punch-ins, compressor, limiter | core 1, after the voices | 3 |
+| The screen, the UI | main loop, between blocks | not in the block |
+| Core 1 waiting for core 2's voices | core 1 | 5-8 on average: the voices split by whole voices |
+
+A block's time on core 1 is the sequencer, then the longer of the two cores' voices, then the effects: the waiting
+counts. The worst case (worst_case.py) runs at ~80 % on core 1 on average and ~98 % in its slowest blocks.
+The constants start from a 4 KiB boundary after the code (fm1.toml o2_first): code that grows past one moves the image
+4 KiB up. The app slot is 581 564 B; FLEET's tables in 16 bits brought the image to 545 012 B.
+
 | Case | Core 1 / core 2 | Lost blocks |
 |---|---|---|
 | MODAL × 6 | 69 % / 63 % | 0 |
@@ -60,6 +84,15 @@ core's load and LOST BLOCKS; a step is validated only with zero lost blocks in i
 | The same with PARAM RND and FUNC RND on the 16 steps in place of BEND | 81 % / 67 % | 0 |
 | Voices split by cost (image 579 784 B): worst_case.py alone | 80 % / 67 % | 0 |
 | The same, then the 16 steps of track 2 held in GRID while stopped, a BEND set and set back to OFF on each, then PLAY (with the voices split by slot: 87 % / 60 %, 0.4-2 lost a second) | 80 % / 67 % | 0 |
+| Main ea0dddb, worst_case.py, then track 3 a KIT on JUKEBOX: BREAKS groove 8, CHAOS 64 (18 stolen/s), probe.py 2 x 60 s, three runs | 82 % / 62 % | 1.6-3 a second |
+| The tracks' inserts split across the cores (image 579 828 B): the same KIT case, three runs | 79-80 % / 65 % | 0, 0.1, 0.2 a second |
+| The same build: worst_case.py alone; then with the steps held while stopped | 79 % / 68-70 % | 0 |
+| A kit's ghost note left out rather than steal a voice (image 549 108 B): the KIT case, three runs (13.7-14.3 stolen/s, was ~19) | 78-79 % / 66 % | 0 |
+| The same build, worst_case.py alone | 78 % / 70 % | 0 |
+| The same build, the steps held while stopped (runz) | 78 % / 70 % | 0 |
+| A waiting ghost left out too; the cores share only the costly punch-ins (image 549 108 B): the KIT case, three runs, 2 x 60 s each | 78-79 % / 65-66 % | 0 in five windows, 0.1/s in one |
+| Spike, not kept: the last voice of the split cut in time, its first part on core 2 (core 1's cost weighted 5/4): the KIT case 79-80 % / 66-67 %, 0.6-0.8 lost/s; weighted 1: 84 % / 62 %, 1.3 lost/s | | |
+| Spikes, not kept: the reverb on core 2 with the tracks' inserts (after the voices): the KIT case 80 % / 66 %, 0.6-0.7 lost/s; core 1 given a 15-point head start in the voices' split: 72 % / 71 %, 33 lost/s (its effects run after the wait, not beside it); the reverb counted in the split: the KIT case 0.9 lost/s but worst_case.py alone 88 % / 61 %, 0.2 lost/s | | |
 
 The voices split between the cores by their engines' cost (audio.c MODEL_COST: % of a block per voice on one core,
 measured before the voice's filter and LFOs: ORATOR 5, ARCADE 6, PRISM 8, SWEEP and PIPE 11, BASS DRUM 12, HEX, MOON,
@@ -73,7 +106,7 @@ renders (18 % for a 6-OP A, 14-15 % otherwise; 25 % for a MODAL, 22-23 %).
 One Plaits voice costs 5 to 11 % of a core for the light models, 12 to 16 % for the common ones and 20 to 21 % for
 ADDITIVE and MODAL; the cost is linear in voices and the second core halves the wall time. The generators run once
 per step, not per block: their cost does not show on the CPU page. A third track's kit playing a dense groove on top of the worst case
-loses blocks whatever its source (the same groove as STEP steps loses as many): its hits start voices the pool steals.
+holds with the tracks' inserts split across the cores and its ghost notes left out when they would steal a voice.
 
 The screen is drawn by the main loop, outside the cores' figures, which measure the render only: the CPU page's
 SCENE FPS shows what a scene gets (30 at most), measured over the last second spent on one.

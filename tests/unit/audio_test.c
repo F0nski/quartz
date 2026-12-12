@@ -64,15 +64,29 @@ static qfx_master QM;
 static int QDUCK;
 static float QBUS[QFX_TRACKS][QFX_BLOCK];
 void qfx_init(void) { qfx_inits++; }
-static int qfx_reverbs, reverb_core, reverb_blocks;   /* calls; the core of the last; qfx_blocks then */
-void qfx_reverb(void) { qfx_reverbs++; reverb_core = on_core2; reverb_blocks = qfx_blocks; }
-void qfx_block(float *const bus[QFX_TRACKS], const qfx_track tr[QFX_TRACKS], const qfx_master *m,
-               int duck_at, float *l, float *r, unsigned n)
+static int qfx_reverbs, reverb_core, reverb_blocks, reverb_in_fx, in_fx;   /* calls; the core of the last; qfx_blocks
+                                                                              then; between qfx_begin and qfx_end */
+void qfx_reverb(void) { qfx_reverbs++; reverb_core = on_core2; reverb_blocks = qfx_blocks; reverb_in_fx = in_fx; }
+static int fx_runs[QFX_TRACKS], fx_core[QFX_TRACKS];   /* qfx_tracks: each track's calls, the core of the last */
+void qfx_begin(const qfx_track tr[QFX_TRACKS], const qfx_master *m, int duck_at, unsigned n)
 {
+    (void)n;
     qfx_blocks++;
+    in_fx = 1;
     memcpy(QTR, tr, sizeof QTR);
     QM = *m;
     QDUCK = duck_at;
+}
+void qfx_tracks(unsigned mask, float *const bus[QFX_TRACKS], float *scratch, unsigned n)
+{
+    (void)bus;
+    for (int t = 0; t < QFX_TRACKS; t++)
+        if (mask >> t & 1) fx_runs[t]++, fx_core[t] = on_core2;
+    memset(scratch, 0, n * sizeof *scratch);    /* its own: a buffer another stage still needs would show */
+}
+void qfx_end(float *const bus[QFX_TRACKS], float *l, float *r, unsigned n)
+{
+    in_fx = 0;
     for (int t = 0; t < QFX_TRACKS; t++) memcpy(QBUS[t], bus[t], n * sizeof *QBUS[t]);
     for (unsigned i = 0; i < n; i++) {
         float x = 0;
@@ -168,6 +182,43 @@ static void six_notes_two_tracks(void)
     }
 }
 
+/* the tracks' inserts: every track once a block; of those with an insert or a punch-in, every other one on core 2
+   (the first on core 1); without core 2, or given up, all on core 1 */
+static void fx_tracks_split(void)
+{
+    static const int RUNS[4] = { 1, 1, 1, 2 };   /* per cpu2_mode: track 2 once; given up after running, again */
+    for (int mode = 0; mode < 4; mode++) {
+        setup();
+        cpu2_mode = mode;
+        P.sound[1].itype = P.sound[2].itype = IT_PHASER;
+        P.sound[1].imix = P.sound[2].imix = 127;
+        block(256);
+        memset(fx_runs, 0, sizeof fx_runs);
+        block(256);
+        assert(fx_runs[0] == 1 && fx_runs[1] == 1 && fx_runs[3] == 1 && fx_runs[2] == RUNS[mode]);
+        assert(!fx_core[0] && !fx_core[1] && !fx_core[3] && fx_core[2] == (mode == 1));
+    }
+    setup();                                      /* a THROW or AUTO-PAN alone costs the mix, not the track: not counted */
+    cpu2_mode = 1;
+    P.sound[0].itype = P.sound[2].itype = IT_PHASER;
+    P.sound[0].imix = P.sound[2].imix = 127;
+    uint16_t tp[Q_TRACKS] = { 0, 1u << 12 | 1u << 11, 0, 0 };
+    audio_tpunch(tp);
+    block(256);
+    memset(fx_runs, 0, sizeof fx_runs);
+    block(256);
+    assert(fx_core[2] && !fx_core[0] && !fx_core[1] && !fx_core[3]);
+    tp[1] = 0;
+    audio_tpunch(tp);
+    setup();
+    cpu2_mode = 1;
+    P.sound[1].itype = IT_PHASER;                 /* one: no job for it */
+    block(256);
+    memset(fx_runs, 0, sizeof fx_runs);
+    block(256);
+    for (int t = 0; t < QFX_TRACKS; t++) assert(fx_runs[t] == 1 && !fx_core[t]);
+}
+
 /* each voice rendered once, on one core: six of one model, three on each */
 static void cores_get_their_voices(void)
 {
@@ -259,7 +310,8 @@ static void core2_dropped_after_adding(void)
     assert(!memcmp(ref, LR, sizeof ref));
 }
 
-/* a job for core 2 per segment with voices there, else only the block's first, for the reverb */
+/* a job for core 2 per segment with voices there, else only the block's first, for the reverb; one for the tracks'
+   effects when two tracks have an insert or a punch-in */
 static void core2_jobs(void)
 {
     setup();
@@ -270,6 +322,10 @@ static void core2_jobs(void)
     six_notes();
     block(256);
     assert(cpu2_runs == 3);
+    P.sound[0].itype = P.sound[3].itype = IT_DRIVE;
+    P.sound[0].imix = P.sound[3].imix = 127;
+    block(256);
+    assert(cpu2_runs == 5);
 }
 
 static int track_on(int t)
@@ -377,6 +433,23 @@ static void load_fields(void)
     cpu2_mode = 0;
     assert(audio_load().cpu2 == 0);
     xruns = cpu2_stack = 0;
+}
+
+/* with the tracks' effects job too: core 2 1 step each job, core 1 9 (11 less 2 waiting), qfx 4 (5 less 1 waiting) */
+static void load_with_fx_job(void)
+{
+    setup();
+    tick_step = 10000;
+    P.sound[0].itype = P.sound[3].itype = IT_DRIVE;
+    P.sound[0].imix = P.sound[3].imix = 127;
+    six_notes();
+    for (int k = 0; k < 173; k++) block(256);
+    q_load l = audio_load();
+    const uint32_t step = 173u * 10000u / (173u * 256u * 544u / 100u);
+    assert(l.core2_pct == 2u * step);
+    assert(l.core1_pct == 9u * 173u * 10000u / (173u * 256u * 544u / 100u));
+    assert(l.fx_pct == 4u * 173u * 10000u / (173u * 256u * 544u / 100u));
+    tick_step = 10;
 }
 
 static void free_voices_skipped(void)
@@ -877,6 +950,52 @@ static void steals_counted(void)
     audio_track_model(1);
     block(256);
     assert(audio_load().steals == n0 + 1);
+}
+
+/* every voice taken: a KIT's ghost hit is left out rather than steal one; its plain hit steals; with a voice free the
+   ghost plays */
+static void kit_ghost_steals_nothing(void)
+{
+    setup();
+    set_model(2, M_KIT);
+    frames(6);
+    six_notes_two_tracks();
+    for (int k = 0; k < 4; k++) block(256);   /* one engine switch a block: all six sounding */
+    assert(n_later == 0);
+    uint32_t n0 = audio_load().steals;
+    event(2, KIT_NOTE + 2, 20, 1, 0, 0, EV_GHOST, 0);
+    assert(n_later == 0 && audio_load().steals == n0);
+    for (int k = 0; k < 3; k++) block(32);
+    for (int v = 0; v < Q_VOICES; v++) assert(pool.v[v].track != 2);
+    event(2, KIT_NOTE + 2, 95, 1, 0, 0, 0, 0);
+    assert(audio_load().steals == n0 + 1);
+    for (int k = 0; k < 4; k++) block(32);
+    /* a ghost waiting its turn (behind its track's notes) whose voice sounds then: left out too */
+    later[n_later++] = (q_later){ 2, KIT_NOTE + 1, 20, 0, EV_GHOST, 0, 0 };
+    assert(pick(2, KIT_NOTE + 1, 0) >= 0 && taken(2, KIT_NOTE + 1, 0) >= 0 && !fading[taken(2, KIT_NOTE + 1, 0)]);
+    block(32);
+    assert(n_later == 0 && audio_load().steals == n0 + 1);
+    /* its voice only fading (no new steal): the ghost waits for it, as a hit would */
+    setup();
+    set_model(2, M_KIT);
+    frames(6);
+    six_notes_two_tracks();
+    for (int k = 0; k < 4; k++) block(256);
+    int f = pick(2, KIT_NOTE + 2, 0);
+    fade_out(f, 1.0f / STEAL_FADE);
+    n0 = audio_load().steals;
+    event(2, KIT_NOTE + 2, 20, 1, 0, 0, EV_GHOST, 0);
+    assert(n_later == 1);
+    for (int k = 0; k < 4; k++) block(32);
+    assert(audio_load().steals == n0 && pool.v[f].track == 2);
+    setup();
+    set_model(2, M_KIT);
+    frames(6);
+    block(256);
+    event(2, KIT_NOTE + 2, 20, 1, 0, 0, EV_GHOST, 0);
+    int on = 0;
+    for (int v = 0; v < Q_VOICES; v++) on |= pool.v[v].track == 2 && sounding(v);
+    assert(on);
 }
 
 /* a KIT's pad taking the voice its other engine still sounds on: that one fades out first too */
@@ -1924,7 +2043,7 @@ static void stereo_out(void)
 }
 
 
-/* the reverb rides with the block's first job for core 2, before qfx_block; without core 2, on core 1 */
+/* the reverb rides with the block's first job for core 2, before qfx_begin; without core 2, on core 1 */
 static void reverb_on_core2_once_per_block(void)
 {
     static const int RUNS[4] = {1, 1, 1, 2};   /* mode 3: core 2 ran it, then it was dropped: core 1 runs it again */
@@ -1937,7 +2056,7 @@ static void reverb_on_core2_once_per_block(void)
         block(256);
         assert(qfx_reverbs == RUNS[mode]);
         assert(reverb_core == (mode == 1));   /* the last run's core */
-        assert(reverb_blocks == before);      /* before this block's qfx_block */
+        assert(!reverb_in_fx && reverb_blocks == before);   /* before this block's effects */
         qfx_reverbs = 0;
         block(256);                           /* no voice on core 2: still a job, for the reverb */
         assert(qfx_reverbs == RUNS[mode]);
@@ -2461,6 +2580,7 @@ int main(void)
     strum_track_div();
     reverb_on_core2_once_per_block();
     splits_block_at_events();
+    fx_tracks_split();
     cores_get_their_voices();
     cores_split_by_cost();
     cores_skip_faded();
@@ -2473,6 +2593,7 @@ int main(void)
     reused_slot_attack_starts_at_zero();
     level_master_and_clip();
     load_fields();
+    load_with_fx_job();
     free_voices_skipped();
     live_notes_reach_voices();
     audio_lfo_phase_none(); audio_lfo_phase_voice(); audio_arp_held(); audio_arp_off();
@@ -2486,6 +2607,7 @@ int main(void)
     mono_model_change_keeps_its_fade();
     stolen_voice_fades_first();
     steals_counted();
+    kit_ghost_steals_nothing();
     kit_takes_its_own_voice_first();
     kit_pad_fades_its_other_engine();
     lock_reaches_its_voice();
